@@ -1,0 +1,242 @@
+{
+  "source_pair": {
+    "engine": "b44876d5ec5c4b58282cc3067e248cabcf7ca447",
+    "vendor": "b7a45b37d9b2b69193787fe1d49b67dc2efaf0bf",
+    "overrides_gitlink": "cfb46f7307e3d1f1c4daa70acaf540cfed78082a",
+    "overrides_checked_out": false,
+    "engine_cmake_blob": "9e7f30796baac8f1d725718e15365bae1bafdeb3",
+    "vendor_active_tree": "dc248b082e2b6e649babed1fd91c4c2d94f628a5",
+    "dependency_manifest_sha256": "bb4d229cb1a519492b3e14c9ae5e3f0da0b1478e5072159ebcee3499473594a2"
+  },
+  "status": "FAIL",
+  "cases": [
+    {
+      "id": "format-routing",
+      "status": "PASS",
+      "evidence": "source-selection",
+      "formats": [
+        "NSP",
+        "XCI",
+        "NSZ",
+        "XCZ",
+        "ExeFS",
+        "NRO",
+        "NSO",
+        "NCA",
+        "NAX",
+        "KIP",
+        "NX",
+        "DNSP",
+        "DXCI"
+      ],
+      "seconds": 1.53,
+      "reason": ""
+    },
+    {
+      "id": "nso-preflight",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "NSO",
+        "ExeFS"
+      ],
+      "seconds": 0.77,
+      "reason": ""
+    },
+    {
+      "id": "nso-handoff",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "NSO",
+        "ExeFS"
+      ],
+      "seconds": 0.47,
+      "reason": ""
+    },
+    {
+      "id": "vfs-owner",
+      "status": "PASS",
+      "evidence": "source-selection",
+      "formats": [
+        "NSP",
+        "XCI",
+        "NCA",
+        "ExeFS"
+      ],
+      "seconds": 0.46,
+      "reason": ""
+    },
+    {
+      "id": "ncz-owner",
+      "status": "PASS",
+      "evidence": "source-selection",
+      "formats": [
+        "NSZ",
+        "XCZ",
+        "zstd-NCZ"
+      ],
+      "seconds": 3.82,
+      "reason": ""
+    },
+    {
+      "id": "ncz-roundtrip",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "zstd-NCZ"
+      ],
+      "seconds": 49.01,
+      "reason": ""
+    },
+    {
+      "id": "nup-structure",
+      "status": "PASS",
+      "evidence": "format-fixture",
+      "formats": [
+        "NUP"
+      ],
+      "seconds": 0.06,
+      "reason": ""
+    },
+    {
+      "id": "nup-payload",
+      "status": "PASS",
+      "evidence": "format-fixture",
+      "formats": [
+        "NUP"
+      ],
+      "seconds": 0.26,
+      "reason": ""
+    },
+    {
+      "id": "nup-vfs",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "NUP"
+      ],
+      "seconds": 7.73,
+      "reason": ""
+    },
+    {
+      "id": "nup-discovery",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "NUP"
+      ],
+      "seconds": 2.62,
+      "reason": ""
+    },
+    {
+      "id": "nca-storage",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "NCA"
+      ],
+      "seconds": 1.72,
+      "reason": ""
+    },
+    {
+      "id": "partition-vfs",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "NSP"
+      ],
+      "seconds": 4.07,
+      "reason": ""
+    },
+    {
+      "id": "romfs-tree",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "RomFS"
+      ],
+      "seconds": 2.47,
+      "reason": ""
+    },
+    {
+      "id": "nro-fixtures",
+      "status": "PASS",
+      "evidence": "format-fixture",
+      "formats": [
+        "NRO"
+      ],
+      "seconds": 2.82,
+      "reason": ""
+    },
+    {
+      "id": "exefs-discovery",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [
+        "ExeFS"
+      ],
+      "seconds": 34.99,
+      "reason": ""
+    },
+    {
+      "id": "lz4-policy",
+      "status": "PASS",
+      "evidence": "source-selection",
+      "formats": [
+        "LZ4"
+      ],
+      "seconds": 0.26,
+      "reason": ""
+    },
+    {
+      "id": "nso-zbic-owner",
+      "status": "FAIL",
+      "evidence": "source-selection",
+      "formats": [
+        "NSO",
+        "ZBIC"
+      ],
+      "seconds": 0.16,
+      "reason": "exit 1"
+    },
+    {
+      "id": "ns2-qmd-deferred-fence",
+      "status": "FAIL",
+      "evidence": "host-component",
+      "formats": [],
+      "seconds": 0.11,
+      "reason": "exit 1"
+    },
+    {
+      "id": "ns2-ampere-vulkan-semaphore",
+      "status": "FAIL",
+      "evidence": "vulkan-component",
+      "formats": [],
+      "seconds": 1.62,
+      "reason": "exit 1"
+    },
+    {
+      "id": "ns2-qmd-vulkan-compute",
+      "status": "FAIL",
+      "evidence": "vulkan-component",
+      "formats": [],
+      "seconds": 0.11,
+      "reason": "exit 1"
+    }
+  ],
+  "profile": "linux-host-components",
+  "ps5_hardware": "NOT_TESTED",
+  "gpu_first_frame": "NOT_TESTED",
+  "ns2_guest": "NOT_TESTED",
+  "runner": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "vulkan_backend": "Mesa-Lavapipe",
+  "errors": [],
+  "schema": 1,
+  "suite": "host",
+  "run_id": 46765210609,
+  "attempt": 1,
+  "testbench_sha": "ea08731c4f6ab400ccb9921ffe5cfa3f1117b734",
+  "ci_job_result": "failure",
+  "run_url": "https://github.com/niakw/Encore-TestBench/actions/runs/46765210609"
+}
