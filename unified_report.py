@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""One human-readable Markdown report per CI attempt. No external code execution."""
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import re
+from urllib.parse import quote
+from publish_report import read_report, SHA
+from report_markdown import plain, read_log, findings, location, TRACE, COMPILER, CMAKE, ERROR, REPO
+from audit_context import ANCHORS
+
+MARK = {"PASS":"🟢 PASS", "FAIL":"🔴 FAIL", "TIMEOUT":"🔴 TIMEOUT", "BLOCKED":"🟠 BLOQUÉ", "NOT_TESTED":"⚪ NON TESTÉ"}
+LABEL = {"host":"Sources, loaders, mémoire et GPU", "radv":"RADV PS5 — sources et composants", "guest":"Jeux NS1 / NS2 — préparation"}
+ACTIONS = {
+    "nso-zbic-owner": ("Parité historique NSO/ZBIC", "Comparer la différence avec le générateur historique, puis tester le décodage et les limites. Un échec de parité ne démontre pas à lui seul un bug de décompression."),
+    "ns2-qmd-deferred-fence": ("Contrat du traitement d'exception", "Comparer l'assertion du test avec les callbacks actuels, vérifier la propagation des fautes et conserver les cas négatifs."),
+    "ns2-qmd-vulkan-compute": ("Contrat de retirement Vulkan", "Vérifier QueueNativeSemaphoreRelease et SignalNativeFence ; adapter le témoin au propriétaire actuel sans accepter une soumission non terminée."),
+    "ns2-ampere-vulkan-semaphore": ("ABI du témoin Ampere", "Comparer les déclarations du témoin généré avec Puller, DmaPusher et les registres de processus réels ; ne pas assimiler un échec de compilation du témoin à un crash GPU."),
+    "ns2-kprocess-owner": ("Provenance du propriétaire KProcess", "Comparer le blob courant au reçu historique et auditer le changement de sélection NS2. Ne pas assouplir les SHA sans revue."),
+}
+
+def load(root, name, kind):
+    try:
+        return read_report(root/name,kind)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return {"source_pair":None,"cases":[],"status":"BLOCKED","error":str(exc)[:500]}
+
+def load_context(path):
+    try:
+        if path.is_symlink() or path.stat().st_size>500_000:
+            return {}
+        raw=json.loads(path.read_text())
+        return raw if isinstance(raw,dict) else {}
+    except (OSError,ValueError):
+        return {}
+
+def source_links(case, report, ctx):
+    allow={(o,p) for o,p,_ in ANCHORS.get(case,[])}
+    pair=report.get("source_pair") or {}
+    for x in ctx.get(case,[])[:15]:
+        if not isinstance(x,dict) or (x.get("owner"),x.get("path")) not in allow:
+            continue
+        owner=x["owner"]
+        sha=pair.get(owner)
+        repo=os.environ.get("REPORT_ENGINE_REPO" if owner=="engine" else "REPORT_VENDOR_REPO","")
+        n=x.get("line")
+        if not SHA.fullmatch(str(sha)) or not REPO.fullmatch(repo) or type(n)!=int or not 1<=n<=1000000:
+            continue
+        yield f"[{plain(x['path'])}:{n}](https://github.com/{repo}/blob/{sha}/{quote(x['path'],safe='/')}#L{n})",str(x.get("code",""))[:3000]
+
+def block(s):
+    # Indented code prevents log content from introducing Markdown or HTML.
+    return ["    "+l[:1000] for l in s.splitlines()]+[""]
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--incoming",type=Path,required=True)
+    p.add_argument("--job-result",required=True)
+    a=p.parse_args()
+    run,attempt,sha=(os.environ[k] for k in ("GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","GITHUB_SHA"))
+    repo=os.environ["GITHUB_REPOSITORY"]
+    if not run.isdigit() or not attempt.isdigit() or not SHA.fullmatch(sha) or not REPO.fullmatch(repo):
+        raise SystemExit("invalid CI identity")
+    root=a.incoming
+    suites={k:load(root,n,k) for k,n in (("host","host/report.json"),("radv","radv/radv-report.json"),("guest","guest/guest-report.json"))}
+    pairs=[s["source_pair"] for s in suites.values() if s.get("source_pair")]
+    same=len(pairs)==3 and all(x==pairs[0] for x in pairs)
+    ctx=load_context(root/"source-context.json")
+    overall="FAIL" if any(s["status"]=="FAIL" and k!="guest" for k,s in suites.items()) else "BLOCKED" if not same or a.job_result!="success" or any(s["status"]!="PASS" for s in suites.values()) else "PASS"
+    out=["# Encore TestBench — Rapport automatique", "",
+         f"## {MARK[overall]} — Run {run} / tentative {attempt}", "",
+         f"Généré automatiquement par [GitHub Actions](https://github.com/{repo}/actions/runs/{run}). Aucun build complet Encore ni modification des dépôts liés.", "",
+         "> [!IMPORTANT]", "> Un test de source ou un témoin compilé ne valide pas l'exécution d'un jeu. Les résultats NS1, NS2 et GPU matériel restent distincts.", "",
+         "## 1. Synthèse", "", "| Périmètre | Résultat | Réussis | Échecs | Bloqués / autres |", "|---|---|---:|---:|---:|"]
+    for k,s in suites.items():
+        n=Counter(c["status"] for c in s["cases"])
+        out.append(f"| {LABEL[k]} | {MARK.get(s['status'],s['status'])} | {n['PASS']}/{len(s['cases'])} | {n['FAIL']+n['TIMEOUT']} | {len(s['cases'])-n['PASS']-n['FAIL']-n['TIMEOUT']} |")
+    out+=["","## 2. Alertes prioritaires — erreurs, fichiers, lignes",""]
+    any_error=False
+    for k,s in suites.items():
+        bad=[c for c in s["cases"] if c["status"]!="PASS"]
+        if not bad and s["status"]!="PASS":
+            bad=[{"id":"preparation-"+k,"status":"BLOCKED","reason":s.get("error","Rapport absent ou préparation interrompue.")}]
+        for c in bad:
+            any_error=True
+            ident=c["id"]
+            title,action=ACTIONS.get(ident,("Contrôle non validé","Vérifier la première erreur du journal ; cause racine non établie automatiquement."))
+            out += [f"### {MARK[c['status']]} — {plain(ident)}","",f"**Nature :** {title}  ",f"**Message :** {plain(c.get('reason') or 'Voir le diagnostic ci-dessous.')}",""]
+            paths=[root/k/"report-logs"/(ident+".log"),root/k/(ident+".log"),root/k/"build.log",root/k/"suite.log"]
+            loc,snippets=findings(paths,s)
+            # Scan every diagnostic line, not just the first traceback frame.
+            for path in paths:
+                for line in read_log(path).splitlines():
+                    m=TRACE.search(line) or COMPILER.search(line) or CMAKE.search(line)
+                    if m:
+                        link=location(m.group(1),int(m.group(2)),s)
+                        if link not in loc and len(loc)<20:
+                            loc.append(link)
+            out+=["**Localisations signalées par le test :**",""]
+            out+=["- "+l for l in loc] if loc else ["Aucune ligne d'erreur fournie par le journal."]
+            out+=["","**Extraits du journal :**",""]
+            if snippets:
+                for snippet in snippets[:6]:
+                    out+=block(snippet)
+            else:
+                out+=["Aucun extrait d'erreur disponible pour ce contrôle.",""]
+            anchors=list(source_links(ident,s,ctx))
+            if anchors:
+                out+=["**Code réellement présent au SHA testé — points à examiner (pas une preuve de défaut) :**",""]
+                for link,code in anchors[:6]:
+                    out += ["- "+link,""]+block(code)
+            out+=["**Action proposée :** "+action,""]
+        if s.get("error"):
+            out+=["**Blocage de suite :** "+plain(s["error"]),""]
+        for error in s.get("errors",[]):
+            out+=["**Erreur de suite :** "+plain(error),""]
+    if not any_error:
+        out+=["Aucune erreur enregistrée.",""]
+    out+=["## 3. Jeux de référence et exécution réelle","","| Génération | Jeu | Format | Exécution |","|---|---|---|---|"]
+    games=json.loads(Path(__file__).with_name("games.json").read_text())
+    for game in games:
+        c=next((x for x in suites["guest"]["cases"] if x["id"]==game["id"]),None)
+        state=MARK.get(c["status"],"⚪ NON TESTÉ") if c else "⚪ NON TESTÉ"
+        out.append(f"| {plain(game['generation'])} | [{plain(game['name'])}]({game['url']}) | NRO | {state} |")
+    out+=["","La vérification des métadonnées des releases ne signifie ni téléchargement vérifié ni exécution. Aucun jeu n'est marqué PASS sur cette seule base.","",
+          "## 4. Résultats détaillés","","| Suite | Contrôle | Statut | Niveau de preuve | Durée (s) |","|---|---|---|---|---:|"]
+    for k,s in suites.items():
+        for c in s["cases"]:
+            out.append(f"| {k} | {plain(c['id'])} | {MARK[c['status']]} | {plain(c.get('evidence','préparation'))} | {plain(c.get('seconds','—'))} |")
+    out+=["","## 5. Provenance et limites","","| Élément | Valeur |","|---|---|",
+          f"| TestBench | {sha} |",f"| Couple de sources identique dans les trois suites | {'🟢 OUI' if same else '🔴 NON / inconnu'} |"]
+    for k,s in suites.items():
+        for name,value in (s.get("source_pair") or {}).items():
+            out.append(f"| {k} / {plain(name)} | {plain(value)} |")
+    for name,value in suites["radv"].get("driver_pins",{}).items():
+        out.append(f"| RADV / {plain(name)} | {plain(value)} |")
+    out += ["| Compilation RADV pendant cet audit | ⚪ NON TESTÉE (interdite par défaut) |","| Exécution GPU PS5 | ⚪ NON TESTÉE |","| Première image GPU | ⚪ NON TESTÉE |","| Exécution NS2 native | ⚪ NON TESTÉE |","",
+            "Les rapports détaillés et journaux bruts sont conservés dans l'artefact du run ; seul ce fichier Markdown est publié dans le dépôt.",""]
+    target=Path("reports")/f"audit-{run}-{attempt}.md"
+    target.parent.mkdir(exist_ok=True)
+    target.write_text("\n".join(out)+"\n",encoding="utf-8")
+    print(target)
+
+if __name__=="__main__":
+    main()

@@ -318,5 +318,17 @@
       ]
     ],
     "timeout": 240
+  },
+  {
+    "id": "ns2-kprocess-owner",
+    "evidence": "source-selection",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/ns2/check_process_run_owner.py"
+      ]
+    ],
+    "timeout": 180
   }
 ]
