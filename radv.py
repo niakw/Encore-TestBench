@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qualify Encore's PS5 RADV source and optionally cross-build its real archive."""
+"""Qualify Encore's PS5 RADV source and cross-build its real archive by default."""
 import argparse
 import hashlib
 import json
@@ -23,8 +23,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--compile-driver", action="store_true",
-                        help="cross-compile the actual driver only; no emulator or PS5 package")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--compile-driver", dest="compile_driver", action="store_true",
+                      help="cross-compile the driver (default; no emulator package)")
+    mode.add_argument("--source-only", dest="compile_driver", action="store_false",
+                      help="diagnostic source checks only")
+    parser.set_defaults(compile_driver=True)
     args = parser.parse_args()
     engine, out = args.engine.resolve(), args.output.resolve()
     if out.is_relative_to(engine):

@@ -1,4 +1,4 @@
-name: Encore PS5 RADV source and optional cross-build
+name: Encore PS5 RADV driver qualification
 on:
   push:
     branches: [main]
@@ -11,8 +11,8 @@ on:
         description: Exact engine commit or branch
         default: main
         type: string
-      compile_driver:
-        description: Cross-compile PS5 RADV only (no PS5 app build)
+      source_only:
+        description: Diagnostic source-only run (skip driver cross-compile)
         default: false
         type: boolean
 permissions:
@@ -42,19 +42,19 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends build-essential clang-18 cmake
       - name: Install existing production RADV toolchain prerequisites
-        if: ${{ inputs.compile_driver || vars.ENCORE_PS5_SUPPORT == 'cross-compile' }}
+        if: ${{ !inputs.source_only }}
         run: |
           sudo apt-get install -y clang-18 libclang-18-dev lld-18 llvm-18 llvm-18-dev llvm-18-tools llvm-spirv-18 libllvmspirvlib-18-dev cmake ninja-build ccache make nasm meson rsync git glslang-tools spirv-tools bison flex autoconf binutils coreutils util-linux curl wget unzip python3 python3-venv python3-pip python3-mako python3-yaml python3-lxml python3-rnc2rng python3-fonttools pkg-config libboost-container-dev
           python3 -m pip install --user --break-system-packages "meson==1.12.1"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Qualify original driver sources and optional real cross-compile
+      - name: Qualify original driver sources and cross-compile by default
         env:
-          COMPILE_DRIVER: ${{ inputs.compile_driver || vars.ENCORE_PS5_SUPPORT == 'cross-compile' }}
+          COMPILE_DRIVER: ${{ !inputs.source_only }}
           PROSPEROEDEN_DEPS_OFFLINE: '1'
           EDEN_BUILD_JOBS: '4'
         run: |
           args=()
-          if [[ "$COMPILE_DRIVER" == true ]]; then args+=(--compile-driver); fi
+          if [[ "$COMPILE_DRIVER" != true ]]; then args+=(--source-only); fi
           python3 -B radv.py --engine engine --output radv-results "${args[@]}"
       - name: Preserve report and logs (not SDK or driver binaries)
         if: always()

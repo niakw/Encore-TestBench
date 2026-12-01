@@ -34,7 +34,7 @@ The same command works with another compatible engine checkout: change the repos
 
 No lower level can certify a higher level. A missing test is not a pass. No proprietary firmware, keys, commercial game data, or downloaded game packages are required or redistributed.
 
-The initial corpus is defined in [cases.json](cases.json). See [coverage.md](coverage.md) for the format and guest-runtime roadmap. Default GitHub Actions checks are host-only; optional PS5 RADV cross-compilation is separate.
+The initial corpus is defined in [cases.json](cases.json). See [coverage.md](coverage.md) for the format and guest-runtime roadmap. Default GitHub Actions checks include Linux host suites and a separate PS5 RADV driver cross-compilation.
 
 ## Real guest execution (Linux host)
 
@@ -52,12 +52,12 @@ To reuse the bench, set repository Actions variables `ENCORE_ENGINE_REPO` and `E
 
 Vulkan component cases use maintained Encore/vendor GPU code and a real Linux Vulkan API with Mesa Lavapipe. The reports distinguish component-level queue/fence evidence from full guest rendering and PS5-specific RADV/driver qualification. No Linux result is promoted into a PS5 pass.
 
-## Optional PS5 RADV qualification on Linux
+## PS5 RADV qualification on Linux (enabled by default)
 
-The default RADV workflow runs five original Encore source/component witnesses. To cross-compile the actual PS5 driver, dispatch **Encore PS5 RADV source and optional cross-build** with `compile_driver=true`, or set the Actions variable `ENCORE_PS5_SUPPORT=cross-compile`. Locally, use a fresh isolated Linux checkout with the production RADV toolchain prerequisites:
+The RADV workflow automatically runs five original Encore source/component witnesses and cross-compiles the actual PS5 driver. No repository variable or manual activation is required. A manual diagnostic dispatch may explicitly set `source_only=true` to skip compilation. Locally, use a fresh isolated Linux checkout with the production RADV toolchain prerequisites:
 
 ```sh
-python3 -B radv.py --engine ../engine --output radv-results --compile-driver
+python3 -B radv.py --engine ../engine --output radv-results
 ```
 
 This invokes the engine-owned offline dependency restoration and `tools/build-radv-dependencies.sh`, checks its source stamp and actual static archive entry point, and archives only report data under `reports/radv/`. No driver or SDK binaries are published. This is cross-compilation, not executing PS5 VideoOut or GPU commands on Linux. A true Linux execution of the PS5 driver requires a separate compatible platform backend and appropriate GPU; Mesa Lavapipe is not that driver. No PS5 app is built or deployed.
