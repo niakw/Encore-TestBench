@@ -14,4 +14,4 @@ Optional Actions variables ENCORE_ENGINE_REPO and ENCORE_VENDOR_REPO select comp
 
 ## Limits
 
-Homebrew game candidates are recorded in games.json. Release metadata verification is not game execution. A compatible existing green build is required before execution can be certified; a PS5 package is not a Linux executable. No proprietary games, keys or firmware are redistributed.
+Homebrew game candidates are recorded in games.json. The input witness downloads only the original author releases into a temporary directory, verifies the asset size and publisher digest when supplied, then compiles and exercises the exact maintained NRO IdentifyType function with a minimal file adapter. Wrong magic and truncated header must be rejected. This is format recognition, not guest execution; the NRO files are never committed or uploaded. A compatible existing green build is required before execution can be certified; a PS5 package is not a Linux executable. No proprietary games, keys or firmware are redistributed.

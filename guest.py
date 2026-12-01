@@ -4,6 +4,8 @@ import argparse
 import json
 from pathlib import Path
 import sys
+import subprocess
+from game_input import inspect_release
 import urllib.request
 from urllib.parse import urlparse
 from bench import provenance, git
@@ -59,6 +61,15 @@ def main():
             except (OSError, ValueError, KeyError) as exc:
                 item["reason"] = "Release metadata not verified: " + str(exc)
             data["cases"].append(item)
+            check={"id":game["id"]+"-input","status":"BLOCKED","reason":"Release metadata not verified"}
+            if item["reason"].startswith(game["name"]):
+                try:
+                    check["reason"]=inspect_release(engine,game,out/(check["id"]+".log"))
+                    check["status"]="PASS"
+                except (OSError,ValueError,subprocess.SubprocessError) as exc:
+                    check["status"]="FAIL"
+                    check["reason"]=str(exc)
+            data["cases"].append(check)
         if provenance(engine) != data["source_pair"]:
             raise ValueError("source pair changed")
     except (OSError, ValueError, KeyError) as exc:

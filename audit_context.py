@@ -44,6 +44,9 @@ ANCHORS = {
     ],
 }
 
+for game in ("ns1-2048","ns2-nces"):
+    ANCHORS[game+"-input"]=[("vendor","encore-active/eden/src/core/loader/nro.cpp","FileType AppLoader_NRO::IdentifyType("),("vendor","encore-active/eden/src/core/loader/nro.cpp","nro_header.magic == Common::MakeMagic(")]
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--engine",type=Path,required=True)

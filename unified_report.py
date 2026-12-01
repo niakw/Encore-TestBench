@@ -118,13 +118,20 @@ def main():
             out+=["**Erreur de suite :** "+plain(error),""]
     if not any_error:
         out+=["Aucune erreur enregistrée.",""]
-    out+=["## 3. Jeux de référence et exécution réelle","","| Génération | Jeu | Format | Exécution |","|---|---|---|---|"]
+    out+=["## 3. Jeux de référence et exécution réelle","","| Génération | Jeu | Format | Reconnaissance du fichier réel | Exécution |","|---|---|---|---|---|"]
     games=json.loads(Path(__file__).with_name("games.json").read_text())
     for game in games:
         c=next((x for x in suites["guest"]["cases"] if x["id"]==game["id"]),None)
         state=MARK.get(c["status"],"⚪ NON TESTÉ") if c else "⚪ NON TESTÉ"
-        out.append(f"| {plain(game['generation'])} | [{plain(game['name'])}]({game['url']}) | NRO | {state} |")
-    out+=["","La vérification des métadonnées des releases ne signifie ni téléchargement vérifié ni exécution. Aucun jeu n'est marqué PASS sur cette seule base.","",
+        inp=next((x for x in suites["guest"]["cases"] if x["id"]==game["id"]+"-input"),None)
+        checked=MARK[inp["status"]] if inp else "⚪ NON TESTÉ"
+        out.append(f"| {plain(game['generation'])} | [{plain(game['name'])}]({game['url']}) | NRO | {checked} | {state} |")
+    out+=["","### Preuves de reconnaissance des fichiers",""]
+    for c in suites["guest"]["cases"]:
+        if c["id"].endswith("-input"):
+            out.append(f"- **{plain(c['id'])} — {MARK[c['status']]} :** {plain(c.get('reason',''))}")
+    out.append("")
+    out+=["","La reconnaissance du fichier réel exécute uniquement le propriétaire IdentifyType extrait des sources Encore, avec un VFS minimal et deux témoins négatifs. Elle ne certifie ni chargement de processus, ni GPU, ni exécution. Les fichiers NRO ne sont jamais publiés.","",
           "## 4. Résultats détaillés","","| Suite | Contrôle | Statut | Niveau de preuve | Durée (s) |","|---|---|---|---|---:|"]
     for k,s in suites.items():
         for c in s["cases"]:
