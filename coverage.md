@@ -26,3 +26,7 @@ RomFS tree checks provide additional component evidence. Every format remains **
 5. Link qualification receipts to exact engine/vendor commits; integrate into the release gate only after proving the gate and obtaining maintainer approval.
 
 A changed or missing upstream test must fail visibly. Keep implementation changes in the engine/vendor, not in this repository.
+
+## Vulkan component track
+
+The host manifest now invokes the engine-owned deferred QMD fence, Ampere semaphore and joined QMD3 Vulkan tests. The last two execute real host Vulkan work with source-derived production owners and test fixtures. They do not execute the full PS5 rasterizer, actual guest shader workload or native driver stack. Source fingerprints identify the engine CMake, active vendor tree and dependency manifest. Full Linux compile database and binary fingerprints are recorded when the guest build completes.

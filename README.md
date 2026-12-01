@@ -43,3 +43,11 @@ python3 guest.py --engine ../engine --output guest-results
 ```
 
 This invokes the engine's own `make test` (offline dependency restoration and Linux host compilation), then runs the existing NRO fixtures with its built `eden-headless` and validates receipts with `headless/check.py`. Two positive and two deliberately failing fixtures must give the expected guest results. This is intentionally a separate, longer CI workflow. It does not certify native PS5 or NS2 guest execution; the host and PS5 source selections are not identical.
+
+## Permanent reports
+
+All CI runs publish a structured receipt under [reports/](reports/), including failed or blocked runs. Full logs remain in the corresponding Actions artifact. The report publisher is isolated from engine execution and commits only normalized JSON data. No report commit triggers a new test.
+
+To reuse the bench, set repository Actions variables `ENCORE_ENGINE_REPO` and `ENCORE_VENDOR_REPO` to the two linked GitHub owner/repository names. The engine's vendor gitlink remains authoritative; its declared vendor URL must match the configured vendor repository. The CLI continues to accept a local engine checkout.
+
+Vulkan component cases use maintained Encore/vendor GPU code and a real Linux Vulkan API with Mesa Lavapipe. The reports distinguish component-level queue/fence evidence from full guest rendering and PS5-specific RADV/driver qualification. No Linux result is promoted into a PS5 pass.

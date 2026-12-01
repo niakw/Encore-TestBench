@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Archive CI report data, never execute tested source or artifact contents."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+SHA = re.compile(r"[0-9a-f]{40}")
+HEX256 = re.compile(r"[0-9a-f]{64}")
+IDENT = re.compile(r"[a-z0-9-]{1,100}")
+STATES = {"PASS", "FAIL", "TIMEOUT", "BLOCKED", "NOT_TESTED"}
+EVIDENCE = {"source-selection", "format-fixture", "host-component", "vulkan-component"}
+
+def read_report(path, kind):
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > 1_000_000:
+        raise ValueError("report unavailable or invalid")
+    raw = json.loads(path.read_text())
+    if not isinstance(raw, dict) or raw.get("schema") != 1 or raw.get("status") not in {"PASS", "FAIL"}:
+        raise ValueError("invalid report schema/status")
+    pair = raw.get("source_pair")
+    if pair is not None:
+        if not isinstance(pair, dict) or any(not SHA.fullmatch(str(pair.get(k, ""))) for k in ("engine", "vendor", "overrides_gitlink")):
+            raise ValueError("invalid source pair")
+        pair = {k: v for k, v in pair.items() if k in {"engine", "vendor", "overrides_gitlink", "overrides_checked_out", "engine_cmake_blob", "vendor_active_tree", "dependency_manifest_sha256"}}
+        for k in ("engine_cmake_blob", "vendor_active_tree"):
+            if k in pair and not SHA.fullmatch(str(pair[k])):
+                raise ValueError("invalid source fingerprint")
+        if "dependency_manifest_sha256" in pair and not HEX256.fullmatch(str(pair["dependency_manifest_sha256"])):
+            raise ValueError("invalid dependency fingerprint")
+        if type(pair.get("overrides_checked_out")) is not bool:
+            raise ValueError("invalid checkout state")
+    cases = raw.get("cases")
+    if not isinstance(cases, list) or len(cases) > 500:
+        raise ValueError("invalid cases")
+    seen = set()
+    normalized = []
+    for case in cases:
+        if not isinstance(case, dict) or not IDENT.fullmatch(str(case.get("id", ""))) or case["id"] in seen or case.get("status") not in STATES:
+            raise ValueError("invalid case")
+        seen.add(case["id"])
+        item = {"id": case["id"], "status": case["status"]}
+        if kind == "host":
+            if case.get("evidence") not in EVIDENCE:
+                raise ValueError("invalid evidence")
+            item["evidence"] = case["evidence"]
+            formats = case.get("formats", [])
+            if not isinstance(formats, list) or len(formats) > 32 or any(not isinstance(f, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,24}", f) for f in formats):
+                raise ValueError("invalid formats")
+            item["formats"] = formats
+        for key in ("seconds", "exit_code", "validator_exit_code", "negative_control"):
+            if key in case and type(case[key]) in (int, float, bool):
+                item[key] = case[key]
+        if HEX256.fullmatch(str(case.get("fixture_sha256", ""))):
+            item["fixture_sha256"] = case["fixture_sha256"]
+        if isinstance(case.get("reason"), str):
+            item["reason"] = case["reason"][:500]
+        normalized.append(item)
+    result = {"source_pair": pair, "status": raw["status"], "cases": normalized,
+              "profile": "linux-host-components" if kind == "host" else "linux-host-guest",
+              "ps5_hardware": "NOT_TESTED", "gpu_first_frame": "NOT_TESTED",
+              "ns2_guest": "NOT_TESTED"}
+    if kind == "guest":
+        result["build"] = raw.get("build") if raw.get("build") in STATES else "NOT_TESTED"
+        for key in ("binary_sha256", "compile_commands_sha256"):
+            if HEX256.fullmatch(str(raw.get(key, ""))):
+                result[key] = raw[key]
+        if type(raw.get("compile_units")) is int:
+            result["compile_units"] = raw["compile_units"]
+    for k in ("error", "runner", "vulkan_backend"):
+        if isinstance(raw.get(k), str):
+            result[k] = raw[k][:500]
+    if isinstance(raw.get("errors"), list):
+        result["errors"] = [s[:500] for s in raw["errors"][:10] if isinstance(s, str)]
+    if not pair or not normalized or any(c["status"] != "PASS" for c in normalized):
+        result["status"] = "FAIL"
+    if kind == "guest" and result["build"] != "PASS":
+        result["status"] = "FAIL"
+    return result
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--kind", choices=("host", "guest"), required=True)
+    p.add_argument("--input", type=Path, required=True)
+    p.add_argument("--job-result", choices=("success", "failure", "cancelled", "skipped"), required=True)
+    args = p.parse_args()
+    run, attempt, sha = (os.environ[k] for k in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_SHA"))
+    if not run.isdigit() or not attempt.isdigit() or not SHA.fullmatch(sha):
+        raise SystemExit("invalid CI identity")
+    try:
+        report = read_report(args.input, args.kind)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        report = {"status": "BLOCKED", "source_pair": None, "cases": [],
+                  "error": str(exc)[:500], "ps5_hardware": "NOT_TESTED"}
+    report.update({"schema": 1, "suite": args.kind, "run_id": int(run),
+                   "attempt": int(attempt), "testbench_sha": sha,
+                   "ci_job_result": args.job_result,
+                   "run_url": "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/actions/runs/" + run})
+    if args.job_result != "success" and report["status"] == "PASS":
+        report["status"] = "FAIL"
+    folder = Path("reports") / args.kind
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{run}-{attempt}.json"
+    target.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    print(target)
+
+if __name__ == "__main__":
+    main()

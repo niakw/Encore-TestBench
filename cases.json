@@ -282,5 +282,41 @@
       ]
     ],
     "timeout": 180
+  },
+  {
+    "id": "ns2-qmd-deferred-fence",
+    "evidence": "host-component",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/ns2/check_native_qmd_deferred_fence_host.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "ns2-ampere-vulkan-semaphore",
+    "evidence": "vulkan-component",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/ns2/check_native_ampere_sem_real_vulkan_host.py"
+      ]
+    ],
+    "timeout": 240
+  },
+  {
+    "id": "ns2-qmd-vulkan-compute",
+    "evidence": "vulkan-component",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/ns2/check_native_qmd3_joined_vulkan_host.py"
+      ]
+    ],
+    "timeout": 240
   }
 ]

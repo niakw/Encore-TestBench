@@ -40,9 +40,18 @@ def main():
         report["build_seconds"] = round(time.monotonic() - start, 2)
         save()
         if build.returncode:
+            with (out / "build.log").open("rb") as stream:
+                stream.seek(max(0, (out / "build.log").stat().st_size - 8000))
+                print(stream.read().decode("utf-8", errors="replace"), file=sys.stderr)
             raise RuntimeError(f"engine host build/test failed: {build.returncode}; see build.log")
         exe = engine / "build/headless-host/eden-headless"
-        report["binary_sha256"] = hashlib.file_digest(exe.open("rb"), "sha256").hexdigest()
+        with exe.open("rb") as f:
+            report["binary_sha256"] = hashlib.file_digest(f, "sha256").hexdigest()
+        database = engine / "build/headless-host/compile_commands.json"
+        with database.open("rb") as f:
+            report["compile_commands_sha256"] = hashlib.file_digest(f, "sha256").hexdigest()
+        report["compile_units"] = len(json.loads(database.read_text()))
+        save()
         # Every session starts with a fresh user directory. The engine's receipt
         # validator, not a TestBench emulator, checks the guest and lifecycle.
         for name, flags, negative in (

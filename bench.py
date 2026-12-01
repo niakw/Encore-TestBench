@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run existing Encore checks on one exact engine/vendor pair; never build PS5."""
 import argparse
+import hashlib
+import platform
 import json
 import os
 from pathlib import Path
@@ -13,7 +15,7 @@ import time
 
 ROOT = Path(__file__).resolve().parent
 SHA = re.compile(r"[0-9a-f]{40}")
-LEVELS = {"source-selection", "format-fixture", "host-component"}
+LEVELS = {"source-selection", "format-fixture", "host-component", "vulkan-component"}
 
 def git(path, *args):
     return subprocess.check_output(["git", "-C", str(path), *args],
@@ -45,7 +47,10 @@ def provenance(engine):
             raise ValueError("overrides gitlink mismatch")
         clean(ov)
     return {"engine": e, "vendor": v, "overrides_gitlink": override,
-            "overrides_checked_out": (ov / ".git").exists()}
+            "overrides_checked_out": (ov / ".git").exists(),
+            "engine_cmake_blob": git(engine, "rev-parse", "HEAD:headless/CMakeLists.txt"),
+            "vendor_active_tree": git(vendor, "rev-parse", "HEAD:encore-active"),
+            "dependency_manifest_sha256": hashlib.sha256((engine / "tools/deps.json").read_bytes()).hexdigest()}
 
 def load_cases(path):
     cases = json.loads(path.read_text())
@@ -96,6 +101,11 @@ def run_case(engine, case, logs):
             except OSError as exc:
                 status, reason = "BLOCKED", str(exc)
                 break
+    if status != "PASS":
+        with log.open("rb") as stream:
+            stream.seek(max(0, log.stat().st_size - 4000))
+            tail = stream.read().decode("utf-8", errors="replace")
+        print(case["id"], "failure log tail:", tail, flush=True)
     return {"id": case["id"], "evidence": case["evidence"],
             "formats": case["formats"], "status": status, "reason": reason,
             "seconds": round(time.monotonic() - start, 2), "log": log.name}
@@ -113,6 +123,9 @@ def main():
     logs = report.parent / (report.stem + "-logs")
     logs.mkdir(exist_ok=True)
     data = {"schema": 1, "source_pair": None, "cases": [], "errors": [],
+            "profile": "linux-host-components",
+            "runner": platform.platform(),
+            "vulkan_backend": os.environ.get("ENCORE_TEST_VULKAN_BACKEND", "unverified host ICD"),
             "guest_execution": "NOT_TESTED", "gpu_first_frame": "NOT_TESTED",
             "ps5_hardware": "NOT_TESTED"}
     try:

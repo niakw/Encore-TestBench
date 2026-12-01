@@ -2,6 +2,11 @@ name: Encore source-bound host bench
 on:
   push:
     branches: [main]
+    paths:
+      - bench.py
+      - cases.json
+      - publish_report.py
+      - .github/workflows/host.yml
   workflow_dispatch:
     inputs:
       engine_ref:
@@ -20,18 +25,28 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: niakw/ProsperoEden-Encore
+          repository: ${{ vars.ENCORE_ENGINE_REPO || 'niakw/ProsperoEden-Encore' }}
+          fetch-depth: 0
           ref: ${{ inputs.engine_ref || 'main' }}
           path: engine
           persist-credentials: false
       - name: Fetch exactly the engine-pinned vendor
-        run: git -C engine submodule update --init -- vendor
+        env:
+          EXPECTED_VENDOR: ${{ vars.ENCORE_VENDOR_REPO || 'niakw/Prospero.Eden-Encore-vendor' }}
+        run: |
+          test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/$EXPECTED_VENDOR.git"
+          git -C engine submodule update --init -- vendor
       - name: Install host tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libzstd-dev libssl-dev liblz4-dev libboost-dev clang-18 lld-18 llvm-18
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libzstd-dev libssl-dev liblz4-dev libboost-dev clang-18 lld-18 llvm-18 libvulkan-dev mesa-vulkan-drivers vulkan-tools spirv-tools
       - name: Run existing source-bound tests
-        run: python3 bench.py --engine engine --report results/report.json
+        run: |
+          ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD" ENCORE_TEST_VULKAN_BACKEND=Mesa-Lavapipe
+          vulkaninfo --summary
+          python3 bench.py --engine engine --report results/report.json
       - name: Preserve report and logs even on failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -39,3 +54,40 @@ jobs:
           name: encore-host-report
           path: results/
           if-no-files-found: warn
+
+  publish:
+    # Separate job: never checkout or run external engine/vendor code with a write token.
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    needs: host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        continue-on-error: true
+        with:
+          name: encore-host-report
+          path: incoming
+      - name: Persist structured report (including failures)
+        env:
+          TEST_JOB_RESULT: ${{ needs.host.result }}
+        run: |
+          python3 -B publish_report.py --kind host --input incoming/report.json --job-result "$TEST_JOB_RESULT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "reports/host/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          git diff --cached --quiet && exit 0
+          git commit -m "reports: archive host run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main
+            sleep "$attempt"
+          done
+          exit 1

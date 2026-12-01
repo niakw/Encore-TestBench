@@ -1,0 +1,9 @@
+# Qualification reports
+
+Permanent source-bound CI receipts live here, one JSON file per run and attempt.
+
+- [Host component reports](host/)
+- [Guest execution reports](guest/)
+- [Initial verified historical results](initial-runs.md)
+
+Each record identifies the exact engine/vendor pair when available, testbench commit, status, evidence level, individual cases and originating Actions run. Detailed logs remain in Actions artifacts. A failed or blocked test is retained; no implicit upgrade from a host test to PS5 hardware or full guest rendering is allowed. Report directories are append-only by run/attempt, not overwritten with a misleading latest success.

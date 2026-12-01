@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - guest.py
+      - bench.py
+      - publish_report.py
       - .github/workflows/guest.yml
   workflow_dispatch:
     inputs:
@@ -23,12 +25,17 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: niakw/ProsperoEden-Encore
+          repository: ${{ vars.ENCORE_ENGINE_REPO || 'niakw/ProsperoEden-Encore' }}
+          fetch-depth: 0
           ref: ${{ inputs.engine_ref || 'main' }}
           path: engine
           persist-credentials: false
       - name: Fetch engine-pinned vendor
-        run: git -C engine submodule update --init -- vendor
+        env:
+          EXPECTED_VENDOR: ${{ vars.ENCORE_VENDOR_REPO || 'niakw/Prospero.Eden-Encore-vendor' }}
+        run: |
+          test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/$EXPECTED_VENDOR.git"
+          git -C engine submodule update --init -- vendor
       - name: Install host toolchain only
         run: |
           sudo apt-get update -qq
@@ -46,3 +53,40 @@ jobs:
           name: encore-guest-report
           path: guest-results/
           if-no-files-found: warn
+
+  publish:
+    # Separate job: never checkout or run external engine/vendor code with a write token.
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    needs: guest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        continue-on-error: true
+        with:
+          name: encore-guest-report
+          path: incoming
+      - name: Persist structured report (including failures)
+        env:
+          TEST_JOB_RESULT: ${{ needs.guest.result }}
+        run: |
+          python3 -B publish_report.py --kind guest --input incoming/guest-report.json --job-result "$TEST_JOB_RESULT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "reports/guest/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          git diff --cached --quiet && exit 0
+          git commit -m "reports: archive guest run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main
+            sleep "$attempt"
+          done
+          exit 1
