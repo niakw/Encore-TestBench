@@ -1,0 +1,36 @@
+# Encore TestBench
+
+Source-bound, ROM-free regression qualification for Nintendo Switch 1 and Switch 2 emulation.
+
+Encore TestBench is an orchestrator, not a second emulator. All production implementations and existing test harnesses remain owned by:
+
+- [ProsperoEden-Encore](https://github.com/niakw/ProsperoEden-Encore)
+- [Prospero.Eden-Encore-vendor](https://github.com/niakw/Prospero.Eden-Encore-vendor)
+
+The engine's committed vendor gitlink is authoritative. Never substitute an independently moving vendor HEAD. The report records both commits and the overrides gitlink. The production tree is not patched, and no PS5 package is built.
+
+## Run
+
+On Linux with Python 3, Git, C++20 (GCC), CMake and the dependencies required by the upstream tests:
+
+```sh
+git clone https://github.com/niakw/Encore-TestBench.git
+git clone https://github.com/niakw/ProsperoEden-Encore.git engine
+git -C engine submodule update --init -- vendor
+cd Encore-TestBench
+python3 bench.py --engine ../engine --report report.json
+```
+
+The same command works with another compatible engine checkout: change the repository URL and ensure its vendor gitlink is checked out. Use an immutable engine commit for reproducible comparisons. A mismatched or dirty source pair is rejected.
+
+## Evidence levels
+
+- **Source selection:** checks production ownership, dispatch, or format classification.
+- **Host component:** exercises maintained production components with synthetic fixtures.
+- **Guest execution:** requires an actual Encore CPU/HLE execution path with observable guest results.
+- **GPU completion / first frame:** requires an actual guest submission and completed presentation.
+- **PS5 qualification:** requires separate hardware evidence.
+
+No lower level can certify a higher level. A missing test is not a pass. No proprietary firmware, keys, commercial game data, or downloaded game packages are required or redistributed.
+
+The initial corpus is defined in [cases.json](cases.json). See [coverage.md](coverage.md) for the format and guest-runtime roadmap. The GitHub Actions workflow is host-only.
