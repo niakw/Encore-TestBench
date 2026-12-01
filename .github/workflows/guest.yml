@@ -1,14 +1,5 @@
-name: Encore actual host guest execution
+name: Encore existing-build guest readiness audit
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'install/**'
-      - report_markdown.py
-      - guest.py
-      - bench.py
-      - publish_report.py
-      - .github/workflows/guest.yml
   workflow_dispatch:
     inputs:
       engine_ref:
@@ -20,7 +11,7 @@ permissions:
 jobs:
   guest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 130
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -38,11 +29,9 @@ jobs:
         run: |
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/$EXPECTED_VENDOR.git"
           git -C engine submodule update --init -- vendor
-      - name: Install versioned guest toolchain (skip packages already installed)
-        run: bash install/setup.sh guest
-      - name: Build and execute original NRO fixtures
+      - name: Inspect existing green build and legal game readiness
         run: python3 -B guest.py --engine engine --output guest-results
-      - name: Preserve build logs and guest receipts
+      - name: Preserve guest readiness receipt
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -34,15 +34,11 @@ The same command works with another compatible engine checkout: change the repos
 
 No lower level can certify a higher level. A missing test is not a pass. No proprietary firmware, keys, commercial game data, or downloaded game packages are required or redistributed.
 
-The initial corpus is defined in [cases.json](cases.json). See [coverage.md](coverage.md) for the format and guest-runtime roadmap. Default GitHub Actions checks include Linux host suites and a separate PS5 RADV driver cross-compilation.
+The initial corpus is defined in [cases.json](cases.json). See [coverage.md](coverage.md) for the format and guest-runtime roadmap. Default GitHub Actions checks include isolated host and RADV source/component witnesses, not full emulator builds.
 
-## Real guest execution (Linux host)
+## Existing-build guest readiness (read only)
 
-```sh
-python3 guest.py --engine ../engine --output guest-results
-```
-
-This invokes the engine's own `make test` (offline dependency restoration and Linux host compilation), then runs the existing NRO fixtures with its built `eden-headless` and validates receipts with `headless/check.py`. Two positive and two deliberately failing fixtures must give the expected guest results. This is intentionally a separate, longer CI workflow. It does not certify native PS5 or NS2 guest execution; the host and PS5 source selections are not identical.
+The former automatic full Linux engine compilation is disabled. The guest workflow is manual and only reads the engine's successful build history and official public release metadata for the two legal homebrew games in games.json. It never invokes make, dispatches an Encore workflow, or writes to engine/vendor. The last green native PS5 artifact is not a Linux executable; runtime remains BLOCKED until a compatible already-built executable and matching provenance are available. No game is counted as executed based on release metadata or a source check.
 
 ## Permanent reports
 
@@ -52,15 +48,15 @@ To reuse the bench, set repository Actions variables `ENCORE_ENGINE_REPO` and `E
 
 Vulkan component cases use maintained Encore/vendor GPU code and a real Linux Vulkan API with Mesa Lavapipe. The reports distinguish component-level queue/fence evidence from full guest rendering and PS5-specific RADV/driver qualification. No Linux result is promoted into a PS5 pass.
 
-## PS5 RADV qualification on Linux (enabled by default)
+## PS5 RADV qualification on Linux (source checks enabled by default)
 
-The RADV workflow automatically runs five original Encore source/component witnesses and cross-compiles the actual PS5 driver. No repository variable or manual activation is required. A manual diagnostic dispatch may explicitly set `source_only=true` to skip compilation. Locally, use a fresh isolated Linux checkout with the production RADV toolchain prerequisites:
+The RADV workflow runs five original Encore source/component witnesses by default. A separate driver-only cross-compile in TestBench requires explicit manual opt-in; the latest verified archive remains recorded in reports. No Encore CI is invoked. For source checks locally:
 
 ```sh
 python3 -B radv.py --engine ../engine --output radv-results
 ```
 
-This invokes the engine-owned offline dependency restoration and `tools/build-radv-dependencies.sh`, checks its source stamp and actual static archive entry point, and archives only report data under `reports/radv/`. No driver or SDK binaries are published. This is cross-compilation, not executing PS5 VideoOut or GPU commands on Linux. A true Linux execution of the PS5 driver requires a separate compatible platform backend and appropriate GPU; Mesa Lavapipe is not that driver. No PS5 app is built or deployed.
+With explicit `--compile-driver`, the isolated TestBench checkout can invoke the existing offline driver recipe. The default does not rebuild the driver or the full engine. Reports remain under `reports/radv/`. No driver or SDK binaries are published. This is cross-compilation, not executing PS5 VideoOut or GPU commands on Linux. A true Linux execution of the PS5 driver requires a separate compatible platform backend and appropriate GPU; Mesa Lavapipe is not that driver. No PS5 app is built or deployed.
 
 ## Reports and installation
 

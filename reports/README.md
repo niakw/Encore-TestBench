@@ -11,3 +11,5 @@ Each record identifies the exact engine/vendor pair when available, testbench co
 - [PS5 RADV qualification reports](radv/README.md)
 
 - [Detailed failure review](failure-review-2026-12-01.md)
+
+- [Read-only execution audit and NS1/NS2 game corpus](execution-audit-2026-12-02.md)

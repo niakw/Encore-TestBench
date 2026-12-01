@@ -13,8 +13,8 @@ on:
         description: Exact engine commit or branch
         default: main
         type: string
-      source_only:
-        description: Diagnostic source-only run (skip driver cross-compile)
+      compile_driver:
+        description: Explicit isolated RADV cross-compile in TestBench (never Encore CI)
         default: false
         type: boolean
 permissions:
@@ -40,7 +40,7 @@ jobs:
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/$EXPECTED_VENDOR.git"
           git -C engine submodule update --init -- vendor
       - name: Restore compiler cache (content-keyed objects, not test results)
-        if: ${{ !inputs.source_only }}
+        if: ${{ inputs.compile_driver }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -50,12 +50,12 @@ jobs:
           restore-keys: radv-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/radv.packages','install/setup.sh','engine/tools/deps.json') }}-
       - name: Install versioned RADV toolchain
         env:
-          SOURCE_ONLY: ${{ inputs.source_only }}
+          COMPILE_DRIVER: ${{ inputs.compile_driver }}
         run: |
-          if [[ "$SOURCE_ONLY" == true ]]; then bash install/setup.sh radv-source; else bash install/setup.sh radv; fi
-      - name: Qualify original driver sources and cross-compile by default
+          if [[ "$COMPILE_DRIVER" == true ]]; then bash install/setup.sh radv; else bash install/setup.sh radv-source; fi
+      - name: Qualify original driver sources (no full build)
         env:
-          COMPILE_DRIVER: ${{ !inputs.source_only }}
+          COMPILE_DRIVER: ${{ inputs.compile_driver }}
           PROSPEROEDEN_DEPS_OFFLINE: '1'
           EDEN_BUILD_JOBS: '4'
           CCACHE_MAXSIZE: 2G
@@ -65,7 +65,7 @@ jobs:
           if [[ "$COMPILE_DRIVER" != true ]]; then args+=(--source-only); fi
           python3 -B radv.py --engine engine --output radv-results "${args[@]}"
       - name: Save reusable compiler cache even after failed tests
-        if: ${{ always() && !inputs.source_only }}
+        if: ${{ always() && inputs.compile_driver }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         continue-on-error: true
         with:

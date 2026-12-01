@@ -1,0 +1,24 @@
+[
+  {
+    "id": "ns1-2048",
+    "name": "2048",
+    "generation": "NS1",
+    "repo": "BernardoGiordano/2048",
+    "license": "MIT",
+    "asset_id": 243805662,
+    "size": 1365830,
+    "url": "https://github.com/BernardoGiordano/2048/releases/download/1.1.0/2048.nro",
+    "sha256": null
+  },
+  {
+    "id": "ns2-nces",
+    "name": "Nic Cage Eats Stuff",
+    "generation": "NS2",
+    "repo": "PennyLoafer5/nces-switch2",
+    "license": "MIT (code)",
+    "asset_id": 748935474,
+    "size": 22086845,
+    "url": "https://github.com/PennyLoafer5/nces-switch2/releases/download/release/nces-switch2.nro",
+    "sha256": "92325e17e71faa6d8f74a9e941c0b82b19118b31d0024c2131ebd3ec6b8fa384"
+  }
+]
