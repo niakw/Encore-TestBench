@@ -253,5 +253,34 @@
       ]
     ],
     "timeout": 240
+  },
+  {
+    "id": "lz4-policy",
+    "evidence": "source-selection",
+    "formats": [
+      "LZ4"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-lz4-cmake-policy-host.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "nso-zbic-owner",
+    "evidence": "source-selection",
+    "formats": [
+      "NSO",
+      "ZBIC"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-maintained-nso.py"
+      ]
+    ],
+    "timeout": 180
   }
 ]

@@ -12,14 +12,14 @@ The manifest executes maintained tests from the checked-out engine/vendor; it co
 | NCA | classification and storage contract | full content-to-guest |
 | NAX / KIP / NX / DNSP / DXCI | classification | actual loader and execution |
 | NUP | structural/payload fixtures, VFS and discovery | full NS2 guest execution |
-| LZ4 / ZBIC | not yet separately qualified | actual maintained decompression and guest path |
+| LZ4 / ZBIC | build policy / NSO source ownership only | actual maintained decompression and guest path |
 | zstd-NCZ | NCZ round-trip against synthetic bytes | compressed container-to-guest |
 
 RomFS tree checks provide additional component evidence. Every format remains **not qualified for boot** until an actual guest receipt exists. A host test pass is not a game pass.
 
-## Next stages (not implemented)
+## Guest execution stages
 
-1. Use engine-owned `fixtures/core-homebrew.S`, `fixtures/core-services.c` and existing receipt validation as the initial guest corpus. No copied source.
+1. Initial Linux host execution orchestration now exists in `guest.py` (qualification pending). Use engine-owned `fixtures/core-homebrew.S`, `fixtures/core-services.c` and existing receipt validation as the initial guest corpus. No copied source.
 2. Expose a host guest execution entry point in the engine itself if the existing path cannot run the active production owners. Use the same code, not a TestBench emulator.
 3. Add independently licensed NS1 and NS2 homebrew sources with pinned revisions, separate asset-license checks, and deterministic expected results. No commercial games, firmware or keys.
 4. Require actual guest entry, expected exit, completed GPU work/first frame where applicable, and clean shutdown. Distinguish host evidence from native PS5 evidence.

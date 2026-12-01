@@ -1,0 +1,48 @@
+name: Encore actual host guest execution
+on:
+  push:
+    branches: [main]
+    paths:
+      - guest.py
+      - .github/workflows/guest.yml
+  workflow_dispatch:
+    inputs:
+      engine_ref:
+        description: Engine commit SHA or branch (vendor follows gitlink)
+        default: main
+        type: string
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: niakw/ProsperoEden-Encore
+          ref: ${{ inputs.engine_ref || 'main' }}
+          path: engine
+          persist-credentials: false
+      - name: Fetch engine-pinned vendor
+        run: git -C engine submodule update --init -- vendor
+      - name: Install host toolchain only
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            clang-18 lld-18 llvm-18 llvm-18-dev llvm-18-tools cmake ninja-build ccache make nasm meson rsync git \
+            glslang-tools spirv-tools bison flex autoconf binutils coreutils util-linux curl wget unzip \
+            python3 python3-venv python3-mako python3-yaml python3-packaging pkg-config \
+            libboost-dev libboost-container-dev libssl-dev libzstd-dev liblz4-dev zlib1g-dev libicu-dev libvulkan-dev
+      - name: Build and execute original NRO fixtures
+        run: python3 -B guest.py --engine engine --output guest-results
+      - name: Preserve build logs and guest receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encore-guest-report
+          path: guest-results/
+          if-no-files-found: warn

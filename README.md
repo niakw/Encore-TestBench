@@ -26,6 +26,7 @@ The same command works with another compatible engine checkout: change the repos
 ## Evidence levels
 
 - **Source selection:** checks production ownership, dispatch, or format classification.
+- **Format fixture:** independent structural or fixture-generation evidence, not execution.
 - **Host component:** exercises maintained production components with synthetic fixtures.
 - **Guest execution:** requires an actual Encore CPU/HLE execution path with observable guest results.
 - **GPU completion / first frame:** requires an actual guest submission and completed presentation.
@@ -34,3 +35,11 @@ The same command works with another compatible engine checkout: change the repos
 No lower level can certify a higher level. A missing test is not a pass. No proprietary firmware, keys, commercial game data, or downloaded game packages are required or redistributed.
 
 The initial corpus is defined in [cases.json](cases.json). See [coverage.md](coverage.md) for the format and guest-runtime roadmap. The GitHub Actions workflow is host-only.
+
+## Real guest execution (Linux host)
+
+```sh
+python3 guest.py --engine ../engine --output guest-results
+```
+
+This invokes the engine's own `make test` (offline dependency restoration and Linux host compilation), then runs the existing NRO fixtures with its built `eden-headless` and validates receipts with `headless/check.py`. Two positive and two deliberately failing fixtures must give the expected guest results. This is intentionally a separate, longer CI workflow. It does not certify native PS5 or NS2 guest execution; the host and PS5 source selections are not identical.
