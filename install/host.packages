@@ -1,0 +1,14 @@
+build-essential
+cmake
+pkg-config
+libzstd-dev
+libssl-dev
+liblz4-dev
+libboost-dev
+clang-18
+lld-18
+llvm-18
+libvulkan-dev
+mesa-vulkan-drivers
+vulkan-tools
+spirv-tools

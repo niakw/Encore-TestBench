@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import sys
+from report_markdown import render
 
 SHA = re.compile(r"[0-9a-f]{40}")
 HEX256 = re.compile(r"[0-9a-f]{64}")
@@ -117,6 +118,8 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{run}-{attempt}.json"
     target.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    target.with_suffix('.md').write_text(render(report, args.input.parent), encoding='utf-8')
+    print(target.with_suffix('.md'))
     print(target)
 
 if __name__ == "__main__":

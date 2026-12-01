@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'install/**'
+      - report_markdown.py
       - radv.py
       - .github/workflows/radv.yml
   workflow_dispatch:
@@ -37,25 +39,40 @@ jobs:
         run: |
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/$EXPECTED_VENDOR.git"
           git -C engine submodule update --init -- vendor
-      - name: Install source-witness tools
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends build-essential clang-18 cmake
-      - name: Install existing production RADV toolchain prerequisites
+      - name: Restore compiler cache (content-keyed objects, not test results)
         if: ${{ !inputs.source_only }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cache/ccache
+            ~/.cache/pip
+          key: radv-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/radv.packages','install/setup.sh','engine/tools/deps.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: radv-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/radv.packages','install/setup.sh','engine/tools/deps.json') }}-
+      - name: Install versioned RADV toolchain
+        env:
+          SOURCE_ONLY: ${{ inputs.source_only }}
         run: |
-          sudo apt-get install -y clang-18 libclang-18-dev lld-18 llvm-18 llvm-18-dev llvm-18-tools llvm-spirv-18 libllvmspirvlib-18-dev cmake ninja-build ccache make nasm meson rsync git glslang-tools spirv-tools bison flex autoconf binutils coreutils util-linux curl wget unzip python3 python3-venv python3-pip python3-mako python3-yaml python3-lxml python3-rnc2rng python3-fonttools pkg-config libboost-container-dev
-          python3 -m pip install --user --break-system-packages "meson==1.12.1"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [[ "$SOURCE_ONLY" == true ]]; then bash install/setup.sh radv-source; else bash install/setup.sh radv; fi
       - name: Qualify original driver sources and cross-compile by default
         env:
           COMPILE_DRIVER: ${{ !inputs.source_only }}
           PROSPEROEDEN_DEPS_OFFLINE: '1'
           EDEN_BUILD_JOBS: '4'
+          CCACHE_MAXSIZE: 2G
+          CCACHE_COMPILERCHECK: content
         run: |
           args=()
           if [[ "$COMPILE_DRIVER" != true ]]; then args+=(--source-only); fi
           python3 -B radv.py --engine engine --output radv-results "${args[@]}"
+      - name: Save reusable compiler cache even after failed tests
+        if: ${{ always() && !inputs.source_only }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cache/ccache
+            ~/.cache/pip
+          key: radv-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/radv.packages','install/setup.sh','engine/tools/deps.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Preserve report and logs (not SDK or driver binaries)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -85,12 +102,14 @@ jobs:
           path: incoming
       - name: Persist structured report (including failures)
         env:
+          REPORT_ENGINE_REPO: ${{ vars.ENCORE_ENGINE_REPO || 'niakw/ProsperoEden-Encore' }}
+          REPORT_VENDOR_REPO: ${{ vars.ENCORE_VENDOR_REPO || 'niakw/Prospero.Eden-Encore-vendor' }}
           TEST_JOB_RESULT: ${{ needs.radv.result }}
         run: |
           python3 -B publish_report.py --kind radv --input incoming/radv-report.json --job-result "$TEST_JOB_RESULT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "reports/radv/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          git add -- "reports/radv/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json" "reports/radv/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.md"
           git diff --cached --quiet && exit 0
           git commit -m "reports: archive radv run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}"
           for attempt in 1 2 3 4 5; do

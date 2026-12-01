@@ -61,3 +61,7 @@ python3 -B radv.py --engine ../engine --output radv-results
 ```
 
 This invokes the engine-owned offline dependency restoration and `tools/build-radv-dependencies.sh`, checks its source stamp and actual static archive entry point, and archives only report data under `reports/radv/`. No driver or SDK binaries are published. This is cross-compilation, not executing PS5 VideoOut or GPU commands on Linux. A true Linux execution of the PS5 driver requires a separate compatible platform backend and appropriate GPU; Mesa Lavapipe is not that driver. No PS5 app is built or deployed.
+
+## Reports and installation
+
+Each new run commits both a human-readable Markdown report and a machine-readable JSON receipt. The Markdown contains reported file/line links at the tested SHA, compiler/assertion excerpts and explicit limits. Generated source locations are not misrepresented as production lines. Versioned package lists and a shared installer live in `install/`; already installed packages are skipped. RADV reuses content-keyed ccache objects and pip downloads; no SDK or driver binary is committed and no cached PASS is reused. Cold runners still need package installation and actual compilation. Caches are best-effort, subject to GitHub retention.

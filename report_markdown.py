@@ -1,0 +1,110 @@
+"""Render human-readable diagnostics from bounded CI report and log data."""
+from collections import Counter
+import html
+import os
+from pathlib import Path
+import re
+from urllib.parse import quote
+
+REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+TRACE = re.compile(r'File "([^"\n]+)", line (\d+)')
+COMPILER = re.compile(r"([^\s:]+):(\d+)(?::\d+)?:\s*(?:fatal )?error:")
+CMAKE = re.compile(r"CMake Error at ([^:\s]+):(\d+)")
+ERROR = re.compile(r"AssertionError|(?:fatal )?error:|CMake Error|Traceback|FAILED:|No space left|undefined reference|ninja: build stopped|(?:Runtime|Value|FileNotFound|Key|Type|OSError)Error:|EDEN_GUEST_FAIL|EDEN_CORE_FIXTURE_FAIL|TIMEOUT|Segmentation fault|AddressSanitizer|UndefinedBehaviorSanitizer", re.I)
+
+def plain(value):
+    s = html.escape(str(value), quote=False).replace("\n", " ").replace("\r", " ")
+    for c in "|[]*_" + chr(96):
+        s = s.replace(c, "&#" + str(ord(c)) + ";")
+    return s
+
+def read_log(path):
+    if not path.is_file() or path.is_symlink() or any(p.is_symlink() for p in path.parents):
+        return ""
+    with path.open("rb") as f:
+        data = f.read(2_000_000)
+        if path.stat().st_size > 2_000_000:
+            f.seek(max(2_000_000, path.stat().st_size-2_000_000))
+            data += b"\n[... middle omitted; full log in artifact ...]\n" + f.read(2_000_000)
+    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", data.decode("utf-8", errors="replace"))
+    return "".join(c for c in text if c in "\n\t" or 32 <= ord(c) != 127).replace("\\n", "\n").replace("\\'", "'")
+
+def location(raw, line, report):
+    pair = report.get("source_pair") or {}
+    rel = raw.split("/engine/", 1)[1] if "/engine/" in raw else raw
+    if not rel.startswith(("tools/", "headless/", "vendor/", "src/")) or ".." in rel.split("/"):
+        return plain(raw) + ":" + str(line) + " (generated/staged/external; production mapping unverified)"
+    if rel.startswith("vendor/"):
+        repo = os.environ.get("REPORT_VENDOR_REPO", "niakw/Prospero.Eden-Encore-vendor")
+        sha = pair.get("vendor")
+        rel = rel[7:]
+    else:
+        repo = os.environ.get("REPORT_ENGINE_REPO", "niakw/ProsperoEden-Encore")
+        sha = pair.get("engine")
+    if not REPO.fullmatch(repo) or not re.fullmatch(r"[a-f0-9]{40}", str(sha)):
+        return plain(raw) + ":" + str(line)
+    return f"[{plain(rel)}:{line}](https://github.com/{repo}/blob/{sha}/{quote(rel, safe='/')}#L{line}) (reported location)"
+
+def findings(paths, report):
+    locations, excerpts, seen = [], [], set()
+    for path in paths:
+        lines = read_log(path).splitlines()
+        hits = [i for i, line in enumerate(lines) if ERROR.search(line)]
+        for i in dict.fromkeys(hits[:12] + hits[-3:]):
+            context = lines[max(0, i-2):i+4]
+            for line in context:
+                m = TRACE.search(line) or COMPILER.search(line) or CMAKE.search(line)
+                if m and m.groups()[:2] not in seen and len(locations)<15:
+                    seen.add(m.groups()[:2])
+                    locations.append(location(m.group(1), int(m.group(2)), report))
+            snippet = "\n".join(l[:1000] for l in context)
+            if snippet and snippet not in excerpts and len(excerpts)<12:
+                excerpts.append(snippet)
+    return locations, excerpts
+
+def render(report, root):
+    root = Path(root)
+    cases = report.get("cases", [])
+    counts = Counter(c["status"] for c in cases)
+    kind = report["suite"]
+    out = [f"# Encore TestBench — {kind.upper()} — run {report['run_id']} / attempt {report['attempt']}", "",
+           f"**Result: {plain(report['status'])}** · CI: {plain(report['ci_job_result'])} · [Original CI and full artifacts]({report['run_url']})", "",
+           "## 1. Summary", "",
+           f"**{counts['PASS']}/{len(cases)}** recorded checks passed; {counts['FAIL']} failed; {counts['TIMEOUT']} timed out; {counts['BLOCKED']} blocked.", "",
+           "## 2. Source provenance", "", "| Field | Value |", "|---|---|"]
+    for k,v in (report.get("source_pair") or {}).items():
+        out.append(f"| {plain(k)} | {plain(v)} |")
+    for k in ("testbench_sha","profile","vulkan_backend","build","driver_build","compile_requested","driver_pins_verified","driver_archive_sha256","driver_active_inputs_sha256","driver_archive_members","binary_sha256","compile_commands_sha256","compile_units"):
+        if k in report:
+            out.append(f"| {plain(k)} | {plain(report[k])} |")
+    for k,v in report.get("driver_pins", {}).items():
+        out.append(f"| {plain(k)} | {plain(v)} |")
+    out += ["","## 3. Individual checks","","| Test | Status | Evidence | Seconds |","|---|---|---|---:|"]
+    for c in cases:
+        out.append(f"| {plain(c['id'])} | **{plain(c['status'])}** | {plain(c.get('evidence','guest fixture'))} | {plain(c.get('seconds','—'))} |")
+    if not cases:
+        out.append("| No case executed | NOT_TESTED | Preparation/build blocked | — |")
+    out += ["","## 4. Failure diagnostics",""]
+    failures = [(c["id"],c.get("reason",""),[root/"report-logs"/(c["id"]+".log"),root/(c["id"]+".log"),root/c["id"]/"validator.log",root/c["id"]/"stderr.log",root/c["id"]/"user/log/eden_log.txt"]) for c in cases if c["status"]!="PASS"]
+    if kind=="guest" and report.get("build")!="PASS":
+        failures.insert(0,("host-build",report.get("error",""),[root/"build.log"]))
+    if not failures and report["status"]!="PASS":
+        failures.append(("suite-preparation-or-publication",report.get("error",""),[]))
+    if not failures:
+        out += ["No failed checks recorded.",""]
+    for name,reason,paths in failures:
+        loc, snippets = findings(paths,report)
+        out += [f"### {plain(name)}","",f"**Recorded failure:** {plain(reason or 'non-passing result')}","","**Reported file / line:**",""]
+        out += ["- "+x for x in loc] if loc else ["Not established by available log evidence."]
+        out += ["","**Diagnostic and code context from original logs:**",""]
+        for snippet in snippets:
+            out += ["    "+line for line in snippet.splitlines()]+[""]
+        if not snippets:
+            out += ["No matching diagnostic excerpt retained; consult the original CI artifact.",""]
+        out += ["**Triage:** root cause not automatically certified. Reconcile generated harnesses and production source ownership before modifying the engine; resolve the first causal error and rerun.",""]
+    if report.get("error") or report.get("errors"):
+        out += ["### Suite-level errors","",plain(report.get("error","")),""] + ["- "+plain(s) for s in report.get("errors",[])]+[""]
+    out += ["## 5. Qualification limits","","| Capability | State |","|---|---|","| Physical PS5 | NOT_TESTED |","| Full guest GPU first frame | NOT_TESTED |","| NS2 guest execution | NOT_TESTED |"]
+    if kind=="radv":
+        out.append("| Physical RADV driver runtime | NOT_TESTED |")
+    return "\n".join(out)+"\n"

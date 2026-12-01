@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'install/**'
+      - report_markdown.py
       - guest.py
       - bench.py
       - publish_report.py
@@ -36,14 +38,8 @@ jobs:
         run: |
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/$EXPECTED_VENDOR.git"
           git -C engine submodule update --init -- vendor
-      - name: Install host toolchain only
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends \
-            clang-18 lld-18 llvm-18 llvm-18-dev llvm-18-tools cmake ninja-build ccache make nasm meson rsync git \
-            glslang-tools spirv-tools bison flex autoconf binutils coreutils util-linux curl wget unzip \
-            python3 python3-venv python3-mako python3-yaml python3-packaging pkg-config \
-            libboost-dev libboost-container-dev libboost-filesystem-dev libboost-context-dev libboost-system-dev libboost-fiber-dev libssl-dev libzstd-dev liblz4-dev zlib1g-dev libicu-dev libvulkan-dev
+      - name: Install versioned guest toolchain (skip packages already installed)
+        run: bash install/setup.sh guest
       - name: Build and execute original NRO fixtures
         run: python3 -B guest.py --engine engine --output guest-results
       - name: Preserve build logs and guest receipts
@@ -75,12 +71,14 @@ jobs:
           path: incoming
       - name: Persist structured report (including failures)
         env:
+          REPORT_ENGINE_REPO: ${{ vars.ENCORE_ENGINE_REPO || 'niakw/ProsperoEden-Encore' }}
+          REPORT_VENDOR_REPO: ${{ vars.ENCORE_VENDOR_REPO || 'niakw/Prospero.Eden-Encore-vendor' }}
           TEST_JOB_RESULT: ${{ needs.guest.result }}
         run: |
           python3 -B publish_report.py --kind guest --input incoming/guest-report.json --job-result "$TEST_JOB_RESULT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "reports/guest/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          git add -- "reports/guest/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json" "reports/guest/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.md"
           git diff --cached --quiet && exit 0
           git commit -m "reports: archive guest run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}"
           for attempt in 1 2 3 4 5; do
