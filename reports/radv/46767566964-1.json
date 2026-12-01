@@ -1,0 +1,94 @@
+{
+  "source_pair": {
+    "engine": "b44876d5ec5c4b58282cc3067e248cabcf7ca447",
+    "vendor": "b7a45b37d9b2b69193787fe1d49b67dc2efaf0bf",
+    "overrides_gitlink": "cfb46f7307e3d1f1c4daa70acaf540cfed78082a",
+    "overrides_checked_out": false,
+    "engine_cmake_blob": "9e7f30796baac8f1d725718e15365bae1bafdeb3",
+    "vendor_active_tree": "dc248b082e2b6e649babed1fd91c4c2d94f628a5",
+    "dependency_manifest_sha256": "bb4d229cb1a519492b3e14c9ae5e3f0da0b1478e5072159ebcee3499473594a2"
+  },
+  "status": "PASS",
+  "cases": [
+    {
+      "id": "radv-integration-contract",
+      "status": "PASS",
+      "evidence": "source-selection",
+      "formats": [],
+      "seconds": 0.03,
+      "reason": ""
+    },
+    {
+      "id": "radv-maintained-inputs",
+      "status": "PASS",
+      "evidence": "source-selection",
+      "formats": [],
+      "seconds": 0.16,
+      "reason": ""
+    },
+    {
+      "id": "radv-vendor-installer",
+      "status": "PASS",
+      "evidence": "source-selection",
+      "formats": [],
+      "seconds": 0.16,
+      "reason": ""
+    },
+    {
+      "id": "radv-ngg-mesh",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [],
+      "seconds": 8.54,
+      "reason": ""
+    },
+    {
+      "id": "radv-arithmetic",
+      "status": "PASS",
+      "evidence": "host-component",
+      "formats": [],
+      "seconds": 0.26,
+      "reason": ""
+    },
+    {
+      "id": "radv-pinned-deps",
+      "status": "PASS",
+      "evidence": "source-selection",
+      "formats": [],
+      "seconds": 6.43,
+      "reason": ""
+    },
+    {
+      "id": "radv-cross-build",
+      "status": "PASS",
+      "evidence": "driver-cross-compile",
+      "formats": [],
+      "seconds": 258.3,
+      "reason": ""
+    }
+  ],
+  "profile": "ps5-radv",
+  "ps5_hardware": "NOT_TESTED",
+  "gpu_first_frame": "NOT_TESTED",
+  "ns2_guest": "NOT_TESTED",
+  "driver_runtime": "NOT_TESTED",
+  "driver_build": "PASS",
+  "compile_requested": true,
+  "driver_pins": {
+    "boilerplate": "dd44bbdc75437332ed22e3ba95126733419ef25a",
+    "ps5-vulkan-tools": "3f3ee69607013b345d2baa6d6a37c86745649a08",
+    "ps5-mesa": "0b2d6d1a61d9bbf89cf8beb88a696144f67c61f8",
+    "ps5-payload-sdk-fork": "95c08f27386fc698f6bbe21dde3030140a41d10b"
+  },
+  "driver_pins_verified": true,
+  "driver_archive_sha256": "fff6c9402a0056c6de4b3e06b58b29f0742dddf9dd9836b4320b693a5a101407",
+  "driver_active_inputs_sha256": "fcbda2590b337cb447920562bb4726ac69dc19afd0ad8a31c7a6ac3f7d763f7e",
+  "driver_archive_members": 703,
+  "schema": 1,
+  "suite": "radv",
+  "run_id": 46767566964,
+  "attempt": 1,
+  "testbench_sha": "af1a3c03d22aa745e987035b9a6d03f5ab295b42",
+  "ci_job_result": "success",
+  "run_url": "https://github.com/niakw/Encore-TestBench/actions/runs/46767566964"
+}
