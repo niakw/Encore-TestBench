@@ -44,7 +44,7 @@ ANCHORS = {
     ],
 }
 
-for game in ("ns1-2048","ns2-nces"):
+for game in ("ns1-2048","ns1-space-nx","ns1-clanbomber","ns2-nces","ns2-cavestory","ns2-doom"):
     ANCHORS[game+"-input"]=[("vendor","encore-active/eden/src/core/loader/nro.cpp","FileType AppLoader_NRO::IdentifyType("),("vendor","encore-active/eden/src/core/loader/nro.cpp","nro_header.magic == Common::MakeMagic(")]
 
 def main():

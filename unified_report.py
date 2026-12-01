@@ -126,6 +126,12 @@ def main():
         inp=next((x for x in suites["guest"]["cases"] if x["id"]==game["id"]+"-input"),None)
         checked=MARK[inp["status"]] if inp else "⚪ NON TESTÉ"
         out.append(f"| {plain(game['generation'])} | [{plain(game['name'])}]({game['url']}) | NRO | {checked} | {state} |")
+    out+=["","### Provenance et prérequis du corpus",""]
+    for game in games:
+        if game.get("note"):
+            out.append(f"- **{plain(game['name'])} :** {plain(game['note'])}")
+        if game.get("reference"):
+            out.append("  [Référence historique](https://yuzu-mirror.github.io/entry/yuzu-progress-report-2018-p1/)")
     out+=["","### Preuves de reconnaissance des fichiers",""]
     for c in suites["guest"]["cases"]:
         if c["id"].endswith("-input"):

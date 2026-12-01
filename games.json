@@ -11,6 +11,31 @@
     "sha256": null
   },
   {
+    "id": "ns1-space-nx",
+    "name": "Space Game NX",
+    "generation": "NS1",
+    "repo": "vgmoose/space-nx",
+    "license": "MIT",
+    "asset_id": 7961919,
+    "size": 759712,
+    "url": "https://github.com/vgmoose/space-nx/releases/download/1.1/spacenx.nro",
+    "sha256": null,
+    "note": "Historical first homebrew demonstrated by yuzu (2018); current corpus uses author release 1.1, not necessarily the identical historical build.",
+    "reference": "https://yuzu-mirror.github.io/entry/yuzu-progress-report-2018-p1/"
+  },
+  {
+    "id": "ns1-clanbomber",
+    "name": "ClanBomber2",
+    "generation": "NS1",
+    "repo": "Mayo0x0/Clanbomber2-Nintendo-Switch-Port",
+    "license": "GPL-2.0",
+    "asset_id": 420511124,
+    "size": 13516106,
+    "url": "https://github.com/Mayo0x0/Clanbomber2-Nintendo-Switch-Port/releases/download/v1.1/clanbomber.nro",
+    "sha256": "d865eeafc61ee10ba7fbfe479880c07ce8f4618a0b620736a9475c972b47453a",
+    "note": "SDL homebrew game and UI/input workload."
+  },
+  {
     "id": "ns2-nces",
     "name": "Nic Cage Eats Stuff",
     "generation": "NS2",
@@ -20,5 +45,29 @@
     "size": 22086845,
     "url": "https://github.com/PennyLoafer5/nces-switch2/releases/download/release/nces-switch2.nro",
     "sha256": "92325e17e71faa6d8f74a9e941c0b82b19118b31d0024c2131ebd3ec6b8fa384"
+  },
+  {
+    "id": "ns2-cavestory",
+    "name": "Cave Story / NXEngine-evo",
+    "generation": "NS2",
+    "repo": "ya-v-ia/ounce-nxengine-evo",
+    "license": "GPL-3.0 (engine)",
+    "asset_id": 761342782,
+    "size": 58013138,
+    "url": "https://github.com/ya-v-ia/ounce-nxengine-evo/releases/download/v2.6.5-oz/Ounce-NXEngine-Evo-2.6.5.nro",
+    "sha256": "47d456b3b221db54b6a2f8ada0d0c56549f90f9d0a8808df1ce1bb440256e30f",
+    "note": "Native Ounce port of freeware Cave Story engine. No redistribution; original game asset rights separate from engine license."
+  },
+  {
+    "id": "ns2-doom",
+    "name": "Chocolate Doom (engine)",
+    "generation": "NS2",
+    "repo": "kurumuz/chocolate-doom-nx",
+    "license": "GPL-2.0 (engine)",
+    "asset_id": 745964924,
+    "size": 19391430,
+    "url": "https://github.com/kurumuz/chocolate-doom-nx/releases/download/20261114/doom.nro",
+    "sha256": "fead81ce9a3c6303f874453c6e402a62a350c9b42a9b5a3384b3fbfb56310108",
+    "note": "Native Switch 2 OpenGL ES port. Gameplay needs a separate lawful IWAD (e.g. original shareware); not included or fetched. Loader-only qualification."
   }
 ]
