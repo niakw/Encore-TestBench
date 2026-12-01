@@ -39,7 +39,10 @@ def load_context(path):
 def source_links(case, report, ctx):
     allow={(o,p) for o,p,_ in ANCHORS.get(case,[])}
     pair=report.get("source_pair") or {}
-    for x in ctx.get(case,[])[:15]:
+    rows=ctx.get(case,[])
+    if not isinstance(rows,list):
+        return
+    for x in rows[:15]:
         if not isinstance(x,dict) or (x.get("owner"),x.get("path")) not in allow:
             continue
         owner=x["owner"]
@@ -67,8 +70,11 @@ def main():
     suites={k:load(root,n,k) for k,n in (("host","host/report.json"),("radv","radv/radv-report.json"),("guest","guest/guest-report.json"))}
     pairs=[s["source_pair"] for s in suites.values() if s.get("source_pair")]
     same=len(pairs)==3 and all(x==pairs[0] for x in pairs)
-    ctx=load_context(root/"source-context.json")
-    overall="FAIL" if any(s["status"]=="FAIL" and k!="guest" for k,s in suites.items()) else "BLOCKED" if not same or a.job_result!="success" or any(s["status"]!="PASS" for s in suites.values()) else "PASS"
+    ctx=load_context(root/"source-context.json") if same else {}
+    guest=suites["guest"]
+    if guest["cases"] and not any(c["status"] in ("FAIL","TIMEOUT") for c in guest["cases"]):
+        guest["status"]="BLOCKED"
+    overall="FAIL" if any(s["status"]=="FAIL" for s in suites.values()) else "BLOCKED" if not same or a.job_result!="success" or any(s["status"]!="PASS" for s in suites.values()) else "PASS"
     out=["# Encore TestBench — Rapport automatique", "",
          f"## {MARK[overall]} — Run {run} / tentative {attempt}", "",
          f"Généré automatiquement par [GitHub Actions](https://github.com/{repo}/actions/runs/{run}). Aucun build complet Encore ni modification des dépôts liés.", "",
@@ -88,7 +94,10 @@ def main():
             ident=c["id"]
             title,action=ACTIONS.get(ident,("Contrôle non validé","Vérifier la première erreur du journal ; cause racine non établie automatiquement."))
             out += [f"### {MARK[c['status']]} — {plain(ident)}","",f"**Nature :** {title}  ",f"**Message :** {plain(c.get('reason') or 'Voir le diagnostic ci-dessous.')}",""]
-            paths=[root/k/"report-logs"/(ident+".log"),root/k/(ident+".log"),root/k/"build.log",root/k/"suite.log"]
+            paths=[root/k/"report-logs"/(ident+".log"),root/k/(ident+".log")]
+            # Never mix other cases into this error. Global logs belong only to a suite-level preparation failure.
+            if ident.startswith("preparation-"):
+                paths=[root/k/"build.log",root/k/"suite.log"]
             loc,snippets=findings(paths,s)
             # Scan every diagnostic line, not just the first traceback frame.
             for path in paths:
@@ -98,6 +107,16 @@ def main():
                         link=location(m.group(1),int(m.group(2)),s)
                         if link not in loc and len(loc)<20:
                             loc.append(link)
+            exact=[]
+            for path in paths:
+                for line in read_log(path).splitlines():
+                    if re.search(r"AssertionError|(?:fatal )?error:|CMake Error|undefined reference|RuntimeError:|ValueError:|No space left|TIMEOUT",line,re.I):
+                        clean=line.strip()[:500]
+                        if clean and clean not in exact and len(exact)<5:
+                            exact.append(clean)
+            if exact:
+                out+=["**Erreur exacte (journal de ce seul contrôle) :**",""]
+                out+=block("\n".join(exact))
             out+=["**Localisations signalées par le test :**",""]
             out+=["- "+l for l in loc] if loc else ["Aucune ligne d'erreur fournie par le journal."]
             out+=["","**Extraits du journal :**",""]

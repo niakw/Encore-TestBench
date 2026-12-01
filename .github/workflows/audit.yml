@@ -41,12 +41,25 @@ jobs:
         run: |
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/$EXPECTED_VENDOR.git"
           git -C engine submodule update --init -- vendor
+      - name: Restore authenticated APT download cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/encore-testbench/apt-archives
+          key: apt-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: apt-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-
       - name: Install host witness tools only
         id: setup
         run: |
           mkdir -p audit-data/host audit-data/radv audit-data/guest
           set -o pipefail
           bash install/setup.sh host 2>&1 | tee audit-data/host/suite.log
+      - name: Save authenticated APT download cache before external tests
+        if: ${{ steps.setup.outcome == 'success' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
+        with:
+          path: ~/.cache/encore-testbench/apt-archives
+          key: apt-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Source and component checks
         if: ${{ always() && steps.setup.outcome == 'success' }}
         run: |
@@ -86,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         continue-on-error: true

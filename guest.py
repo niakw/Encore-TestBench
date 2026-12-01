@@ -39,15 +39,18 @@ def main():
         repo = remote.path.strip("/").removesuffix(".git")
         if len(repo.split("/")) != 2:
             raise ValueError("invalid origin")
-        runs = api(f"repos/{repo}/actions/runs?status=success&per_page=50")["workflow_runs"]
-        native = next((r for r in runs if r["name"] == "Encore native build and package"), None)
-        if native:
-            artifacts = api(f"repos/{repo}/actions/runs/{native['id']}/artifacts")["artifacts"]
-            data["existing_native_run"] = {"run_id":native["id"], "engine_sha":native["head_sha"],
-                                          "artifacts":[{"id":a["id"],"name":a["name"],"expired":a["expired"]} for a in artifacts]}
-            reason = f"Existing green native PS5 run {native['id']} ({native['head_sha']}) is not a Linux host executable. No rebuild permitted."
-        else:
-            reason = "No successful native package run found in returned history. No rebuild permitted."
+        try:
+            runs = api(f"repos/{repo}/actions/runs?status=success&per_page=50")["workflow_runs"]
+            native = next((r for r in runs if r["name"] == "Encore native build and package"), None)
+            if native:
+                artifacts = api(f"repos/{repo}/actions/runs/{native['id']}/artifacts")["artifacts"]
+                data["existing_native_run"] = {"run_id":native["id"], "engine_sha":native["head_sha"],
+                                              "artifacts":[{"id":a["id"],"name":a["name"],"expired":a["expired"]} for a in artifacts]}
+                reason = f"Existing green native PS5 run {native['id']} ({native['head_sha']}) is not a Linux host executable. No rebuild permitted."
+            else:
+                reason = "No successful native package run found in returned history. No rebuild permitted."
+        except (OSError, ValueError, KeyError) as exc:
+            reason = "Existing build lookup unavailable: " + str(exc) + ". Input recognition remains independent."
         data["error"] = reason
         for game in json.loads((ROOT / "games.json").read_text()):
             item = {"id": game["id"], "status": "BLOCKED", "reason": reason}
@@ -69,6 +72,8 @@ def main():
                 except (OSError,ValueError,subprocess.SubprocessError) as exc:
                     check["status"]="FAIL"
                     check["reason"]=str(exc)
+                    with (out/(check["id"]+".log")).open("a",encoding="utf-8") as log:
+                        log.write("\nInput qualification error: "+str(exc)+"\n")
             data["cases"].append(check)
         if provenance(engine) != data["source_pair"]:
             raise ValueError("source pair changed")

@@ -15,3 +15,5 @@ Optional Actions variables ENCORE_ENGINE_REPO and ENCORE_VENDOR_REPO select comp
 ## Limits
 
 Homebrew game candidates are recorded in games.json. The input witness downloads only the original author releases into a temporary directory, verifies the asset size and publisher digest when supplied, then compiles and exercises the exact maintained NRO IdentifyType function with a minimal file adapter. Wrong magic and truncated header must be rejected. This is format recognition, not guest execution; the NRO files are never committed or uploaded. A compatible existing green build is required before execution can be certified; a PS5 package is not a Linux executable. No proprietary games, keys or firmware are redistributed.
+
+The audit restores downloaded Ubuntu `.deb` archives using a recipe/OS/architecture-scoped cache. APT still resolves and authenticates packages against repository metadata. The cold run can be slow; later cache hits avoid downloading unchanged packages. The publisher uses the exact TestBench revision that ran, and per-case error excerpts never include other cases' global logs.
