@@ -1,0 +1,102 @@
+name: Encore PS5 RADV source and optional cross-build
+on:
+  push:
+    branches: [main]
+    paths:
+      - radv.py
+      - .github/workflows/radv.yml
+  workflow_dispatch:
+    inputs:
+      engine_ref:
+        description: Exact engine commit or branch
+        default: main
+        type: string
+      compile_driver:
+        description: Cross-compile PS5 RADV only (no PS5 app build)
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  radv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ vars.ENCORE_ENGINE_REPO || 'niakw/ProsperoEden-Encore' }}
+          ref: ${{ inputs.engine_ref || 'main' }}
+          path: engine
+          persist-credentials: false
+      - name: Fetch engine-pinned vendor
+        env:
+          EXPECTED_VENDOR: ${{ vars.ENCORE_VENDOR_REPO || 'niakw/Prospero.Eden-Encore-vendor' }}
+        run: |
+          test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/$EXPECTED_VENDOR.git"
+          git -C engine submodule update --init -- vendor
+      - name: Install source-witness tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential clang-18 cmake
+      - name: Install existing production RADV toolchain prerequisites
+        if: ${{ inputs.compile_driver || vars.ENCORE_PS5_SUPPORT == 'cross-compile' }}
+        run: |
+          sudo apt-get install -y clang-18 libclang-18-dev lld-18 llvm-18 llvm-18-dev llvm-18-tools llvm-spirv-18 libllvmspirvlib-18-dev cmake ninja-build ccache make nasm meson rsync git glslang-tools spirv-tools bison flex autoconf binutils coreutils util-linux curl wget unzip python3 python3-venv python3-pip python3-mako python3-yaml python3-lxml python3-rnc2rng python3-fonttools pkg-config libboost-container-dev
+          python3 -m pip install --user --break-system-packages "meson==1.12.1"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Qualify original driver sources and optional real cross-compile
+        env:
+          COMPILE_DRIVER: ${{ inputs.compile_driver || vars.ENCORE_PS5_SUPPORT == 'cross-compile' }}
+          PROSPEROEDEN_DEPS_OFFLINE: '1'
+          EDEN_BUILD_JOBS: '4'
+        run: |
+          args=()
+          if [[ "$COMPILE_DRIVER" == true ]]; then args+=(--compile-driver); fi
+          python3 -B radv.py --engine engine --output radv-results "${args[@]}"
+      - name: Preserve report and logs (not SDK or driver binaries)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encore-radv-report
+          path: radv-results/
+          if-no-files-found: warn
+
+  publish:
+    # Separate job: never checkout or run external engine/vendor code with a write token.
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    needs: radv
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        continue-on-error: true
+        with:
+          name: encore-radv-report
+          path: incoming
+      - name: Persist structured report (including failures)
+        env:
+          TEST_JOB_RESULT: ${{ needs.radv.result }}
+        run: |
+          python3 -B publish_report.py --kind radv --input incoming/radv-report.json --job-result "$TEST_JOB_RESULT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "reports/radv/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          git diff --cached --quiet && exit 0
+          git commit -m "reports: archive radv run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main
+            sleep "$attempt"
+          done
+          exit 1

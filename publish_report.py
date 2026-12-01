@@ -11,7 +11,7 @@ SHA = re.compile(r"[0-9a-f]{40}")
 HEX256 = re.compile(r"[0-9a-f]{64}")
 IDENT = re.compile(r"[a-z0-9-]{1,100}")
 STATES = {"PASS", "FAIL", "TIMEOUT", "BLOCKED", "NOT_TESTED"}
-EVIDENCE = {"source-selection", "format-fixture", "host-component", "vulkan-component"}
+EVIDENCE = {"source-selection", "format-fixture", "host-component", "vulkan-component", "driver-cross-compile"}
 
 def read_report(path, kind):
     if not path.is_file() or path.is_symlink() or path.stat().st_size > 1_000_000:
@@ -41,7 +41,7 @@ def read_report(path, kind):
             raise ValueError("invalid case")
         seen.add(case["id"])
         item = {"id": case["id"], "status": case["status"]}
-        if kind == "host":
+        if kind in ("host", "radv"):
             if case.get("evidence") not in EVIDENCE:
                 raise ValueError("invalid evidence")
             item["evidence"] = case["evidence"]
@@ -58,7 +58,7 @@ def read_report(path, kind):
             item["reason"] = case["reason"][:500]
         normalized.append(item)
     result = {"source_pair": pair, "status": raw["status"], "cases": normalized,
-              "profile": "linux-host-components" if kind == "host" else "linux-host-guest",
+              "profile": {"host": "linux-host-components", "guest": "linux-host-guest", "radv": "ps5-radv"}[kind],
               "ps5_hardware": "NOT_TESTED", "gpu_first_frame": "NOT_TESTED",
               "ns2_guest": "NOT_TESTED"}
     if kind == "guest":
@@ -68,6 +68,20 @@ def read_report(path, kind):
                 result[key] = raw[key]
         if type(raw.get("compile_units")) is int:
             result["compile_units"] = raw["compile_units"]
+    if kind == "radv":
+        result["driver_runtime"] = "NOT_TESTED"
+        result["driver_build"] = raw.get("driver_build") if raw.get("driver_build") in STATES else "NOT_TESTED"
+        result["compile_requested"] = raw.get("compile_requested") is True
+        pins = raw.get("driver_pins", {})
+        result["driver_pins"] = {k: v for k, v in pins.items() if k in ("boilerplate", "ps5-vulkan-tools", "ps5-mesa", "ps5-payload-sdk-fork") and SHA.fullmatch(str(v))} if isinstance(pins, dict) else {}
+        result["driver_pins_verified"] = raw.get("driver_pins_verified") is True
+        for key in ("driver_archive_sha256", "driver_active_inputs_sha256"):
+            if HEX256.fullmatch(str(raw.get(key, ""))):
+                result[key] = raw[key]
+        if type(raw.get("driver_archive_members")) is int:
+            result["driver_archive_members"] = raw["driver_archive_members"]
+        if result["compile_requested"] and (result["driver_build"] != "PASS" or not result["driver_pins_verified"] or len(result["driver_pins"]) != 4 or not all(k in result for k in ("driver_archive_sha256", "driver_active_inputs_sha256", "driver_archive_members")) or result["driver_archive_members"] <= 0):
+            result["status"] = "FAIL"
     for k in ("error", "runner", "vulkan_backend"):
         if isinstance(raw.get(k), str):
             result[k] = raw[k][:500]
@@ -81,7 +95,7 @@ def read_report(path, kind):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--kind", choices=("host", "guest"), required=True)
+    p.add_argument("--kind", choices=("host", "guest", "radv"), required=True)
     p.add_argument("--input", type=Path, required=True)
     p.add_argument("--job-result", choices=("success", "failure", "cancelled", "skipped"), required=True)
     args = p.parse_args()
