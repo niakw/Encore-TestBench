@@ -1,0 +1,41 @@
+name: Encore source-bound host bench
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      engine_ref:
+        description: Engine commit SHA or branch (vendor follows committed gitlink)
+        default: main
+        type: string
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: niakw/ProsperoEden-Encore
+          ref: ${{ inputs.engine_ref || 'main' }}
+          path: engine
+          persist-credentials: false
+      - name: Fetch exactly the engine-pinned vendor
+        run: git -C engine submodule update --init -- vendor
+      - name: Install host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libzstd-dev libssl-dev liblz4-dev libboost-dev clang-18 lld-18 llvm-18
+      - name: Run existing source-bound tests
+        run: python3 bench.py --engine engine --report results/report.json
+      - name: Preserve report and logs even on failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encore-host-report
+          path: results/
+          if-no-files-found: warn

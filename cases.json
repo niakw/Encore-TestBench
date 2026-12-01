@@ -1,0 +1,257 @@
+[
+  {
+    "id": "format-routing",
+    "evidence": "source-selection",
+    "formats": [
+      "NSP",
+      "XCI",
+      "NSZ",
+      "XCZ",
+      "ExeFS",
+      "NRO",
+      "NSO",
+      "NCA",
+      "NAX",
+      "KIP",
+      "NX",
+      "DNSP",
+      "DXCI"
+    ],
+    "commands": [
+      [
+        "c++",
+        "-std=c++20",
+        "-O2",
+        "-Ivendor/encore-active/eden/src",
+        "tools/ns2/test_content_formats.cpp",
+        "-o",
+        "{tmp}/test"
+      ],
+      [
+        "{tmp}/test"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "nso-preflight",
+    "evidence": "host-component",
+    "formats": [
+      "NSO",
+      "ExeFS"
+    ],
+    "commands": [
+      [
+        "c++",
+        "-std=c++20",
+        "-O2",
+        "-Ivendor/encore-active/eden/src",
+        "tools/ns2/test_nso_preflight.cpp",
+        "-o",
+        "{tmp}/test"
+      ],
+      [
+        "{tmp}/test"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "nso-handoff",
+    "evidence": "host-component",
+    "formats": [
+      "NSO",
+      "ExeFS"
+    ],
+    "commands": [
+      [
+        "c++",
+        "-std=c++20",
+        "-O2",
+        "-Ivendor/encore-active/eden/src",
+        "tools/ns2/test_nso_process_handoff.cpp",
+        "-o",
+        "{tmp}/test"
+      ],
+      [
+        "{tmp}/test"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "vfs-owner",
+    "evidence": "source-selection",
+    "formats": [
+      "NSP",
+      "XCI",
+      "NCA",
+      "ExeFS"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-vfs-partition-engine-host.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "ncz-owner",
+    "evidence": "source-selection",
+    "formats": [
+      "NSZ",
+      "XCZ",
+      "zstd-NCZ"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-encore-ncz-sources.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "ncz-roundtrip",
+    "evidence": "host-component",
+    "formats": [
+      "zstd-NCZ"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-ncz.py"
+      ]
+    ],
+    "timeout": 720
+  },
+  {
+    "id": "nup-structure",
+    "evidence": "format-fixture",
+    "formats": [
+      "NUP"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-nup-v1-host.py",
+        "--self-test"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "nup-payload",
+    "evidence": "format-fixture",
+    "formats": [
+      "NUP"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-nup-v1-payload-host.py",
+        "--self-test"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "nup-vfs",
+    "evidence": "host-component",
+    "formats": [
+      "NUP"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-nup-v1-vfs-host.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "nup-discovery",
+    "evidence": "host-component",
+    "formats": [
+      "NUP"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-nup-v1-game-discovery.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "nca-storage",
+    "evidence": "host-component",
+    "formats": [
+      "NCA"
+    ],
+    "commands": [
+      [
+        "python",
+        "vendor/tests/ps5_nca_storage_contract_host.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "partition-vfs",
+    "evidence": "host-component",
+    "formats": [
+      "NSP"
+    ],
+    "commands": [
+      [
+        "python",
+        "vendor/tests/ps5_vfs_partition_bounds_host.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "romfs-tree",
+    "evidence": "host-component",
+    "formats": [
+      "RomFS"
+    ],
+    "commands": [
+      [
+        "python",
+        "vendor/tests/ps5_romfs_tree_contract_host.py"
+      ]
+    ],
+    "timeout": 180
+  },
+  {
+    "id": "nro-fixtures",
+    "evidence": "format-fixture",
+    "formats": [
+      "NRO"
+    ],
+    "commands": [
+      [
+        "bash",
+        "tools/build-core-fixture.sh"
+      ]
+    ],
+    "timeout": 240
+  },
+  {
+    "id": "exefs-discovery",
+    "evidence": "host-component",
+    "formats": [
+      "ExeFS"
+    ],
+    "commands": [
+      [
+        "python",
+        "tools/check-exefs-directory-host.py"
+      ]
+    ],
+    "timeout": 240
+  }
+]
