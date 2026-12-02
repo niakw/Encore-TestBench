@@ -176,7 +176,12 @@ def main():
             # Never mix other cases into this error. Global logs belong only to a suite-level preparation failure.
             if ident.startswith("preparation-"):
                 paths=[root/k/"build.log",root/k/"suite.log"]
-            loc,snippets=findings(paths,s)
+            pair=s.get("source_pair") or {}
+            configure_receipt=f"ENCORE_HOST_CANONICAL_CONFIGURE_PASS engine={pair.get('engine')} vendor={pair.get('vendor')}"
+            staged_canonical=(ident=="host-runtime-link" and same and
+                              states.get("boot-canonical-host-configure")=="PASS" and
+                              any(configure_receipt in read_log(path).splitlines() for path in paths))
+            loc,snippets=findings(paths,s,staged_canonical)
             # Scan every diagnostic line, not just the first traceback frame.
             for path in paths:
                 for line in read_log(path).splitlines():
@@ -188,7 +193,7 @@ def main():
                         # vendor-owned, not a path in the launcher repository.
                         if ident=="boot-canonical-host-configure" and CMAKE.search(line) and raw.startswith("src/"):
                             raw="vendor/encore-active/eden/"+raw
-                        link=location(raw,int(m.group(2)),s)
+                        link=location(raw,int(m.group(2)),s,staged_canonical)
                         if link not in loc and len(loc)<20:
                             loc.append(link)
             exact=[]

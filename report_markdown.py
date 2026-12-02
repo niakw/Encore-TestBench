@@ -29,9 +29,12 @@ def read_log(path):
     text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", data.decode("utf-8", errors="replace"))
     return "".join(c for c in text if c in "\n\t" or 32 <= ord(c) != 127).replace("\\n", "\n").replace("\\'", "'")
 
-def location(raw, line, report):
+def location(raw, line, report, staged_canonical=False):
     pair = report.get("source_pair") or {}
     rel = raw.split("/engine/", 1)[1] if "/engine/" in raw else raw
+    staged = re.fullmatch(r"/[^\r\n]*/encore-linux-headless\.[a-f0-9]{24}/source/(src/[^/\r\n]+(?:/[^/\r\n]+)*)", raw)
+    if staged_canonical and staged:
+        rel = "vendor/encore-active/eden/" + staged.group(1)
     if not rel.startswith(("tools/", "headless/", "vendor/", "src/")) or ".." in rel.split("/"):
         return plain(raw) + ":" + str(line) + " (generated/staged/external; production mapping unverified)"
     if rel.startswith("vendor/"):
@@ -45,7 +48,7 @@ def location(raw, line, report):
         return plain(raw) + ":" + str(line)
     return f"[{plain(rel)}:{line}](https://github.com/{repo}/blob/{sha}/{quote(rel, safe='/')}#L{line}) (reported location)"
 
-def findings(paths, report):
+def findings(paths, report, staged_canonical=False):
     locations, excerpts, seen = [], [], set()
     for path in paths:
         lines = read_log(path).splitlines()
@@ -56,7 +59,7 @@ def findings(paths, report):
                 m = TRACE.search(line) or COMPILER.search(line) or CMAKE.search(line)
                 if m and m.groups()[:2] not in seen and len(locations)<15:
                     seen.add(m.groups()[:2])
-                    locations.append(location(m.group(1), int(m.group(2)), report))
+                    locations.append(location(m.group(1), int(m.group(2)), report, staged_canonical))
             snippet = "\n".join(l[:1000] for l in context)
             if snippet and snippet not in excerpts and len(excerpts)<12:
                 excerpts.append(snippet)

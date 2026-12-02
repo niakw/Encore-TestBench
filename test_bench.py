@@ -7,7 +7,7 @@ import unittest
 from bench import load_cases
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status
-from report_markdown import findings
+from report_markdown import findings, location
 from host_runtime import validate_exefs_receipt
 
 ROOT=Path(__file__).resolve().parent
@@ -58,6 +58,14 @@ class Gate(unittest.TestCase):
                      (result, stderr, log + "<Critical>")):
             with self.assertRaises(ValueError):
                 validate_exefs_receipt(*args)
+
+    def test_canonical_staged_location(self):
+        pair = {"source_pair":{"engine":"a"*40,"vendor":"b"*40}}
+        path = "/home/runner/.cache/encore-linux-headless."+"c"*24+"/source/src/video_core/gpu_thread.cpp"
+        self.assertIn("mapping unverified", location(path,3,pair))
+        self.assertIn("/blob/"+"b"*40+"/encore-active/eden/src/video_core/gpu_thread.cpp#L3", location(path,3,pair,True))
+        self.assertIn("mapping unverified", location(path.replace("/source/src/","/build/"),3,pair,True))
+        self.assertIn("mapping unverified", location(path.replace("video_core/","../"),3,pair,True))
 
     def test_manifest(self):
         self.assertGreaterEqual(len(load_cases(ROOT/"cases.json")),41)
