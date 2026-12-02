@@ -30,3 +30,17 @@ A changed or missing upstream test must fail visibly. Keep implementation change
 ## Vulkan component track
 
 The host manifest now invokes the engine-owned deferred QMD fence, Ampere semaphore and joined QMD3 Vulkan tests. The last two execute real host Vulkan work with source-derived production owners and test fixtures. They do not execute the full PS5 rasterizer, actual guest shader workload or native driver stack. Source fingerprints identify the engine CMake, active vendor tree and dependency manifest. Full Linux compile database and binary fingerprints are recorded when the guest build completes.
+
+## Native PS5 console receipt — 2026-12-02 (R457)
+
+Manual hardware observations supplied by the maintainer, separate from the automated host report. Raw private console logs are not committed. Exact installed engine `1f12f8ffebf02eaa2a0f10e91a13d5b7e5f99cce`, vendor `99747f5aa4ede3b3db971597ec0e616c560a9f1b`, override `cfb46f7307e3d1f1c4daa70acaf540cfed78082a`, PS5 FW 13.60. [Native build 46803242146](https://github.com/niakw/ProsperoEden-Encore/actions/runs/46803242146) succeeded; FTP artifact 15569445161; compiled tree is identical to source-tested engine `e9feaaa8c7b95ad9d680cefbf9bca858496cbb2a` (tree `5e92365a9cc9a15266a9624db83befe504238ffe`). [Automated report 46789119331](reports/audit-46789119331-1.md): 42/42 source/component + 5/5 RADV; 6/12 game preparation (6 blocked). That report predates the native build and lists an older native run. It is not a hardware test.
+
+| Title | Title ID | Observed on PS5 | GPU completion at final recorded boundary |
+|---|---|---|---:|
+| FC27 NS1 | 0100C49025D3E000 | Gameplay restored; HUD delay, micro-stutters; return to launcher after 528.328 s | 90304 |
+| Donkey Kong Bananza | 040074A01BF12000 | No gameplay; stop watchdog timeout | 0 at run return; no final boundary |
+| Mario Kart World | 0400C3F00006E000 | Guest fault in Prepare Thread; no gameplay | 0 |
+| Pokopia | 0400A3A01EE4C000 | Two native GPFIFO submissions observed; repeated syncpt requests; stop watchdog timeout | 0 at run return; no final boundary |
+| Pokémon Legends Z-A Switch 2 Edition | 0100F43008C44000 | Loaded modules, classified=0 active=0, no sampled guest submission/first frame; returned to launcher | 0 |
+
+FC27 frame-window totals: 101 windows, 14,695 frames in 511.034 s (28.755 FPS weighted), 34 intervals >100 ms, worst 4338.432 ms. Pipeline wait maximum 4152.287 ms. Buffer cache contention 563,686 events vs 1,581 texture; wait sums 16,361.3 vs 39.398 ms across workers (not elapsed freeze duration). No blanket NS1 compatibility or NS2 pass. Do not equate GPFIFO admission with GPU completion. No new automated run or native build is implied by this receipt.

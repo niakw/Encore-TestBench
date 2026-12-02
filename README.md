@@ -18,6 +18,10 @@ Homebrew game candidates are recorded in games.json. The input witness downloads
 
 The audit restores downloaded Ubuntu `.deb` archives using a recipe/OS/architecture-scoped cache. APT still resolves and authenticates packages against repository metadata. The cold run can be slow; later cache hits avoid downloading unchanged packages. The publisher uses the exact TestBench revision that ran, and per-case error excerpts never include other cases' global logs.
 
-The audit manifest now includes 41 engine-owned source/component checks across source ownership, file formats, process admission, CPU/JIT, guest memory, kernel/HLE, GPU submission, display and teardown. The CPU6 selector case explicitly uses the existing selector-only mode. These are isolated witnesses (some use pinned upstream owners or stand-ins), not an integrated boot. Coverage per stage appears in the single Markdown report; missing cases are counted as not tested.
+The audit manifest now includes 42 engine-owned source/component checks across source ownership, file formats, process admission, CPU/JIT, guest memory, kernel/HLE, GPU submission, display and teardown. The CPU6 selector case explicitly uses the existing selector-only mode. These are isolated witnesses (some use pinned upstream owners or stand-ins), not an integrated boot. Coverage per stage appears in the single Markdown report; missing cases are counted as not tested.
 
 The six NRO input checks use pinned author-release URLs directly; the optional latest-build API lookup cannot prevent input qualification. Missing expected receipts appear as NOT_TESTED. The offline TestBench self-tests run before the external witnesses.
+
+## Current native console reference
+
+See the [2 December 2026 R457 console receipt](coverage.md#native-ps5-console-receipt--2026-12-02-r457) for the exact build, partial NS1 recovery and outstanding NS2 failures. This manual hardware evidence is independent of the automated report; TestBench still does not execute PS5 binaries on Linux.
