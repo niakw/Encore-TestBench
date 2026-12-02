@@ -83,7 +83,19 @@ def main():
     for k,s in suites.items():
         n=Counter(c["status"] for c in s["cases"])
         out.append(f"| {LABEL[k]} | {MARK.get(s['status'],s['status'])} | {n['PASS']}/{len(s['cases'])} | {n['FAIL']+n['TIMEOUT']} | {len(s['cases'])-n['PASS']-n['FAIL']-n['TIMEOUT']} |")
-    out+=["","## 2. Alertes prioritaires — erreurs, fichiers, lignes",""]
+    manifest=json.loads(Path(__file__).with_name("cases.json").read_text())
+    registered={c["id"]:c for c in manifest}
+    out+=["","### Couverture par étape — tests hôtes, pas un démarrage complet","","| Étape | Réussis / prévus | Échecs | Non testés / bloqués |","|---|---:|---:|---:|"]
+    states={c["id"]:c["status"] for c in suites["host"]["cases"]}
+    for stage in dict.fromkeys(c.get("stage","Autres") for c in manifest):
+        ids=[c["id"] for c in manifest if c.get("stage","Autres")==stage]
+        counts=Counter(states.get(i,"NOT_TESTED") for i in ids)
+        passed=counts["PASS"]
+        failed=counts["FAIL"]+counts["TIMEOUT"]
+        mark="🔴" if failed else "🟢" if passed==len(ids) else "🟠"
+        out.append(f"| {mark} {plain(stage)} | {passed}/{len(ids)} | {failed} | {len(ids)-passed-failed} |")
+    out+=["","Chaque étape agrège des témoins indépendants ; aucune étape verte ne constitue une preuve de boot intégral.","",
+          "## 2. Alertes prioritaires — erreurs, fichiers, lignes",""]
     any_error=False
     for k,s in suites.items():
         bad=[c for c in s["cases"] if c["status"]!="PASS"]
@@ -93,7 +105,7 @@ def main():
             any_error=True
             ident=c["id"]
             title,action=ACTIONS.get(ident,("Contrôle non validé","Vérifier la première erreur du journal ; cause racine non établie automatiquement."))
-            out += [f"### {MARK[c['status']]} — {plain(ident)}","",f"**Nature :** {title}  ",f"**Message :** {plain(c.get('reason') or 'Voir le diagnostic ci-dessous.')}",""]
+            out += [f"### {MARK[c['status']]} — {plain(ident)}","",f"**Étape :** {plain(registered.get(ident,{}).get('stage',LABEL[k]))}  ",f"**Nature :** {title}  ",f"**Message :** {plain(c.get('reason') or 'Voir le diagnostic ci-dessous.')}",""]
             paths=[root/k/"report-logs"/(ident+".log"),root/k/(ident+".log")]
             # Never mix other cases into this error. Global logs belong only to a suite-level preparation failure.
             if ident.startswith("preparation-"):

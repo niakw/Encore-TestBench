@@ -47,6 +47,11 @@ ANCHORS = {
 for game in ("ns1-2048","ns1-space-nx","ns1-clanbomber","ns2-nces","ns2-cavestory","ns2-doom"):
     ANCHORS[game+"-input"]=[("vendor","encore-active/eden/src/core/loader/nro.cpp","FileType AppLoader_NRO::IdentifyType("),("vendor","encore-active/eden/src/core/loader/nro.cpp","nro_header.magic == Common::MakeMagic(")]
 
+# Additional reviewed witnesses: their navigation anchors live with the case manifest.
+for item in json.loads(Path(__file__).with_name("cases.json").read_text()):
+    if item.get("anchors"):
+        ANCHORS[item["id"]]=[tuple(a) for a in item["anchors"]]
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--engine",type=Path,required=True)
