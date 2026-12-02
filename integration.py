@@ -96,6 +96,35 @@ def main():
         shutil.copyfile(selected,selected_dest)
         print("INTEGRATION SOURCE:",selected.relative_to(engine),
               hashlib.sha256(selected.read_bytes()).hexdigest(),flush=True)
+        # Match the production A64 translator gate, not the old research
+        # macro still supplied by the standalone engine probe's CMake.
+        native_graph=(engine/"headless/CMakeLists.txt").read_text()
+        translator=staged/"src/dynarmic/frontend/A64/translate/a64_translate.cpp"
+        gate="EDEN_NS2_A64_V81_V85"
+        if (f"target_compile_definitions(dynarmic PRIVATE {gate}=1)" not in native_graph
+                or f"#if defined({gate})" not in translator.read_text()):
+            raise SystemExit("Canonical A64 production gate changed; review witness")
+        # Keep the actual active native SpinLock implementation. Reuse the
+        # engine's existing host-only sleep adapter verbatim, not a no-op.
+        shim_source=engine/"tools/check-exclusive-monitor.py"
+        shim_text=shim_source.read_text()
+        shim_start='extern "C" int sceKernelUsleep(unsigned int microseconds) {'
+        if shim_text.count(shim_start)!=1:
+            raise SystemExit("Engine exclusive-monitor sleep adapter changed")
+        start=shim_text.index(shim_start)
+        end=shim_text.index("\n}",start)+2
+        shim_body=shim_text[start:end]
+        if "std::this_thread::sleep_for(std::chrono::microseconds(microseconds));" not in shim_body:
+            raise SystemExit("Engine sleep adapter no longer models elapsed time")
+        shim=staged/"src/dynarmic/testbench_host_sleep.cpp"
+        shim.write_text("#include <chrono>\n#include <thread>\n"+shim_body+"\n")
+        print("INTEGRATION HOST ADAPTER:",shim_source.relative_to(engine),
+              hashlib.sha256(shim_body.encode()).hexdigest(),flush=True)
+        cmake=staged/"src/dynarmic/CMakeLists.txt"
+        with cmake.open("a") as out:
+            out.write("\ntarget_compile_definitions(dynarmic PRIVATE "+gate+"=1)\n"
+                      'target_sources(dynarmic PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/testbench_host_sleep.cpp")\n')
+        print("INTEGRATION PRODUCTION A64 GATE:",gate,flush=True)
         installed=prefix/"include/xbyak/xbyak.h"
         if not installed.is_file() or installed.read_bytes()!=maintained.read_bytes():
             raise SystemExit("Installed Xbyak owner does not match maintained header")
@@ -105,8 +134,20 @@ def main():
             "-DDYN="+str(staged),cwd=work)
         run("cmake","--build",runtime,"--target","ns2_lse_jit_test",
             "ns2_public_nso_jit_test","--parallel","2",cwd=work)
-        run(runtime/"ns2_lse_jit_test",cwd=work)
-        run(runtime/"ns2_public_nso_jit_test",nso,cwd=work)
+        # These are independent behavioral witnesses. A stale LSE fixture
+        # must not suppress the public NSO execution, or vice versa.
+        failures=[]
+        for label,argv in (("public-nso",(runtime/"ns2_public_nso_jit_test",nso)),
+                           ("lse",(runtime/"ns2_lse_jit_test",))):
+            try:
+                print("INTEGRATION WITNESS:",label,flush=True)
+                subprocess.run([str(x) for x in argv],cwd=work,check=True,timeout=60)
+                print("INTEGRATION WITNESS PASS:",label,flush=True)
+            except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as exc:
+                print("INTEGRATION WITNESS FAIL:",label,str(exc),flush=True)
+                failures.append(label)
+        if failures:
+            raise SystemExit("Behavioral JIT witnesses failed: "+", ".join(failures))
     print("INTEGRATION PASS:",a.stage,
           "| host witness only; no complete guest game boot or PS5 GPU frame",flush=True)
 
