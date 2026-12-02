@@ -754,5 +754,35 @@
     ],
     "timeout": 240,
     "anchors": []
+  },
+  {
+    "id": "gpu-g20-owner-parity",
+    "stage": "Sélection des propriétaires",
+    "evidence": "source-selection",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/check-maintained-guest-gpu-sync.py"
+      ]
+    ],
+    "timeout": 180,
+    "anchors": [
+      [
+        "engine",
+        "tools/check-maintained-guest-gpu-sync.py",
+        "def reverse_shipping_puller("
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/video_core/dma_pusher.cpp",
+        "void DmaPusher::DispatchCalls()"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/video_core/engines/puller.cpp",
+        "struct NativeSemaphoreReleaseLease"
+      ]
+    ]
   }
 ]
