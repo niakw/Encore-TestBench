@@ -14,6 +14,7 @@ from audit_context import ANCHORS
 MARK = {"PASS":"🟢 PASS", "FAIL":"🔴 FAIL", "TIMEOUT":"🔴 TIMEOUT", "BLOCKED":"🟠 BLOQUÉ", "NOT_TESTED":"⚪ NON TESTÉ"}
 LABEL = {"host":"Sources, loaders, mémoire et GPU", "radv":"RADV PS5 — sources et composants", "guest":"Jeux NS1 / NS2 — préparation"}
 ACTIONS = {
+    "host-runtime-link": ("Compilation du runtime Linux", "Corriger les premières erreurs C++ du propriétaire effectivement compilé ; ne pas assimiler un échec Linux à un crash PS5."),
     "boot-kprocess-metadata": ("Intégration NPDM / KProcess", "Distinguer erreur de préparation du témoin et échec comportemental ; examiner la première étape non validée."),
     "boot-dynarmic-public-nso": ("Exécution AArch64 sur JIT hôte", "Vérifier le graphe C++ et les ABI Xbyak/Dynarmic sélectionnés avant toute conclusion sur le runtime PS5."),
     "nso-zbic-owner": ("Parité historique NSO/ZBIC", "Comparer la différence avec le générateur historique, puis tester le décodage et les limites. Un échec de parité ne démontre pas à lui seul un bug de décompression."),

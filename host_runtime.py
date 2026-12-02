@@ -82,6 +82,7 @@ def qualify(engine, out, host_report, data):
             return
         started = time.monotonic()
         build_log = out / (BUILD_ID + ".log")
+        print("Linking exact engine/vendor Linux runtime:", pair["engine"], pair["vendor"], flush=True)
         run_logged(["bash", "tools/build-headless-host.sh", "--runtime-only"],
                    engine, build_log, build_log, 7200)
         if provenance(engine) != pair:
@@ -95,6 +96,7 @@ def qualify(engine, out, host_report, data):
         status = "TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL"
         build.update(status=status, reason=str(exc)[:500])
         data["build"] = status
+        print("Linux link:", status, build["reason"], flush=True)
         return
     started = time.monotonic()
     log = out / (FIXTURE_ID + ".log")

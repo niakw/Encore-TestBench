@@ -54,7 +54,7 @@ def main():
                 reason = "No successful native package run found in returned history. No native PS5 rebuild permitted."
         except (OSError, ValueError, KeyError) as exc:
             reason = "Existing build lookup unavailable: " + str(exc) + ". Input recognition remains independent."
-        data["error"] = reason
+        data["native_lookup_note"] = reason
         for game in json.loads((ROOT / "games.json").read_text()):
             item = {"id": game["id"], "status": "BLOCKED", "reason": reason}
             data["cases"].append(item)
@@ -76,6 +76,17 @@ def main():
                     log.write("\nInput qualification: "+check["reason"]+"\n")
             data["cases"].append(check)
         qualify(engine, out, args.host_report, data)
+        # Native package lookup is contextual evidence, not the cause of
+        # a Linux compiler failure or of an unexecuted NRO.
+        states = {c["id"]: c for c in data["cases"]}
+        for game in json.loads((ROOT / "games.json").read_text()):
+            item = states[game["id"]]
+            if data["build"] == "PASS":
+                item["reason"] = "Verified Linux runtime available; real game execution not yet qualified"
+            else:
+                item["reason"] = "Linux runtime unavailable: " + states[BUILD_ID]["reason"]
+        if data["build"] != "PASS":
+            data["error"] = states[BUILD_ID]["reason"]
         if provenance(engine) != data["source_pair"]:
             raise ValueError("source pair changed")
     except (OSError, ValueError, KeyError) as exc:
