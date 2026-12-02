@@ -148,7 +148,8 @@ def main():
         jitlog=read_log(root/"host/boot-dynarmic-public-nso.log")
     for label,witness,receipt,limit in (
         ("Instructions AArch64 et SVC d'un NSO public","public-nso","NS2 A64 real NSO0 text -> maintained Dynarmic JIT -> HOS SVC callbacks: PASS","Kernel HLE complet et jeu non exécutés."),
-        ("Wrappers ABI SVC actifs","public-nso","Active SVC A64 ABI wrappers: PASS; kernel leaves simulated.","Fonctions du noyau en aval simulées."),
+        ("Wrappers ABI SVC actifs","public-nso","Active SVC A64 ABI wrappers: PASS;","Noyau HLE complet non exécuté."),
+        ("Quatre implémentations SVC actives","public-nso","Active SVC implementations: PASS (OutputDebugString, SleepThread, GetSystemTick, ExitProcess; Break simulated).","Horloge, mémoire, scheduler et sortie adaptés sur hôte ; Break simulé."),
         ("LSE / RETAA / LDAPR et moniteur six cœurs","lse","Actual Dynarmic NS2 LSE/RETA/LDAPR JIT PASS","Exécution hôte ; ordonnanceur natif non testé.")):
         status=jit_witness_status(jitlog,witness,receipt)
         out.append(f"| {label} | boot-dynarmic-public-nso / {witness} | {MARK[status]} | {limit} |")
