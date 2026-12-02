@@ -41,13 +41,13 @@ def main():
         if len(repo.split("/")) != 2:
             raise ValueError("invalid origin")
         try:
-            runs = api(f"repos/{repo}/actions/runs?status=success&per_page=50")["workflow_runs"]
+            runs = api(f"repos/{repo}/actions/workflows/build-040-zbic.yml/runs?status=success&per_page=20")["workflow_runs"]
             native = next((r for r in runs if r["name"] == "Encore native build and package"), None)
             if native:
                 artifacts = api(f"repos/{repo}/actions/runs/{native['id']}/artifacts")["artifacts"]
                 data["existing_native_run"] = {"run_id":native["id"], "engine_sha":native["head_sha"],
                                               "artifacts":[{"id":a["id"],"name":a["name"],"expired":a["expired"]} for a in artifacts]}
-                reason = f"Existing green native PS5 run {native['id']} ({native['head_sha']}) is not a Linux host executable. No rebuild permitted."
+                reason = f"Existing green native PS5 run {native['id']} ({native['head_sha']}) is not a Linux host executable. Source revision match={native['head_sha']==data['source_pair']['engine']}. No rebuild permitted."
             else:
                 reason = "No successful native package run found in returned history. No rebuild permitted."
         except (OSError, ValueError, KeyError) as exc:

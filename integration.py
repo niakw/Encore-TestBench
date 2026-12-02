@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Orchestrate existing Encore boot component witnesses, never the full emulator.
+
+All generated files and isolated component builds live outside the source checkout.
+The public unsigned ExeFS fixture is not retail software. The existing Dynarmic
+host probe executes real AArch64 instructions but uses a test SVC handler.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+def run(*args, cwd):
+    argv=[str(a) for a in args]
+    print("INTEGRATION STEP:", " ".join(argv), flush=True)
+    subprocess.run(argv,cwd=cwd,check=True)
+    print("INTEGRATION STEP PASS:",argv[0],argv[1],flush=True)
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage",choices=("metadata","joined","jit"),required=True)
+    parser.add_argument("--work",type=Path,required=True)
+    a=parser.parse_args()
+    engine=Path.cwd().resolve()
+    work=a.work.resolve()
+    if work.is_relative_to(engine) or not work.is_dir():
+        parser.error("work directory must exist outside engine checkout")
+    tools=engine/"tools/ns2"
+    nso=work/"public-nso/hello.nso"
+    exefs=work/"public-exefs"
+    def py(script,*args):
+        run(sys.executable,"-B",tools/script,*args,cwd=engine)
+    py("build_public_nso_fixture.py","--output",nso)
+    py("build_public_exefs_fixture.py","--nso",nso,"--output-dir",exefs)
+    npdm=exefs/"main.npdm"
+    main_nso=exefs/"main"
+    if a.stage=="metadata":
+        py("test_real_kcapabilities.py","--npdm",npdm)
+        py("test_real_kprocess_metadata.py","--npdm",npdm,"--nso",main_nso)
+        py("test_real_kprocess_loadmodule.py","--nso",main_nso)
+        py("test_real_kprocess_init_guest_rollback.py","--npdm",npdm,"--nso",main_nso)
+    elif a.stage=="joined":
+        py("check_native_process_full_kprocess_handoff_host.py","--npdm",npdm,"--nso",main_nso)
+        py("check_h01_joined_kprocess_process_host.py",npdm,main_nso)
+    else:
+        # Use the exact vendor-pinned dependencies; no extra upstream clone.
+        deps=engine/"vendor/sources/eden-cpm"
+        prefix=work/"prefix"
+        for name,src in (("fmt",deps/"fmt/12.1.0"),("xbyak",deps/"xbyak/v7.40.1")):
+            build=work/(name+"-build")
+            if not (src/"CMakeLists.txt").is_file():
+                raise SystemExit("Pinned dependency missing: "+str(src))
+            run("cmake","-S",src,"-B",build,"-G","Ninja",
+                "-DCMAKE_BUILD_TYPE=Release","-DFMT_TEST=OFF",
+                "-DCMAKE_INSTALL_PREFIX="+str(prefix),cwd=work)
+            run("cmake","--build",build,"--parallel","2",cwd=work)
+            run("cmake","--install",build,cwd=work)
+        # The existing host probe's CMake selects the x86-64 JIT test owner,
+        # not the native PS5 ABI or complete application.
+        active=engine/"vendor/encore-active/eden/src/dynarmic"
+        staged=work/"dynarmic"
+        shutil.copytree(active,staged)
+        runtime=work/"jit"
+        run("cmake","-S",tools/"jit-host","-B",runtime,"-G","Ninja",
+            "-DCMAKE_BUILD_TYPE=Release","-DCMAKE_PREFIX_PATH="+str(prefix),
+            "-DDYN="+str(staged),cwd=work)
+        run("cmake","--build",runtime,"--target","ns2_lse_jit_test",
+            "ns2_public_nso_jit_test","--parallel","2",cwd=work)
+        run(runtime/"ns2_lse_jit_test",cwd=work)
+        run(runtime/"ns2_public_nso_jit_test",nso,cwd=work)
+    print("INTEGRATION PASS:",a.stage,
+          "| host witness only; no complete guest game boot or PS5 GPU frame",flush=True)
+
+if __name__=="__main__":
+    main()

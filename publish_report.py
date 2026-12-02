@@ -63,6 +63,9 @@ def read_report(path, kind):
               "ps5_hardware": "NOT_TESTED", "gpu_first_frame": "NOT_TESTED",
               "ns2_guest": "NOT_TESTED"}
     if kind == "guest":
+        native=raw.get("existing_native_run")
+        if isinstance(native,dict) and type(native.get("run_id")) is int and native["run_id"]>0 and SHA.fullmatch(str(native.get("engine_sha",""))):
+            result["existing_native_run"]={"run_id":native["run_id"],"engine_sha":native["engine_sha"]}
         result["build"] = raw.get("build") if raw.get("build") in STATES else "NOT_TESTED"
         for key in ("binary_sha256", "compile_commands_sha256"):
             if HEX256.fullmatch(str(raw.get(key, ""))):

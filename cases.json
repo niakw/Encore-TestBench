@@ -784,5 +784,135 @@
         "struct NativeSemaphoreReleaseLease"
       ]
     ]
+  },
+  {
+    "id": "boot-kprocess-metadata",
+    "stage": "Intégration boot / mémoire",
+    "evidence": "host-component",
+    "formats": [
+      "NSO",
+      "ExeFS"
+    ],
+    "commands": [
+      [
+        "python",
+        "{bench}/integration.py",
+        "--stage",
+        "metadata",
+        "--work",
+        "{tmp}"
+      ]
+    ],
+    "timeout": 360,
+    "anchors": [
+      [
+        "vendor",
+        "encore-active/eden/src/core/hle/kernel/k_process.cpp",
+        "KProcess::LoadFromMetadata("
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/core/hle/kernel/k_process.cpp",
+        "KProcess::LoadModule("
+      ]
+    ]
+  },
+  {
+    "id": "boot-kprocess-joined",
+    "stage": "Intégration boot / mémoire",
+    "evidence": "host-component",
+    "formats": [
+      "NSO",
+      "ExeFS"
+    ],
+    "commands": [
+      [
+        "python",
+        "{bench}/integration.py",
+        "--stage",
+        "joined",
+        "--work",
+        "{tmp}"
+      ]
+    ],
+    "timeout": 420,
+    "anchors": [
+      [
+        "vendor",
+        "encore-active/eden/src/core/hle/service/os/process.cpp",
+        "bool Process::Initialize("
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/core/hle/service/os/process.cpp",
+        "bool Process::Run()"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/core/hle/kernel/k_process.cpp",
+        "KProcess::LoadModule("
+      ]
+    ]
+  },
+  {
+    "id": "boot-cpu6-behavior",
+    "stage": "Intégration boot / CPU",
+    "evidence": "host-component",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/ns2/check_cpu6_scheduler_tick_host.py"
+      ]
+    ],
+    "timeout": 360,
+    "anchors": [
+      [
+        "engine",
+        "tools/ns2/check_cpu6_scheduler_tick_host.py",
+        "if '--selector-only'"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/core/hardware_properties.h",
+        "NUM_CPU_CORES"
+      ]
+    ]
+  },
+  {
+    "id": "boot-dynarmic-public-nso",
+    "stage": "Intégration boot / CPU",
+    "evidence": "host-component",
+    "formats": [
+      "NSO"
+    ],
+    "commands": [
+      [
+        "python",
+        "{bench}/integration.py",
+        "--stage",
+        "jit",
+        "--work",
+        "{tmp}"
+      ]
+    ],
+    "timeout": 900,
+    "anchors": [
+      [
+        "engine",
+        "tools/ns2/jit-host/test_public_nso_jit.cpp",
+        "jit.Step("
+      ],
+      [
+        "engine",
+        "tools/ns2/jit-host/CMakeLists.txt",
+        "add_executable(ns2_public_nso_jit_test"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/dynarmic/src/dynarmic/frontend/A64/translate/a64_translate.cpp",
+        "Translate("
+      ]
+    ]
   }
 ]

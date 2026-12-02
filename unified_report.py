@@ -121,6 +121,15 @@ def main():
         failed=counts["FAIL"]+counts["TIMEOUT"]
         mark="🔴" if failed else "🟢" if passed==len(ids) else "🟠"
         out.append(f"| {mark} {plain(stage)} | {passed}/{len(ids)} | {failed} | {len(ids)-passed-failed} |")
+    out+=["","### Chaîne de démarrage : preuves réelles et limites","","| Jalon | Contrôle associé | Résultat | Ce qui reste non démontré |","|---|---|---|---|"]
+    for ident,label,limit in (
+        ("boot-kprocess-metadata","NSO/NPDM et mémoire","Le mapping et les allocations sont des témoins hôtes."),
+        ("boot-kprocess-joined","Chaîne KProcess + OS Process","Les appels de lancement/thread restent simulés."),
+        ("boot-cpu6-behavior","CPU6 / comportement du scheduler","Pas de threads invités PS5 exécutés."),
+        ("boot-dynarmic-public-nso","Instructions AArch64 et SVC d'un NSO public","Gestionnaire SVC de test, pas les services HLE du jeu.")):
+        out.append(f"| {label} | {ident} | {MARK[states.get(ident,'NOT_TESTED')]} | {limit} |")
+    for label in ("Première instruction d'un jeu NS1/NS2 réel","Premier IPC réel du jeu","Première soumission GPU du jeu","Première image invitée PS5"):
+        out.append(f"| {label} | Aucun runtime compatible | ⚪ NON TESTÉ | Pas de preuve de boot complet. |")
     out+=["","Chaque étape agrège des témoins indépendants ; aucune étape verte ne constitue une preuve de boot intégral.","",
           "## 2. Alertes prioritaires — erreurs, fichiers, lignes",""]
     any_error=False
@@ -201,6 +210,14 @@ def main():
             out.append(f"| {k} | {plain(c['id'])} | {MARK[c['status']]} | {plain(c.get('evidence','préparation'))} | {plain(c.get('seconds','—'))} |")
     out+=["","## 5. Provenance et limites","","| Élément | Valeur |","|---|---|",
           f"| TestBench | {sha} |",f"| Couple de sources identique dans les trois suites | {'🟢 OUI' if same else '🔴 NON / inconnu'} |"]
+    native=suites["guest"].get("existing_native_run")
+    engine_repo=os.environ.get("REPORT_ENGINE_REPO","")
+    if native and REPO.fullmatch(engine_repo):
+        match=native["engine_sha"]==(suites["guest"].get("source_pair") or {}).get("engine")
+        out.append(f"| Dernier build natif vert | [Run {native['run_id']}](https://github.com/{engine_repo}/actions/runs/{native['run_id']}) — {native['engine_sha']} |")
+        out.append(f"| Sources auditées = build vert | {'OUI' if match else 'NON — révisions différentes'} |")
+    else:
+        out.append("| Dernier build natif vert | Non vérifié |")
     for k,s in suites.items():
         for name,value in (s.get("source_pair") or {}).items():
             out.append(f"| {k} / {plain(name)} | {plain(value)} |")

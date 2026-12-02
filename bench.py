@@ -71,7 +71,7 @@ def run_case(engine, case, logs):
     status, reason = "PASS", ""
     with tempfile.TemporaryDirectory(prefix="encore-bench-") as tmp, log.open("w") as out:
         for command in case["commands"]:
-            args = [x.replace("{tmp}", tmp) for x in command]
+            args = [x.replace("{tmp}", tmp).replace("{bench}", str(ROOT)) for x in command]
             if args[0] == "python":
                 args = [sys.executable, "-B", *args[1:]]
             out.write(repr(args) + "\n")

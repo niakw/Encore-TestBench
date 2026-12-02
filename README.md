@@ -25,3 +25,5 @@ The six NRO input checks use pinned author-release URLs directly; the optional l
 ## Current native console reference
 
 See the [2 December 2026 R457 console receipt](coverage.md#native-ps5-console-receipt--2026-12-02-r457) for the exact build, partial NS1 recovery and outstanding NS2 failures. This manual hardware evidence is independent of the automated report; TestBench still does not execute PS5 binaries on Linux.
+
+The boot integration tier runs four existing Encore witnesses: public unsigned NSO/NPDM metadata and memory rollback; joined real KProcess/OS Process owner transaction; full CPU6 host behavioral witness (not selector-only); and actual host Dynarmic AArch64 execution from the public NSO using the existing JIT probe. Only isolated dependencies and Dynarmic test targets are compiled, never Encore/PS5. The host JIT uses a test SVC handler and does not boot any of the six games. The report explicitly compares audited source SHA to the latest green native build and labels the actual game milestones NOT_TESTED.

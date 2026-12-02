@@ -24,7 +24,7 @@ concurrency:
 jobs:
   audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -48,7 +48,9 @@ jobs:
         with:
           path: ~/.cache/encore-testbench/apt-archives
           key: apt-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: apt-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-
+          restore-keys: |
+            apt-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-
+            apt-ubuntu24-${{ runner.arch }}-
       - name: Install host witness tools only
         id: setup
         run: |

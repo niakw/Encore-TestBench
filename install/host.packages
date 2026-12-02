@@ -12,3 +12,6 @@ libvulkan-dev
 mesa-vulkan-drivers
 vulkan-tools
 spirv-tools
+ninja-build
+gcc-aarch64-linux-gnu
+binutils-aarch64-linux-gnu
