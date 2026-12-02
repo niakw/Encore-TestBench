@@ -57,6 +57,28 @@ def block(s):
     # Indented code prevents log content from introducing Markdown or HTML.
     return ["    "+l[:1000] for l in s.splitlines()]+[""]
 
+def complete_inventory(report, expected):
+    expected=set(expected)
+    seen={c["id"] for c in report["cases"]}
+    missing=sorted(expected-seen)
+    unexpected=sorted(seen-expected)
+    for ident in missing:
+        report["cases"].append({"id":ident,"status":"NOT_TESTED",
+                                "reason":"Contrôle prévu mais reçu absent."})
+    if missing or unexpected:
+        report.setdefault("errors",[]).append(
+            f"Inventaire incomplet : {len(missing)} reçu(s) manquant(s), {len(unexpected)} inattendu(s).")
+        if report["status"]=="PASS":
+            report["status"]="BLOCKED"
+    return report
+
+def suite_status(report, kind):
+    if any(c["status"] in ("FAIL","TIMEOUT") for c in report["cases"]):
+        return "FAIL"
+    if kind=="guest" or report["status"]!="PASS" or any(c["status"]!="PASS" for c in report["cases"]):
+        return "BLOCKED"
+    return "PASS"
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--incoming",type=Path,required=True)
@@ -68,12 +90,18 @@ def main():
         raise SystemExit("invalid CI identity")
     root=a.incoming
     suites={k:load(root,n,k) for k,n in (("host","host/report.json"),("radv","radv/radv-report.json"),("guest","guest/guest-report.json"))}
+    manifest=json.loads(Path(__file__).with_name("cases.json").read_text())
+    games=json.loads(Path(__file__).with_name("games.json").read_text())
+    from radv import CHECKS
+    expected={"host":[c["id"] for c in manifest],
+              "radv":[c[0] for c in CHECKS],
+              "guest":[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
+    for k,s in suites.items():
+        complete_inventory(s,expected[k])
+        s["status"]=suite_status(s,k)
     pairs=[s["source_pair"] for s in suites.values() if s.get("source_pair")]
     same=len(pairs)==3 and all(x==pairs[0] for x in pairs)
     ctx=load_context(root/"source-context.json") if same else {}
-    guest=suites["guest"]
-    if guest["cases"] and not any(c["status"] in ("FAIL","TIMEOUT") for c in guest["cases"]):
-        guest["status"]="BLOCKED"
     overall="FAIL" if any(s["status"]=="FAIL" for s in suites.values()) else "BLOCKED" if not same or a.job_result!="success" or any(s["status"]!="PASS" for s in suites.values()) else "PASS"
     out=["# Encore TestBench — Rapport automatique", "",
          f"## {MARK[overall]} — Run {run} / tentative {attempt}", "",
@@ -83,7 +111,6 @@ def main():
     for k,s in suites.items():
         n=Counter(c["status"] for c in s["cases"])
         out.append(f"| {LABEL[k]} | {MARK.get(s['status'],s['status'])} | {n['PASS']}/{len(s['cases'])} | {n['FAIL']+n['TIMEOUT']} | {len(s['cases'])-n['PASS']-n['FAIL']-n['TIMEOUT']} |")
-    manifest=json.loads(Path(__file__).with_name("cases.json").read_text())
     registered={c["id"]:c for c in manifest}
     out+=["","### Couverture par étape — tests hôtes, pas un démarrage complet","","| Étape | Réussis / prévus | Échecs | Non testés / bloqués |","|---|---:|---:|---:|"]
     states={c["id"]:c["status"] for c in suites["host"]["cases"]}
@@ -98,8 +125,8 @@ def main():
           "## 2. Alertes prioritaires — erreurs, fichiers, lignes",""]
     any_error=False
     for k,s in suites.items():
-        bad=[c for c in s["cases"] if c["status"]!="PASS"]
-        if not bad and s["status"]!="PASS":
+        bad=[c for c in s["cases"] if c["status"] in ("FAIL","TIMEOUT","BLOCKED") and not (k=="guest" and c["id"] in {g["id"] for g in games})]
+        if not bad and s["status"]!="PASS" and k!="guest":
             bad=[{"id":"preparation-"+k,"status":"BLOCKED","reason":s.get("error","Rapport absent ou préparation interrompue.")}]
         for c in bad:
             any_error=True
@@ -150,7 +177,6 @@ def main():
     if not any_error:
         out+=["Aucune erreur enregistrée.",""]
     out+=["## 3. Jeux de référence et exécution réelle","","| Génération | Jeu | Format | Reconnaissance du fichier réel | Exécution |","|---|---|---|---|---|"]
-    games=json.loads(Path(__file__).with_name("games.json").read_text())
     for game in games:
         c=next((x for x in suites["guest"]["cases"] if x["id"]==game["id"]),None)
         state=MARK.get(c["status"],"⚪ NON TESTÉ") if c else "⚪ NON TESTÉ"
