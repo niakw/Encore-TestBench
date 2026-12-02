@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Link and run the existing engine's Linux guest fixture; never build PS5."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+from bench import provenance
+
+BUILD_ID = "host-runtime-link"
+FIXTURE_ID = "host-runtime-ipc-fixture"
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+def run_logged(args, cwd, out, err, timeout):
+    with out.open("ab") as stdout, err.open("ab") as stderr:
+        proc = subprocess.Popen(args, cwd=cwd, stdout=stdout, stderr=stderr,
+                                start_new_session=True,
+                                env={**os.environ, "PROSPEROEDEN_DEPS_OFFLINE":"1",
+                                     "PYTHONDONTWRITEBYTECODE":"1"})
+        try:
+            rc = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+            raise
+        if rc:
+            raise subprocess.CalledProcessError(rc, args)
+
+def qualified_configure(report_path, pair):
+    if not report_path or not report_path.is_file():
+        return False
+    data = json.loads(report_path.read_text())
+    matches = [c for c in data.get("cases", [])
+               if c.get("id") == "boot-canonical-host-configure"]
+    return (data.get("source_pair") == pair and len(matches) == 1
+            and matches[0].get("status") == "PASS" and not data.get("errors"))
+
+def build_receipt(engine, pair):
+    folder = engine / "build/headless-host"
+    binary = folder / "eden-headless"
+    graph = folder / "compile_commands.json"
+    lines = (folder / "source-pair.txt").read_text().splitlines()
+    expected = ["engine=" + pair["engine"], "vendor=" + pair["vendor"],
+                "profile=host-not-ps5"]
+    if len(lines) != 4 or lines[:3] != expected:
+        raise ValueError("linked binary source receipt does not match audited pair")
+    sha = digest(binary)
+    if lines[3] != sha + "  build/headless-host/eden-headless":
+        raise ValueError("linked binary SHA-256 receipt mismatch")
+    with binary.open("rb") as stream:
+        elf = stream.read(20)
+    if (len(elf) != 20 or elf[:6] != b"\x7fELF\x02\x01"
+            or elf[18:20] != b"\x3e\x00"):
+        raise ValueError("expected Linux x86-64 ELF")
+    rows = json.loads(graph.read_text())
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("empty canonical compile graph")
+    return binary, {"binary_sha256":sha, "compile_commands_sha256":digest(graph),
+                    "compile_units":len(rows)}
+
+def qualify(engine, out, host_report, data):
+    pair = data["source_pair"]
+    build = {"id":BUILD_ID, "status":"BLOCKED", "reason":"Canonical configuration not qualified"}
+    fixture = {"id":FIXTURE_ID, "status":"BLOCKED", "reason":"No verified linked Linux runtime"}
+    data["cases"].extend((build, fixture))
+    data["build"] = "BLOCKED"
+    try:
+        if not qualified_configure(host_report, pair):
+            return
+        started = time.monotonic()
+        build_log = out / (BUILD_ID + ".log")
+        run_logged(["bash", "tools/build-headless-host.sh", "--runtime-only"],
+                   engine, build_log, build_log, 7200)
+        if provenance(engine) != pair:
+            raise ValueError("source pair changed during linking")
+        binary, receipt = build_receipt(engine, pair)
+        data.update(receipt)
+        build.update(status="PASS", reason="Exact engine/vendor Linux ELF linked; SHA-256 verified",
+                     seconds=round(time.monotonic()-started, 2))
+        data["build"] = "PASS"
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        status = "TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL"
+        build.update(status=status, reason=str(exc)[:500])
+        data["build"] = status
+        return
+    started = time.monotonic()
+    log = out / (FIXTURE_ID + ".log")
+    try:
+        run_logged(["bash", "tools/build-core-fixture.sh"], engine, log, log, 180)
+        nro = engine / "build/fixture/core-homebrew.nro"
+        fixture["fixture_sha256"] = digest(nro)
+        with tempfile.TemporaryDirectory(prefix="encore-runtime-fixture-") as tmp:
+            work = Path(tmp)
+            (work / "user").mkdir()
+            try:
+                run_logged([str(binary), str(nro)], work, work/"result.tsv", log, 90)
+                run_logged([sys.executable, "-B", str(engine/"headless/check.py"),
+                            str(work), "--services"], engine, log, log, 30)
+            finally:
+                # Preserve only test receipts and bounded diagnostic text.
+                with log.open("ab") as dst:
+                    for rel in ("result.tsv", "user/log/eden_log.txt"):
+                        path = work / rel
+                        if path.is_file():
+                            dst.write(("\n--- " + rel + " ---\n").encode())
+                            with path.open("rb") as src:
+                                dst.write(src.read(2_000_000))
+        if provenance(engine) != pair or digest(binary) != receipt["binary_sha256"]:
+            raise ValueError("source pair or runtime changed during execution")
+        fixture.update(status="PASS", reason="Existing validator certified guest timer, thread/event, SM/FS IPC, storage and clean exit",
+                       seconds=round(time.monotonic()-started, 2))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        fixture.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
+                       reason=str(exc)[:500], seconds=round(time.monotonic()-started, 2))

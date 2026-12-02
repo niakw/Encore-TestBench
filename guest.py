@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only guest execution readiness audit. Never build or dispatch Encore."""
+"""Guest readiness and conditional Linux runtime qualification. Never build PS5."""
 import argparse
 import json
 from pathlib import Path
@@ -10,6 +10,7 @@ import urllib.request
 import urllib.error
 from urllib.parse import urlparse
 from bench import provenance, git
+from host_runtime import qualify, BUILD_ID, FIXTURE_ID
 
 ROOT = Path(__file__).resolve().parent
 
@@ -24,6 +25,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--engine", required=True, type=Path)
     p.add_argument("--output", required=True, type=Path)
+    p.add_argument("--host-report", type=Path)
     args = p.parse_args()
     engine, out = args.engine.resolve(), args.output.resolve()
     if out.is_relative_to(engine):
@@ -47,9 +49,9 @@ def main():
                 artifacts = api(f"repos/{repo}/actions/runs/{native['id']}/artifacts")["artifacts"]
                 data["existing_native_run"] = {"run_id":native["id"], "engine_sha":native["head_sha"],
                                               "artifacts":[{"id":a["id"],"name":a["name"],"expired":a["expired"]} for a in artifacts]}
-                reason = f"Existing green native PS5 run {native['id']} ({native['head_sha']}) is not a Linux host executable. Source revision match={native['head_sha']==data['source_pair']['engine']}. No rebuild permitted."
+                reason = f"Existing green native PS5 run {native['id']} ({native['head_sha']}) is not a Linux host executable. Source revision match={native['head_sha']==data['source_pair']['engine']}. No native PS5 rebuild permitted."
             else:
-                reason = "No successful native package run found in returned history. No rebuild permitted."
+                reason = "No successful native package run found in returned history. No native PS5 rebuild permitted."
         except (OSError, ValueError, KeyError) as exc:
             reason = "Existing build lookup unavailable: " + str(exc) + ". Input recognition remains independent."
         data["error"] = reason
@@ -73,6 +75,7 @@ def main():
                 with (out/(check["id"]+".log")).open("a",encoding="utf-8") as log:
                     log.write("\nInput qualification: "+check["reason"]+"\n")
             data["cases"].append(check)
+        qualify(engine, out, args.host_report, data)
         if provenance(engine) != data["source_pair"]:
             raise ValueError("source pair changed")
     except (OSError, ValueError, KeyError) as exc:
@@ -84,7 +87,8 @@ def main():
     # govern this step's exit status.
     expected={game["id"]+"-input" for game in json.loads((ROOT/"games.json").read_text())}
     passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
-    return 0 if expected and expected <= passed and data["source_pair"] else 1
+    runtime_failed = any(c["id"] in (BUILD_ID, FIXTURE_ID) and c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
+    return 0 if expected and expected <= passed and data["source_pair"] and not runtime_failed else 1
 
 if __name__ == "__main__":
     sys.exit(main())

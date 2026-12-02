@@ -111,7 +111,7 @@ def main():
     from radv import CHECKS
     expected={"host":[c["id"] for c in manifest],
               "radv":[c[0] for c in CHECKS],
-              "guest":[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
+              "guest":["host-runtime-link","host-runtime-ipc-fixture"]+[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
     for k,s in suites.items():
         complete_inventory(s,expected[k])
         s["status"]=suite_status(s,k)
@@ -121,7 +121,7 @@ def main():
     overall="FAIL" if any(s["status"]=="FAIL" for s in suites.values()) else "BLOCKED" if not same or a.job_result!="success" or any(s["status"]!="PASS" for s in suites.values()) else "PASS"
     out=["# Encore TestBench — Rapport automatique", "",
          f"## {MARK[overall]} — Run {run} / tentative {attempt}", "",
-         f"Généré automatiquement par [GitHub Actions](https://github.com/{repo}/actions/runs/{run}). Aucun build complet Encore ni modification des dépôts liés.", "",
+         f"Généré automatiquement par [GitHub Actions](https://github.com/{repo}/actions/runs/{run}). Compilation Linux conditionnelle ; aucun build PS5 ni modification des dépôts liés.", "",
          "> [!IMPORTANT]", "> Un test de source ou un témoin compilé ne valide pas l'exécution d'un jeu. Les résultats NS1, NS2 et GPU matériel restent distincts.", "",
          "## 1. Synthèse", "", "| Périmètre | Résultat | Réussis | Échecs | Bloqués / autres |", "|---|---|---:|---:|---:|"]
     for k,s in suites.items():
@@ -154,6 +154,9 @@ def main():
         ("LSE / RETAA / LDAPR et moniteur six cœurs","lse","Actual Dynarmic NS2 LSE/RETA/LDAPR JIT PASS","Exécution hôte ; ordonnanceur natif non testé.")):
         status=jit_witness_status(jitlog,witness,receipt)
         out.append(f"| {label} | boot-dynarmic-public-nso / {witness} | {MARK[status]} | {limit} |")
+    runtime_states={c["id"]:c["status"] for c in suites["guest"]["cases"]} if same else {}
+    for ident,label,limit in (("host-runtime-link","Lien du véritable eden-headless Linux","Binaire Linux, pas un eboot PS5."),("host-runtime-ipc-fixture","NRO invité : kernel, IPC SM/FS et arrêt","Homebrew de qualification Encore, pas un jeu commercial ni un rendu GPU.")):
+        out.append(f"| {label} | {ident} | {MARK[runtime_states.get(ident,'NOT_TESTED')]} | {limit} |")
     for label in ("Première instruction d'un jeu NS1/NS2 réel","Premier IPC réel du jeu","Première soumission GPU du jeu","Première image invitée PS5"):
         out.append(f"| {label} | Aucun runtime compatible | ⚪ NON TESTÉ | Pas de preuve de boot complet. |")
     out+=["","Chaque étape agrège des témoins indépendants ; aucune étape verte ne constitue une preuve de boot intégral.","",
@@ -224,6 +227,13 @@ def main():
         inp=next((x for x in suites["guest"]["cases"] if x["id"]==game["id"]+"-input"),None)
         checked=MARK[inp["status"]] if inp else "⚪ NON TESTÉ"
         out.append(f"| {plain(game['generation'])} | [{plain(game['name'])}]({game['url']}) | NRO | {checked} | {state} |")
+    out+=["","### Runtime Linux — preuves distinctes du corpus",""]
+    for c in suites["guest"]["cases"]:
+        if c["id"] in ("host-runtime-link","host-runtime-ipc-fixture"):
+            out.append(f"- **{plain(c['id'])} — {MARK[c['status']]} :** {plain(c.get('reason',''))}")
+    for key in ("binary_sha256","compile_commands_sha256","compile_units"):
+        if key in suites["guest"]:
+            out.append(f"- {plain(key)} : {plain(suites['guest'][key])}")
     out+=["","### Provenance et prérequis du corpus",""]
     for game in games:
         if game.get("note"):
