@@ -8,7 +8,7 @@ from bench import load_cases
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status
 from report_markdown import findings, location
-from host_runtime import validate_exefs_receipt
+from host_runtime import validate_exefs_receipt, classify_game_observation, GAME_PREFIX
 
 ROOT=Path(__file__).resolve().parent
 
@@ -58,6 +58,21 @@ class Gate(unittest.TestCase):
                      (result, stderr, log + "<Critical>")):
             with self.assertRaises(ValueError):
                 validate_exefs_receipt(*args)
+
+    def test_game_observation_receipts(self):
+        prefix = "\n".join(stage + "\tPASS" for stage in GAME_PREFIX)
+        complete = prefix + "\n" + "\n".join(stage + "\tPASS" for stage in
+            ("guest_exit_callback", "core_shutdown", "core_destroyed", "HEADLESS_COMPLETE"))
+        stderr = "EDEN_HOST_PROCESS_GENERATION switch2=0\nEDEN_BOOT_STAGE stage=guest_run_begin\n"
+        classify = classify_game_observation
+        self.assertEqual(classify(complete, stderr, "guest log", "exit")[0], "PASS")
+        self.assertEqual(classify(prefix, stderr, "guest log", "deadline")[0], "BLOCKED")
+        self.assertEqual(classify(prefix, "", "guest log", "deadline")[0], "TIMEOUT")
+        self.assertEqual(classify(complete, stderr, "guest log", "error")[0], "FAIL")
+        self.assertEqual(classify(complete, stderr, "<Critical>", "exit")[0], "FAIL")
+        self.assertEqual(classify(complete.replace("guest_exit_callback", "game_observation_complete"),
+                                  stderr, "guest log", "exit")[0], "FAIL")
+        self.assertEqual(classify(complete, stderr + stderr, "guest log", "exit")[0], "FAIL")
 
     def test_canonical_staged_location(self):
         pair = {"source_pair":{"engine":"a"*40,"vendor":"b"*40}}

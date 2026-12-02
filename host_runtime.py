@@ -185,3 +185,75 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
                     reason=str(exc)[:500], seconds=round(time.monotonic()-started, 2))
+
+
+# The host frontend selects RendererBackend::Null. Its run-begin marker is
+# emitted BEFORE system.Run(), not proof of even one executed guest instruction.
+GAME_PREFIX = ["session_start", "core_constructed", "core_initialized",
+               "game_loaded", "cpu_manager_ready"]
+
+def classify_game_observation(result, stderr, guest_log, outcome):
+    lines = result.splitlines()
+    expected = [stage + "\tPASS" for stage in GAME_PREFIX]
+    reached = (lines[:len(expected)] == expected
+               and "EDEN_BOOT_STAGE stage=guest_run_begin" in stderr.splitlines())
+    generations = [line for line in stderr.splitlines()
+                   if line.startswith("EDEN_HOST_PROCESS_GENERATION ")]
+    generation = {"EDEN_HOST_PROCESS_GENERATION switch2=0": "NS1",
+                  "EDEN_HOST_PROCESS_GENERATION switch2=1": "NS2"}.get(
+                      generations[0], "UNKNOWN") if len(generations) == 1 else "UNKNOWN"
+    clean = bool(guest_log.strip()) and "<Critical>" not in guest_log
+    complete = expected + [stage + "\tPASS" for stage in
+                           ("guest_exit_callback", "core_shutdown", "core_destroyed",
+                            "HEADLESS_COMPLETE")]
+    note = "; KProcess=" + generation + "; null renderer, no frame/gameplay proof"
+    if outcome == "exit" and reached and lines == complete and clean and generation != "UNKNOWN":
+        return "PASS", "Guest exit callback and clean lifecycle verified" + note
+    if outcome == "deadline" and reached and clean:
+        return "BLOCKED", "Reached run dispatch before observation deadline; actual guest execution not established; process stopped externally" + note
+    if outcome == "deadline":
+        return "TIMEOUT", "Observation deadline without clean run-dispatch evidence" + note
+    return "FAIL", "Runtime exited without verified guest exit and clean lifecycle" + note
+
+
+def observe_game(engine, out, data, game, path, case):
+    started = time.monotonic()
+    log = out / (case["id"] + ".log")
+    binary = engine / "build/headless-host/eden-headless"
+    try:
+        if provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]:
+            raise ValueError("source pair or runtime changed before game observation")
+        before = digest(path)
+        case["input_sha256"] = before
+        with tempfile.TemporaryDirectory(prefix="encore-corpus-run-") as tmp:
+            work = Path(tmp)
+            (work / "user").mkdir()
+            result, stderr = work / "result.tsv", work / "stderr.log"
+            guest_log = work / "user/log/eden_log.txt"
+            outcome = "exit"
+            try:
+                # The existing host --game path has a 600-second observation
+                # window; cap CI independently without changing runtime owners.
+                run_logged([str(binary), str(path), "--game"], work, result, stderr, 60)
+            except subprocess.TimeoutExpired:
+                outcome = "deadline"
+            except subprocess.CalledProcessError:
+                outcome = "error"
+            def read(p):
+                if not p.is_file():
+                    return ""
+                with p.open("rb") as stream:
+                    return stream.read(2_000_000).decode("utf-8", errors="replace")
+            texts = [read(p) for p in (result, stderr, guest_log)]
+            with log.open("w", encoding="utf-8") as dst:
+                dst.write("NRO SHA-256: " + before + "\nOutcome: " + outcome + "\n")
+                for p, content in zip((result, stderr, guest_log), texts):
+                    dst.write("\n--- " + p.name + " ---\n" + content + "\n")
+            status, reason = classify_game_observation(*texts, outcome)
+        if (provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]
+                or digest(path) != before):
+            raise ValueError("source pair, runtime or game changed during observation")
+        case.update(status=status, reason=reason, seconds=round(time.monotonic()-started, 2))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        case.update(status="FAIL", reason=str(exc)[:500],
+                    seconds=round(time.monotonic()-started, 2))

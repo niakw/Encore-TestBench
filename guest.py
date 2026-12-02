@@ -5,12 +5,13 @@ import json
 from pathlib import Path
 import sys
 import subprocess
+import tempfile
 from game_input import inspect_release
 import urllib.request
 import urllib.error
 from urllib.parse import urlparse
 from bench import provenance, git
-from host_runtime import qualify, BUILD_ID, FIXTURE_ID, EXEFS_ID
+from host_runtime import qualify, observe_game, BUILD_ID, FIXTURE_ID, EXEFS_ID
 
 ROOT = Path(__file__).resolve().parent
 
@@ -34,6 +35,7 @@ def main():
     data = {"schema": 1, "source_pair": None, "profile": "existing-artifact-readiness",
             "build": "NOT_TESTED", "cases": [], "status": "FAIL",
             "gpu_first_frame": "NOT_TESTED", "ns2_guest": "NOT_TESTED", "ps5_hardware": "NOT_TESTED"}
+    retained = tempfile.TemporaryDirectory(prefix="encore-verified-corpus-")
     try:
         data["source_pair"] = provenance(engine)
         remote = urlparse(git(engine, "remote", "get-url", "origin"))
@@ -63,7 +65,8 @@ def main():
             # per title; rate limiting cannot suppress these independent probes.
             check={"id":game["id"]+"-input","status":"BLOCKED","reason":"Input probe not completed"}
             try:
-                check["reason"]=inspect_release(engine,game,out/(check["id"]+".log"))
+                check["reason"]=inspect_release(engine,game,out/(check["id"]+".log"),
+                                                Path(retained.name)/(game["id"]+".nro"))
                 check["status"]="PASS"
             except urllib.error.URLError as exc:
                 check["status"]="BLOCKED"
@@ -81,10 +84,16 @@ def main():
         states = {c["id"]: c for c in data["cases"]}
         for game in json.loads((ROOT / "games.json").read_text()):
             item = states[game["id"]]
-            if data["build"] == "PASS":
-                item["reason"] = "Verified Linux runtime available; real game execution not yet qualified"
-            else:
+            if data["build"] != "PASS":
                 item["reason"] = "Linux runtime unavailable: " + states[BUILD_ID]["reason"]
+            elif states[FIXTURE_ID]["status"] != "PASS":
+                item["reason"] = "Base guest IPC fixture not qualified; corpus observation withheld"
+            elif states[game["id"]+"-input"]["status"] != "PASS":
+                item["reason"] = "Verified release input unavailable"
+            elif game["id"] == "ns2-doom":
+                item["reason"] = "Required lawful IWAD not present; recognition only"
+            else:
+                observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)
         if data["build"] != "PASS":
             data["error"] = states[BUILD_ID]["reason"]
         if provenance(engine) != data["source_pair"]:
@@ -92,14 +101,16 @@ def main():
     except (OSError, ValueError, KeyError) as exc:
         data["error"] = str(exc)
     finally:
+        retained.cleanup()
         (out/"guest-report.json").write_text(json.dumps(data, indent=2)+"\n")
     print(data.get("error","No compatible executable certified"), file=sys.stderr)
-    # Runtime readiness remains BLOCKED; only the independent file probes
-    # govern this step's exit status.
+    # A bounded, inconclusive observation remains BLOCKED; actual failures
+    # or missing baseline runtime evidence must not produce a green job.
     expected={game["id"]+"-input" for game in json.loads((ROOT/"games.json").read_text())}
     passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
-    runtime_failed = any(c["id"] in (BUILD_ID, FIXTURE_ID, EXEFS_ID) and c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
-    return 0 if expected and expected <= passed and data["source_pair"] and not runtime_failed else 1
+    failed = any(c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
+    required = expected | {BUILD_ID, FIXTURE_ID, EXEFS_ID}
+    return 0 if expected and required <= passed and data["source_pair"] and not data.get("error") and not failed else 1
 
 if __name__ == "__main__":
     sys.exit(main())

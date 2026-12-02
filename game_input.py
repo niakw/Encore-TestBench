@@ -88,7 +88,7 @@ int main(int argc,char** argv) {
 }
 """
 
-def inspect_release(engine, game, log_path):
+def inspect_release(engine, game, log_path, retained_path=None):
     with log_path.open("w",encoding="utf-8") as log, tempfile.TemporaryDirectory(prefix="encore-game-input-") as tmp:
         tmp=Path(tmp)
         # Exact source extraction: do not reimplement the IdentifyType function.
@@ -100,7 +100,7 @@ def inspect_release(engine, game, log_path):
         log.flush()
         subprocess.run(["c++","-std=c++20","-O2",str(tmp/"owner.cpp"),"-o",str(tmp/"nro-check")],
                        check=True,stdout=log,stderr=subprocess.STDOUT,timeout=60)
-        # Download from author's own release only; never execute the NRO itself.
+        # Download from author's own release only; recognition is independent of execution.
         req=urllib.request.Request(game["url"],headers={"User-Agent":"Encore-TestBench"})
         with urllib.request.urlopen(req,timeout=60) as response:
             data=response.read(game["size"]+1)
@@ -122,4 +122,7 @@ def inspect_release(engine, game, log_path):
                 f"{len(data)} bytes; SHA-256 {digest} ({integrity}); "
                 f"declared NRO size {declared}; ASET present={aset}. No guest execution.")
         log.write(reason+"\n")
+        if retained_path is not None:
+            # Keep only verified bytes, in the caller's private temporary directory.
+            retained_path.write_bytes(data)
         return reason
