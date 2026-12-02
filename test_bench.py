@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from bench import load_cases
 from radv import CHECKS
-from unified_report import complete_inventory,suite_status
+from unified_report import complete_inventory,suite_status,jit_witness_status
 from report_markdown import findings
 
 ROOT=Path(__file__).resolve().parent
@@ -29,6 +29,18 @@ class Gate(unittest.TestCase):
         self.assertEqual(suite_status(report,"guest"),"BLOCKED")
         report["cases"][1]["status"]="FAIL"
         self.assertEqual(suite_status(report,"guest"),"FAIL")
+
+    def test_independent_jit_receipts(self):
+        log="\n".join(("INTEGRATION WITNESS: public-nso",
+                       "NSO actual receipt",
+                       "INTEGRATION WITNESS PASS: public-nso",
+                       "INTEGRATION WITNESS: lse",
+                       "INTEGRATION WITNESS FAIL: lse exit 1"))
+        self.assertEqual(jit_witness_status(log,"public-nso","NSO actual receipt"),"PASS")
+        self.assertEqual(jit_witness_status(log,"public-nso","missing receipt"),"NOT_TESTED")
+        self.assertEqual(jit_witness_status(log,"lse","LSE receipt"),"FAIL")
+        self.assertEqual(jit_witness_status("INTEGRATION WITNESS PASS: public-nso","public-nso","NSO actual receipt"),"NOT_TESTED")
+        self.assertEqual(jit_witness_status(log+"\nINTEGRATION WITNESS: public-nso","public-nso","NSO actual receipt"),"NOT_TESTED")
 
     def test_manifest(self):
         self.assertGreaterEqual(len(load_cases(ROOT/"cases.json")),41)

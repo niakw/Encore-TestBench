@@ -81,6 +81,20 @@ def suite_status(report, kind):
         return "BLOCKED"
     return "PASS"
 
+def jit_witness_status(log, label, receipt):
+    # The aggregate case may fail after one successful independent witness.
+    # A missing receipt is never promoted from the aggregate case status.
+    lines=log.splitlines()
+    started=[i for i,line in enumerate(lines) if line=="INTEGRATION WITNESS: "+label]
+    passed=[i for i,line in enumerate(lines) if line=="INTEGRATION WITNESS PASS: "+label]
+    failed=[i for i,line in enumerate(lines) if line.startswith("INTEGRATION WITNESS FAIL: "+label+" ")]
+    if failed:
+        return "FAIL"
+    if len(started)==len(passed)==1 and started[0]<passed[0]:
+        if any(line.startswith(receipt) for line in lines[started[0]+1:passed[0]]):
+            return "PASS"
+    return "NOT_TESTED"
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--incoming",type=Path,required=True)
@@ -127,9 +141,17 @@ def main():
     for ident,label,limit in (
         ("boot-kprocess-metadata","NSO/NPDM et mémoire","Le mapping et les allocations sont des témoins hôtes."),
         ("boot-kprocess-joined","Chaîne KProcess + OS Process","Les appels de lancement/thread restent simulés."),
-        ("boot-cpu6-behavior","CPU6 / comportement du scheduler","Pas de threads invités PS5 exécutés."),
-        ("boot-dynarmic-public-nso","Instructions AArch64 et SVC d'un NSO public","Gestionnaire SVC de test, pas les services HLE du jeu.")):
+        ("boot-cpu6-behavior","CPU6 / comportement du scheduler","Pas de threads invités PS5 exécutés.")):
         out.append(f"| {label} | {ident} | {MARK[states.get(ident,'NOT_TESTED')]} | {limit} |")
+    jitlog=read_log(root/"host/report-logs/boot-dynarmic-public-nso.log") if same else ""
+    if not jitlog and same:
+        jitlog=read_log(root/"host/boot-dynarmic-public-nso.log")
+    for label,witness,receipt,limit in (
+        ("Instructions AArch64 et SVC d'un NSO public","public-nso","NS2 A64 real NSO0 text -> maintained Dynarmic JIT -> HOS SVC callbacks: PASS","Kernel HLE complet et jeu non exécutés."),
+        ("Wrappers ABI SVC actifs","public-nso","Active SVC A64 ABI wrappers: PASS; kernel leaves simulated.","Fonctions du noyau en aval simulées."),
+        ("LSE / RETAA / LDAPR et moniteur six cœurs","lse","Actual Dynarmic NS2 LSE/RETA/LDAPR JIT PASS","Exécution hôte ; ordonnanceur natif non testé.")):
+        status=jit_witness_status(jitlog,witness,receipt)
+        out.append(f"| {label} | boot-dynarmic-public-nso / {witness} | {MARK[status]} | {limit} |")
     for label in ("Première instruction d'un jeu NS1/NS2 réel","Premier IPC réel du jeu","Première soumission GPU du jeu","Première image invitée PS5"):
         out.append(f"| {label} | Aucun runtime compatible | ⚪ NON TESTÉ | Pas de preuve de boot complet. |")
     out+=["","Chaque étape agrège des témoins indépendants ; aucune étape verte ne constitue une preuve de boot intégral.","",
