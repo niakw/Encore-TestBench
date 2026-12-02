@@ -1,5 +1,46 @@
 [
   {
+    "id": "boot-canonical-host-configure",
+    "stage": "Intégration boot / runtime hôte",
+    "evidence": "source-selection",
+    "formats": [],
+    "commands": [
+      [
+        "bash",
+        "tools/build-headless-host.sh",
+        "--configure-only"
+      ]
+    ],
+    "timeout": 900,
+    "anchors": [
+      [
+        "engine",
+        "tools/build-headless-host.sh",
+        "ENCORE_HOST_CANONICAL_CONFIGURE_PASS"
+      ],
+      [
+        "engine",
+        "tools/check-encore-active-eden-source-closure.py",
+        "def assert_compile_graph("
+      ],
+      [
+        "engine",
+        "headless/CMakeLists.txt",
+        "add_executable(eden-headless"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/common/CMakeLists.txt",
+        "Boost::filesystem Boost::context"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/CMakeLists.txt",
+        "AddJsonPackage(boost)"
+      ]
+    ]
+  },
+  {
     "id": "format-routing",
     "evidence": "source-selection",
     "formats": [
@@ -932,37 +973,6 @@
         "vendor",
         "encore-active/eden/src/dynarmic/src/dynarmic/backend/x64/a64_interface_standard.cpp",
         "GenRunCodeCallbacks("
-      ]
-    ]
-  },
-  {
-    "id": "boot-canonical-host-configure",
-    "stage": "Intégration boot / runtime hôte",
-    "evidence": "source-selection",
-    "formats": [],
-    "commands": [
-      [
-        "bash",
-        "tools/build-headless-host.sh",
-        "--configure-only"
-      ]
-    ],
-    "timeout": 900,
-    "anchors": [
-      [
-        "engine",
-        "tools/build-headless-host.sh",
-        "ENCORE_HOST_CANONICAL_CONFIGURE_PASS"
-      ],
-      [
-        "engine",
-        "tools/check-encore-active-eden-source-closure.py",
-        "def assert_compile_graph("
-      ],
-      [
-        "engine",
-        "headless/CMakeLists.txt",
-        "add_executable(eden-headless"
       ]
     ]
   }

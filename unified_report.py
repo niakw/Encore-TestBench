@@ -178,7 +178,13 @@ def main():
                 for line in read_log(path).splitlines():
                     m=TRACE.search(line) or COMPILER.search(line) or CMAKE.search(line)
                     if m:
-                        link=location(m.group(1),int(m.group(2)),s)
+                        raw=m.group(1)
+                        # This case configures a byte-verified staged copy of
+                        # encore-active/eden, so CMake's relative src/ path is
+                        # vendor-owned, not a path in the launcher repository.
+                        if ident=="boot-canonical-host-configure" and CMAKE.search(line) and raw.startswith("src/"):
+                            raw="vendor/encore-active/eden/"+raw
+                        link=location(raw,int(m.group(2)),s)
                         if link not in loc and len(loc)<20:
                             loc.append(link)
             exact=[]
