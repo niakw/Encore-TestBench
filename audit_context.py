@@ -7,18 +7,18 @@ from pathlib import Path
 # Navigation anchors, not assumptions that the lines are defective.
 ANCHORS = {
     "nso-zbic-owner": [
-        ("engine","tools/check-maintained-nso.py","assert derived.read_bytes() == maintained.read_bytes()"),
+        ("engine","tools/check-maintained-nso.py","assert expected.encode(\"utf-8\") == maintained.read_bytes()"),
         ("vendor","encore-active/eden/src/core/loader/nso.cpp","PreflightNso(header_bytes"),
         ("vendor","encore-active/eden/src/core/loader/nso.cpp","DecompressDataZBIC("),
     ],
     "ns2-qmd-deferred-fence": [
-        ("engine","tools/ns2/check_native_qmd_deferred_fence_host.py",'body.count("Eden::RecordGpuFailure'),
+        ("engine","tools/ns2/check_native_qmd_deferred_fence_host.py",'assert body.count(token) == 1, token'),
         ("vendor","encore-active/eden/src/video_core/engines/puller.cpp","The deferred fence may execute after a sparse GMMU unmap."),
         ("vendor","encore-active/eden/src/video_core/engines/puller.cpp","Eden::RecordGpuFailure(failure);"),
     ],
     "ns2-qmd-vulkan-compute": [
-        ("engine","tools/ns2/check_native_qmd3_joined_vulkan_host.py",'assert "pusher.rasterizer->SignalFence("'),
-        ("vendor","encore-active/eden/src/video_core/engines/puller.cpp","static bool QueueNativeSemaphoreRelease("),
+        ("engine","tools/ns2/check_native_qmd3_joined_vulkan_host.py",'assert "pusher.rasterizer->DispatchNativeCompute(*launch)"'),
+        ("vendor","encore-active/eden/src/video_core/engines/puller.cpp","struct NativeSemaphoreReleaseLease {"),
         ("vendor","encore-active/eden/src/video_core/engines/puller.cpp","void Puller::ProcessNativeComputeQmdAt("),
         ("vendor","encore-active/eden/src/video_core/rasterizer_interface.h","virtual bool SignalNativeFence("),
     ],
