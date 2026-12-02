@@ -141,7 +141,8 @@ def main():
     for ident,label,limit in (
         ("boot-kprocess-metadata","NSO/NPDM et mémoire","Le mapping et les allocations sont des témoins hôtes."),
         ("boot-kprocess-joined","Chaîne KProcess + OS Process","Les appels de lancement/thread restent simulés."),
-        ("boot-cpu6-behavior","CPU6 / comportement du scheduler","Pas de threads invités PS5 exécutés.")):
+        ("boot-cpu6-behavior","CPU6 / comportement du scheduler","Pas de threads invités PS5 exécutés."),
+        ("boot-canonical-host-configure","Configuration du runtime Linux canonique","Configuration CMake uniquement : ni lien complet, ni jeu exécuté.")):
         out.append(f"| {label} | {ident} | {MARK[states.get(ident,'NOT_TESTED')]} | {limit} |")
     jitlog=read_log(root/"host/report-logs/boot-dynarmic-public-nso.log") if same else ""
     if not jitlog and same:

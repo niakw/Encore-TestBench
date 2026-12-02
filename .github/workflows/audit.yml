@@ -34,6 +34,7 @@ jobs:
           repository: ${{ vars.ENCORE_ENGINE_REPO || 'niakw/ProsperoEden-Encore' }}
           ref: ${{ inputs.engine_ref || 'main' }}
           path: engine
+          fetch-depth: 0 # Existing engine revision derivation uses first-parent subjects.
           persist-credentials: false
       - name: Validate TestBench reporting and fail-closed inventory
         run: python3 -B test_bench.py
