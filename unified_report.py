@@ -14,6 +14,8 @@ from audit_context import ANCHORS
 MARK = {"PASS":"🟢 PASS", "FAIL":"🔴 FAIL", "TIMEOUT":"🔴 TIMEOUT", "BLOCKED":"🟠 BLOQUÉ", "NOT_TESTED":"⚪ NON TESTÉ"}
 LABEL = {"host":"Sources, loaders, mémoire et GPU", "radv":"RADV PS5 — sources et composants", "guest":"Jeux NS1 / NS2 — préparation"}
 ACTIONS = {
+    "boot-kprocess-metadata": ("Intégration NPDM / KProcess", "Distinguer erreur de préparation du témoin et échec comportemental ; examiner la première étape non validée."),
+    "boot-dynarmic-public-nso": ("Exécution AArch64 sur JIT hôte", "Vérifier le graphe C++ et les ABI Xbyak/Dynarmic sélectionnés avant toute conclusion sur le runtime PS5."),
     "nso-zbic-owner": ("Parité historique NSO/ZBIC", "Comparer la différence avec le générateur historique, puis tester le décodage et les limites. Un échec de parité ne démontre pas à lui seul un bug de décompression."),
     "ns2-qmd-deferred-fence": ("Contrat du traitement d'exception", "Comparer l'assertion du test avec les callbacks actuels, vérifier la propagation des fautes et conserver les cas négatifs."),
     "ns2-qmd-vulkan-compute": ("Contrat de retirement Vulkan", "Vérifier QueueNativeSemaphoreRelease et SignalNativeFence ; adapter le témoin au propriétaire actuel sans accepter une soumission non terminée."),

@@ -912,6 +912,26 @@
         "vendor",
         "encore-active/eden/src/dynarmic/src/dynarmic/frontend/A64/translate/a64_translate.cpp",
         "Translate("
+      ],
+      [
+        "engine",
+        "headless/jit-alias.cmake",
+        "EDEN_MAINTAINED_XBYAK_HEADER"
+      ],
+      [
+        "vendor",
+        "encore-active/eden-cpm/xbyak/v7.40.1/xbyak/xbyak.h",
+        "uint8_t *writableAddress(const void *p)"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/dynarmic/src/dynarmic/backend/x64/constant_pool.cpp",
+        "code.writableAddress("
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/dynarmic/src/dynarmic/backend/x64/a64_interface_standard.cpp",
+        "GenRunCodeCallbacks("
       ]
     ]
   }
