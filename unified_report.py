@@ -111,7 +111,7 @@ def main():
     from radv import CHECKS
     expected={"host":[c["id"] for c in manifest],
               "radv":[c[0] for c in CHECKS],
-              "guest":["host-runtime-link","host-runtime-ipc-fixture"]+[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
+              "guest":["host-runtime-link","host-runtime-ipc-fixture","host-runtime-ns2-exefs"]+[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
     for k,s in suites.items():
         complete_inventory(s,expected[k])
         s["status"]=suite_status(s,k)
@@ -155,7 +155,7 @@ def main():
         status=jit_witness_status(jitlog,witness,receipt)
         out.append(f"| {label} | boot-dynarmic-public-nso / {witness} | {MARK[status]} | {limit} |")
     runtime_states={c["id"]:c["status"] for c in suites["guest"]["cases"]} if same else {}
-    for ident,label,limit in (("host-runtime-link","Lien du véritable eden-headless Linux","Binaire Linux, pas un eboot PS5."),("host-runtime-ipc-fixture","NRO invité : kernel, IPC SM/FS et arrêt","Homebrew de qualification Encore, pas un jeu commercial ni un rendu GPU.")):
+    for ident,label,limit in (("host-runtime-link","Lien du véritable eden-headless Linux","Binaire Linux, pas un eboot PS5."),("host-runtime-ipc-fixture","NRO invité : kernel, IPC SM/FS et arrêt","Homebrew de qualification Encore, pas un jeu commercial ni un rendu GPU."),("host-runtime-ns2-exefs","ExeFS public : classification KProcess NS2 et exécution","NPDM de recherche ; pas de firmware, jeu commercial ou rendu GPU.")):
         out.append(f"| {label} | {ident} | {MARK[runtime_states.get(ident,'NOT_TESTED')]} | {limit} |")
     for label in ("Première instruction d'un jeu NS1/NS2 réel","Premier IPC réel du jeu","Première soumission GPU du jeu","Première image invitée PS5"):
         out.append(f"| {label} | Aucun runtime compatible | ⚪ NON TESTÉ | Pas de preuve de boot complet. |")
@@ -229,12 +229,12 @@ def main():
         out.append(f"| {plain(game['generation'])} | [{plain(game['name'])}]({game['url']}) | NRO | {checked} | {state} |")
     out+=["","### Runtime Linux — preuves distinctes du corpus",""]
     for c in suites["guest"]["cases"]:
-        if c["id"] in ("host-runtime-link","host-runtime-ipc-fixture"):
+        if c["id"] in ("host-runtime-link","host-runtime-ipc-fixture","host-runtime-ns2-exefs"):
             out.append(f"- **{plain(c['id'])} — {MARK[c['status']]} :** {plain(c.get('reason',''))}")
     for key in ("binary_sha256","compile_commands_sha256","compile_units"):
         if key in suites["guest"]:
             out.append(f"- {plain(key)} : {plain(suites['guest'][key])}")
-    out+=["","### Provenance et prérequis du corpus",""]
+    out+=["","### Provenance et prérequis du corpus","","Les NRO compilés pour NS2 ne certifient pas seuls la génération KProcess : le loader NRO emploie les métadonnées par défaut. La qualification ExeFS est indépendante et exige la génération réellement reconnue."]
     for game in games:
         if game.get("note"):
             out.append(f"- **{plain(game['name'])} :** {plain(game['note'])}")

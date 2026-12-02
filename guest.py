@@ -10,7 +10,7 @@ import urllib.request
 import urllib.error
 from urllib.parse import urlparse
 from bench import provenance, git
-from host_runtime import qualify, BUILD_ID, FIXTURE_ID
+from host_runtime import qualify, BUILD_ID, FIXTURE_ID, EXEFS_ID
 
 ROOT = Path(__file__).resolve().parent
 
@@ -87,7 +87,7 @@ def main():
     # govern this step's exit status.
     expected={game["id"]+"-input" for game in json.loads((ROOT/"games.json").read_text())}
     passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
-    runtime_failed = any(c["id"] in (BUILD_ID, FIXTURE_ID) and c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
+    runtime_failed = any(c["id"] in (BUILD_ID, FIXTURE_ID, EXEFS_ID) and c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
     return 0 if expected and expected <= passed and data["source_pair"] and not runtime_failed else 1
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from bench import provenance
 
 BUILD_ID = "host-runtime-link"
 FIXTURE_ID = "host-runtime-ipc-fixture"
+EXEFS_ID = "host-runtime-ns2-exefs"
 
 def digest(path):
     with path.open("rb") as stream:
@@ -73,7 +74,8 @@ def qualify(engine, out, host_report, data):
     pair = data["source_pair"]
     build = {"id":BUILD_ID, "status":"BLOCKED", "reason":"Canonical configuration not qualified"}
     fixture = {"id":FIXTURE_ID, "status":"BLOCKED", "reason":"No verified linked Linux runtime"}
-    data["cases"].extend((build, fixture))
+    exefs = {"id":EXEFS_ID, "status":"BLOCKED", "reason":"No verified linked Linux runtime"}
+    data["cases"].extend((build, fixture, exefs))
     data["build"] = "BLOCKED"
     try:
         if not qualified_configure(host_report, pair):
@@ -123,3 +125,61 @@ def qualify(engine, out, host_report, data):
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         fixture.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
                        reason=str(exc)[:500], seconds=round(time.monotonic()-started, 2))
+    qualify_exefs(engine, out, data, binary, receipt, exefs)
+
+
+def validate_exefs_receipt(result, stderr, guest_log):
+    expected = ["session_start", "core_constructed", "core_initialized",
+                "game_loaded", "cpu_manager_ready", "guest_exit_callback",
+                "core_shutdown", "core_destroyed", "HEADLESS_COMPLETE"]
+    if result.splitlines() != [stage + "\tPASS" for stage in expected]:
+        raise ValueError("ExeFS lifecycle did not reach clean guest exit")
+    generations = [line for line in stderr.splitlines()
+                   if line.startswith("EDEN_HOST_PROCESS_GENERATION ")]
+    if generations != ["EDEN_HOST_PROCESS_GENERATION switch2=1"]:
+        raise ValueError("Real KProcess did not confirm Switch 2 generation")
+    if guest_log.count("hello from HOS") != 1 or "<Critical>" in guest_log:
+        raise ValueError("Missing or invalid guest OutputDebugString receipt")
+    if not any("EDEN_EXEFS_GENERATION" in line and "switch2=1" in line
+               and "extended_acid=1" in line for line in guest_log.splitlines()):
+        raise ValueError("Effective ExeFS loader did not confirm extended NPDM")
+
+def qualify_exefs(engine, out, data, binary, receipt, case):
+    started = time.monotonic()
+    log = out / (EXEFS_ID + ".log")
+    try:
+        if provenance(engine) != data["source_pair"] or digest(binary) != receipt["binary_sha256"]:
+            raise ValueError("source pair or runtime changed before ExeFS test")
+        with tempfile.TemporaryDirectory(prefix="encore-exefs-guest-") as tmp:
+            work = Path(tmp)
+            (work / "user").mkdir()
+            nso = work / "public" / "hello.nso"
+            exefs = work / "exefs"
+            run_logged([sys.executable, "-B", str(engine/"tools/ns2/build_public_nso_fixture.py"),
+                        "--output", str(nso)], engine, log, log, 90)
+            run_logged([sys.executable, "-B", str(engine/"tools/ns2/build_public_exefs_fixture.py"),
+                        "--nso", str(nso), "--output-dir", str(exefs)], engine, log, log, 30)
+            case["fixture_sha256"] = digest(exefs/"main")
+            with log.open("a", encoding="utf-8") as dst:
+                dst.write("NSO SHA-256: " + case["fixture_sha256"] + "\n")
+                dst.write("NPDM SHA-256: " + digest(exefs/"main.npdm") + "\n")
+            result = work/"result.tsv"
+            stderr = work/"stderr.log"
+            guest_log = work/"user/log/eden_log.txt"
+            try:
+                run_logged([str(binary), str(exefs/"main"), "--game"], work, result, stderr, 90)
+                validate_exefs_receipt(result.read_text(), stderr.read_text(), guest_log.read_text())
+            finally:
+                with log.open("ab") as dst:
+                    for path in (result, stderr, guest_log):
+                        if path.is_file():
+                            dst.write(("\n--- " + path.name + " ---\n").encode())
+                            with path.open("rb") as src:
+                                dst.write(src.read(2_000_000))
+        if provenance(engine) != data["source_pair"] or digest(binary) != receipt["binary_sha256"]:
+            raise ValueError("source pair or runtime changed during ExeFS test")
+        case.update(status="PASS", reason="Public NSO executed via real ExeFS and Switch 2 KProcess classification; guest debug output and clean exit verified; no GPU or retail game proof",
+                    seconds=round(time.monotonic()-started, 2))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
+                    reason=str(exc)[:500], seconds=round(time.monotonic()-started, 2))

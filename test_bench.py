@@ -8,6 +8,7 @@ from bench import load_cases
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status
 from report_markdown import findings
+from host_runtime import validate_exefs_receipt
 
 ROOT=Path(__file__).resolve().parent
 
@@ -41,6 +42,22 @@ class Gate(unittest.TestCase):
         self.assertEqual(jit_witness_status(log,"lse","LSE receipt"),"FAIL")
         self.assertEqual(jit_witness_status("INTEGRATION WITNESS PASS: public-nso","public-nso","NSO actual receipt"),"NOT_TESTED")
         self.assertEqual(jit_witness_status(log+"\nINTEGRATION WITNESS: public-nso","public-nso","NSO actual receipt"),"NOT_TESTED")
+
+    def test_exefs_receipt(self):
+        stages = ["session_start", "core_constructed", "core_initialized",
+                  "game_loaded", "cpu_manager_ready", "guest_exit_callback",
+                  "core_shutdown", "core_destroyed", "HEADLESS_COMPLETE"]
+        result = "\n".join(stage + "\tPASS" for stage in stages)
+        stderr = "EDEN_HOST_PROCESS_GENERATION switch2=1\n"
+        log = "EDEN_EXEFS_GENERATION title=fixture switch2=1 extended_acid=1\nhello from HOS\n"
+        validate_exefs_receipt(result, stderr, log)
+        for args in ((result, stderr.replace("=1", "=0"), log),
+                     (result, stderr, log.replace("hello from HOS", "")),
+                     (result, stderr, log.replace("extended_acid=1", "extended_acid=0")),
+                     (result.replace("guest_exit_callback", "game_observation_complete"), stderr, log),
+                     (result, stderr, log + "<Critical>")):
+            with self.assertRaises(ValueError):
+                validate_exefs_receipt(*args)
 
     def test_manifest(self):
         self.assertGreaterEqual(len(load_cases(ROOT/"cases.json")),41)
