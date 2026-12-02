@@ -207,10 +207,17 @@ def classify_game_observation(result, stderr, guest_log, outcome):
                            ("guest_exit_callback", "core_shutdown", "core_destroyed",
                             "HEADLESS_COMPLETE")]
     note = "; KProcess=" + generation + "; null renderer, no frame/gameplay proof"
+    explicit_failure = ("<Critical>" in guest_log or
+                        any(line.endswith("\tFAIL") or line.startswith("guest_fault\t")
+                            for line in lines))
+    if explicit_failure:
+        return "FAIL", "Explicit guest fault or failed lifecycle stage" + note
     if outcome == "exit" and reached and lines == complete and clean and generation != "UNKNOWN":
         return "PASS", "Guest exit callback and clean lifecycle verified" + note
-    if outcome == "deadline" and reached and clean:
-        return "BLOCKED", "Reached run dispatch before observation deadline; actual guest execution not established; process stopped externally" + note
+    if outcome == "deadline" and reached and clean and generation != "UNKNOWN":
+        if lines == expected:
+            return "BLOCKED", "Reached run dispatch before observation deadline; actual guest execution not established; process stopped externally" + note
+        return "TIMEOUT", "Lifecycle advanced past run dispatch but did not exit before deadline" + note
     if outcome == "deadline":
         return "TIMEOUT", "Observation deadline without clean run-dispatch evidence" + note
     return "FAIL", "Runtime exited without verified guest exit and clean lifecycle" + note

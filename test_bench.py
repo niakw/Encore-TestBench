@@ -73,6 +73,13 @@ class Gate(unittest.TestCase):
         self.assertEqual(classify(complete.replace("guest_exit_callback", "game_observation_complete"),
                                   stderr, "guest log", "exit")[0], "FAIL")
         self.assertEqual(classify(complete, stderr + stderr, "guest log", "exit")[0], "FAIL")
+        self.assertEqual(classify(prefix + "\nguest_fault\tPASS", stderr, "guest log", "deadline")[0], "FAIL")
+        self.assertEqual(classify(prefix + "\ncore_shutdown\tFAIL", stderr, "guest log", "deadline")[0], "FAIL")
+        self.assertEqual(classify(prefix, stderr, "<Critical>", "deadline")[0], "FAIL")
+        self.assertEqual(classify(prefix + "\nguest_exit_callback\tPASS", stderr, "guest log", "deadline")[0], "TIMEOUT")
+        self.assertEqual(classify(prefix + "\ngame_observation_complete\tPASS", stderr, "guest log", "deadline")[0], "TIMEOUT")
+        self.assertEqual(classify(prefix, stderr + stderr, "guest log", "deadline")[0], "TIMEOUT")
+        self.assertEqual(classify(complete, stderr, "guest log", "deadline")[0], "TIMEOUT")
 
     def test_canonical_staged_location(self):
         pair = {"source_pair":{"engine":"a"*40,"vendor":"b"*40}}
