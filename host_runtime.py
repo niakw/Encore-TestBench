@@ -51,9 +51,10 @@ def lifecycle_receipt(text):
     return "\n".join(line for line in text.splitlines()
                      if line not in HOST_STDOUT_TELEMETRY)
 
-def diagnose_sigsegv(args, log, exc):
+def diagnose_sigsegv(args, log, exc, *, xvfb=False):
     """Replay only a crashing fixture, using the same linked ELF, in fresh storage."""
-    if exc.returncode != -signal.SIGSEGV:
+    expected = (-signal.SIGSEGV, 128 + signal.SIGSEGV) if xvfb else (-signal.SIGSEGV,)
+    if exc.returncode not in expected:
         return
     with log.open("ab") as dst:
         dst.write(b"\n--- GDB replay of original SIGSEGV (diagnostic only) ---\n")
@@ -90,8 +91,11 @@ commands
 end
 run
 """)
-            run_logged(["gdb", "-nx", "-nh", "-batch", "-iex", "set auto-load off",
-                        "-x", str(script), "--args", *args], work, log, log, 90)
+            command = ["gdb", "-nx", "-nh", "-batch", "-iex", "set auto-load off",
+                       "-x", str(script), "--args", *args]
+            if xvfb:
+                command = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", *command]
+            run_logged(command, work, log, log, 90)
     except (OSError, subprocess.SubprocessError) as error:
         with log.open("ab") as dst:
             dst.write(("GDB replay ended: " + str(error)[:500] + "\n").encode())
@@ -354,6 +358,12 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         raise ValueError("No bounded completed Vulkan screenshot")
                     pixels = image.read_bytes()
                     validate_vulkan_frame(result.read_text(), stderr.read_text(), guest_log.read_text(), pixels)
+                except subprocess.CalledProcessError as exc:
+                    # Xvfb reports the child SIGSEGV as 139. Debug the actual
+                    # emulator, not the wrapper; never convert the failure to PASS.
+                    diagnose_sigsegv([str(binary), str(path), "--game", "--vulkan"],
+                                     log, exc, xvfb=True)
+                    raise
                 finally:
                     with log.open("ab") as dst:
                         dst.write(f"\n--- capture {sample}/{samples} ---\n".encode())
