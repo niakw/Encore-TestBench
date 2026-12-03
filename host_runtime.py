@@ -66,7 +66,11 @@ def diagnose_sigsegv(args, log, exc, *, xvfb=False, setup=None):
             work = Path(tmp)
             (work / "user").mkdir()
             if setup is not None:
-                setup(work)
+                staged = setup(work)
+                if staged is not None:
+                    if digest(staged) != digest(Path(args[1])):
+                        raise ValueError("GDB replay staged executable differs")
+                    args = [args[0], str(staged), *args[2:]]
             script = work / "capture.gdb"
             script.write_text("""set pagination off
 set confirm off
@@ -98,7 +102,7 @@ run
             if xvfb:
                 command = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", *command]
             run_logged(command, work, log, log, 90)
-    except (OSError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         with log.open("ab") as dst:
             dst.write(("GDB replay ended: " + str(error)[:500] + "\n").encode())
 
@@ -347,9 +351,14 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
             with tempfile.TemporaryDirectory(prefix="encore-vulkan-frame-") as tmp:
                 work = Path(tmp)
                 (work / "user").mkdir()
+                launch_path = path
                 if setup is not None:
-                    setup(work)
-                args = [str(binary), str(path), "--game", "--vulkan"]
+                    staged = setup(work)
+                    if staged is not None:
+                        launch_path = staged
+                        if digest(launch_path) != before:
+                            raise ValueError("Staged guest executable differs from verified input")
+                args = [str(binary), str(launch_path), "--game", "--vulkan"]
                 if guest_args is not None:
                     args.extend(("--guest-args", guest_args))
                 result, stderr = work/"result.tsv", work/"stderr.log"
@@ -366,6 +375,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         raise ValueError("No bounded completed Vulkan screenshot")
                     pixels = image.read_bytes()
                     validate_vulkan_frame(result.read_text(), stderr.read_text(), guest_log.read_text(), pixels)
+                    if digest(launch_path) != before:
+                        raise ValueError("Guest executable changed during Vulkan observation")
                 except subprocess.CalledProcessError as exc:
                     # Xvfb reports the child SIGSEGV as 139. Debug the actual
                     # emulator, not the wrapper; never convert the failure to PASS.

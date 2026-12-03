@@ -143,10 +143,15 @@ def main():
                 except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
                     item.update(status="FAIL", reason="Public IWAD qualification failed: " + str(exc))
                     continue
+                executable = Path(retained.name)/(game["id"]+".nro")
                 def stage_doom(work):
-                    shutil.copytree(assets, work / "user/sdmc/switch/doom")
+                    directory = work / "user/sdmc/switch/doom"
+                    shutil.copytree(assets, directory)
+                    staged = directory / "doom.nro"
+                    shutil.copyfile(executable, staged)
+                    return staged
                 observe_vulkan_frame(engine, out, data,
-                                     Path(retained.name)/(game["id"]+".nro"), item,
+                                     executable, item,
                                      samples=1, title="Chocolate Doom / Freedoom",
                                      setup=stage_doom,
                                      guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
