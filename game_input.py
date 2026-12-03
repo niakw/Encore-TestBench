@@ -28,8 +28,11 @@ PRELUDE = r"""
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <span>
+#include <stdexcept>
 #include <vector>
 static_assert(std::endian::native == std::endian::little);
+using u8 = std::uint8_t;
 using u32 = std::uint32_t;
 using u32_le = std::uint32_t;
 #define JOIN1(a,b) a##b
@@ -74,6 +77,7 @@ int main(int argc,char** argv) {
         std::cerr<<"Encore AppLoader_NRO::IdentifyType rejected official asset\n";
         return 4;
     }
+    std::cout << "NRO target declaration: " << Loader::DeclaredTarget(data->content) << "\n";
     data->content.at(16)^=0xff;
     if(AppLoader_NRO::IdentifyType(data)!=FileType::Error) {
         std::cerr<<"Negative control: changed magic incorrectly accepted\n";
@@ -95,7 +99,48 @@ def inspect_release(engine, game, log_path, retained_path=None):
         source=(engine/OWNER).read_text()
         header=extract(source,"struct NroSegmentHeader {","struct ModHeader {")
         owner=extract(source,"FileType AppLoader_NRO::IdentifyType(","bool AppLoader_NRO::IsHomebrew(")
-        (tmp/"owner.cpp").write_text(PRELUDE+header+owner+POSTLUDE)
+        # Execute the exact maintained platform parser on the same release
+        # bytes, not a heuristic based on the author's release label.
+        platform_start = "static bool NroTargetsSwitch2("
+        if platform_start in source:
+            platform = extract(source, platform_start,
+                               "bool AppLoader_NRO::IsSwitch2Nro(")
+            platform += r"""
+static const char* DeclaredTarget(const std::vector<u8>& bytes) {
+    std::vector<u8> fixture(0x1000);
+    const auto put = [&](size_t at, u32 word) {
+        for (unsigned i = 0; i < 4; ++i) fixture.at(at+i) = u8(word >> (8*i));
+    };
+    put(4, 0x100);
+    put(0x10, Common::MakeMagic('N','R','O','0'));
+    put(0x18, 0x2000);
+    put(0x24, 0x1000);
+    put(0x100, Common::MakeMagic('M','O','D','0'));
+    put(0x11c, Common::MakeMagic('L','N','Y','0'));
+    put(0x128, Common::MakeMagic('L','N','Y','1'));
+    put(0x134, Common::MakeMagic('L','N','Y','2'));
+    put(0x140, Common::MakeMagic('O','U','N','0'));
+    put(0x144, 2);
+    put(0x148, 1);
+    if (!NroTargetsSwitch2(fixture, 0x2000))
+        throw std::runtime_error("valid NS2 platform record rejected");
+    for (size_t n = 0; n < 0x14c; ++n)
+        if (NroTargetsSwitch2(std::span(fixture).first(n), 0x2000))
+            throw std::runtime_error("truncated platform record accepted");
+    put(0x144, 1);
+    if (NroTargetsSwitch2(fixture, 0x2000))
+        throw std::runtime_error("NS1 record classified as NS2");
+    put(0x144, 2);
+    put(0x148, 2);
+    if (NroTargetsSwitch2(fixture, 0x2000))
+        throw std::runtime_error("unknown platform version accepted");
+    return NroTargetsSwitch2(bytes, bytes.size()) ? "NS2" : "legacy-or-unknown";
+}
+"""
+        else:
+            # Historical engine_ref: absence of the parser is not proof of NS1.
+            platform = 'static const char* DeclaredTarget(const std::vector<u8>&) { return "unavailable"; }\n'
+        (tmp/"owner.cpp").write_text(PRELUDE+header+owner+platform+POSTLUDE)
         log.write("Production owner: "+OWNER+"\n")
         log.flush()
         subprocess.run(["c++","-std=c++20","-O2",str(tmp/"owner.cpp"),"-o",str(tmp/"nro-check")],
@@ -111,8 +156,16 @@ def inspect_release(engine, game, log_path, retained_path=None):
             raise ValueError("Official release SHA-256 mismatch")
         path=tmp/"game.nro"
         path.write_bytes(data)
-        subprocess.run([str(tmp/"nro-check"),str(path)],check=True,stdout=log,
-                       stderr=subprocess.STDOUT,timeout=30)
+        probe = subprocess.run([str(tmp/"nro-check"),str(path)],check=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               text=True, timeout=30)
+        log.write(probe.stdout)
+        declarations = [line.removeprefix("NRO target declaration: ")
+                        for line in probe.stdout.splitlines()
+                        if line.startswith("NRO target declaration: ")]
+        if len(declarations) != 1 or declarations[0] not in (
+                "NS2", "legacy-or-unknown", "unavailable"):
+            raise ValueError("Invalid NRO platform probe receipt")
         declared=struct.unpack_from("<I",data,24)[0]
         if not 0x80<=declared<=len(data):
             raise ValueError("NRO declared file size outside actual asset")
@@ -120,7 +173,8 @@ def inspect_release(engine, game, log_path, retained_path=None):
         integrity="publisher SHA-256 matched" if game["sha256"] else "observed SHA-256 (no publisher digest)"
         reason=(f"Actual NRO bytes recognized by Encore IdentifyType; two negative controls passed. "
                 f"{len(data)} bytes; SHA-256 {digest} ({integrity}); "
-                f"declared NRO size {declared}; ASET present={aset}. No guest execution.")
+                f"declared NRO size {declared}; ASET present={aset}; "
+                f"declared target={declarations[0]}. No guest execution.")
         log.write(reason+"\n")
         if retained_path is not None:
             # Keep only verified bytes, in the caller's private temporary directory.
