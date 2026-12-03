@@ -335,36 +335,41 @@ def observe_vulkan_frame(engine, out, data, path, case):
         if sum(str(x.get("file", "")).endswith("/renderer_vulkan/renderer_vulkan.cpp") or
                str(x.get("file", "")) == "renderer_vulkan/renderer_vulkan.cpp" for x in graph) != 1:
             raise ValueError("Canonical portable Vulkan renderer not uniquely compiled")
-        with tempfile.TemporaryDirectory(prefix="encore-vulkan-frame-") as tmp:
-            work = Path(tmp)
-            (work / "user").mkdir()
-            result, stderr = work/"result.tsv", work/"stderr.log"
-            guest_log = work/"user/log/eden_log.txt"
-            try:
-                # The Xvfb wrapper can combine the child streams. Redirect
-                # inside the wrapper to preserve the strict lifecycle receipt.
-                run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
-                            "sh", "-c", 'exec "$@" >result.tsv 2>stderr.log', "encore-frame",
-                            str(binary), str(path), "--game", "--vulkan"],
-                           work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", 90)
-                image = work/"host-frame.ppm"
-                if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
-                    raise ValueError("No bounded completed Vulkan screenshot")
-                pixels = image.read_bytes()
-                validate_vulkan_frame(result.read_text(), stderr.read_text(), guest_log.read_text(), pixels)
-            finally:
-                with log.open("ab") as dst:
-                    for p in (result, stderr, guest_log, work/"xvfb-stdout.log",
-                              work/"xvfb-stderr.log"):
-                        if p.is_file():
-                            dst.write(("\n--- " + p.name + " ---\n").encode())
-                            with p.open("rb") as stream:
-                                dst.write(stream.read(2_000_000))
-        if (provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]
-                or digest(path) != before):
-            raise ValueError("source pair, runtime or input changed during Vulkan frame test")
-        (out/"host-runtime-vulkan-frame.ppm").write_bytes(pixels)
-        case.update(status="PASS", reason="2048 NS1: completed non-uniform Vulkan screenshot on Mesa software device, clean lifecycle; frame SHA-256="+hashlib.sha256(pixels).hexdigest()+"; no gameplay, NS2 or PS5 proof",
+        hashes = []
+        for sample in range(1, 4):
+            with tempfile.TemporaryDirectory(prefix="encore-vulkan-frame-") as tmp:
+                work = Path(tmp)
+                (work / "user").mkdir()
+                result, stderr = work/"result.tsv", work/"stderr.log"
+                guest_log = work/"user/log/eden_log.txt"
+                try:
+                    # The Xvfb wrapper can combine the child streams. Redirect
+                    # inside the wrapper to preserve the strict lifecycle receipt.
+                    run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
+                                "sh", "-c", 'exec "$@" >result.tsv 2>stderr.log', "encore-frame",
+                                str(binary), str(path), "--game", "--vulkan"],
+                               work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", 90)
+                    image = work/"host-frame.ppm"
+                    if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
+                        raise ValueError("No bounded completed Vulkan screenshot")
+                    pixels = image.read_bytes()
+                    validate_vulkan_frame(result.read_text(), stderr.read_text(), guest_log.read_text(), pixels)
+                finally:
+                    with log.open("ab") as dst:
+                        dst.write(f"\n--- capture {sample}/3 ---\n".encode())
+                        for p in (result, stderr, guest_log, work/"xvfb-stdout.log",
+                                  work/"xvfb-stderr.log"):
+                            if p.is_file():
+                                dst.write(("\n--- " + p.name + " ---\n").encode())
+                                with p.open("rb") as stream:
+                                    dst.write(stream.read(2_000_000))
+            if (provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]
+                    or digest(path) != before):
+                raise ValueError("source pair, runtime or input changed during Vulkan frame test")
+            hashes.append(hashlib.sha256(pixels).hexdigest())
+            name = "host-runtime-vulkan-frame.ppm" if sample == 1 else f"host-runtime-vulkan-frame-{sample}.ppm"
+            (out/name).write_bytes(pixels)
+        case.update(status="PASS", reason="2048 NS1: 3/3 independent non-uniform Vulkan screenshots on Mesa software device, clean lifecycles; frame SHA-256="+", ".join(hashes)+"; no gameplay, NS2 or PS5 proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
