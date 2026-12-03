@@ -24,6 +24,23 @@ ACTIONS = {
     "ns2-kprocess-owner": ("Provenance du propriétaire KProcess", "Comparer le blob courant au reçu historique et auditer le changement de sélection NS2. Ne pas assouplir les SHA sans revue."),
 }
 
+def exact_diagnostics(paths, runtime_link=False):
+    """Keep distinct linker errors beyond the ordinary five-line summary."""
+    exact, linker = [], []
+    for path in paths:
+        for line in read_log(path).splitlines():
+            if not re.search(r"AssertionError|(?:fatal )?error:|CMake Error|undefined reference|RuntimeError:|ValueError:|No space left|TIMEOUT", line, re.I):
+                continue
+            clean = line.strip()[:500]
+            if clean and clean not in exact and len(exact) < 5:
+                exact.append(clean)
+            if runtime_link and re.search(r"undefined symbol:|undefined reference|too many errors emitted", line, re.I):
+                if clean not in linker:
+                    linker.append(clean)
+    if runtime_link and linker:
+        return linker[:100] + (["[Additional linker diagnostics in the CI artifact]"] if len(linker) > 100 else [])
+    return exact
+
 def load(root, name, kind):
     try:
         return read_report(root/name,kind)
@@ -196,13 +213,7 @@ def main():
                         link=location(raw,int(m.group(2)),s,staged_canonical)
                         if link not in loc and len(loc)<20:
                             loc.append(link)
-            exact=[]
-            for path in paths:
-                for line in read_log(path).splitlines():
-                    if re.search(r"AssertionError|(?:fatal )?error:|CMake Error|undefined reference|RuntimeError:|ValueError:|No space left|TIMEOUT",line,re.I):
-                        clean=line.strip()[:500]
-                        if clean and clean not in exact and len(exact)<5:
-                            exact.append(clean)
+            exact=exact_diagnostics(paths, runtime_link=(ident=="host-runtime-link"))
             if exact:
                 out+=["**Erreur exacte (journal de ce seul contrôle) :**",""]
                 out+=block("\n".join(exact))

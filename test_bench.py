@@ -6,13 +6,21 @@ import tempfile
 import unittest
 from bench import load_cases
 from radv import CHECKS
-from unified_report import complete_inventory,suite_status,jit_witness_status
+from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics
 from report_markdown import findings, location
 from host_runtime import validate_exefs_receipt, classify_game_observation, GAME_PREFIX
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_linker_diagnostics_not_capped_at_five(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)/"link.log"
+            errors = [f"ld.lld-18: error: undefined symbol: symbol_{i}" for i in range(8)]
+            p.write_text("\n".join(errors + errors))
+            self.assertEqual(exact_diagnostics([p], runtime_link=True), errors)
+            self.assertEqual(len(exact_diagnostics([p])), 5)
+
     def test_inventory(self):
         report={"status":"PASS","cases":[{"id":"a","status":"PASS"}]}
         complete_inventory(report,["a","b"])
