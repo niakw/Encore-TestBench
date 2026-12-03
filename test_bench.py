@@ -8,7 +8,7 @@ from bench import load_cases
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases
 from report_markdown import findings, location
-from host_runtime import validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt
+from host_runtime import validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame
 
 ROOT=Path(__file__).resolve().parent
 
@@ -30,6 +30,23 @@ class Gate(unittest.TestCase):
             p=Path(tmp)/"game.log"
             p.write_text("Input <Error> ordinary warning\nDebug <Critical> guest fault\n")
             self.assertEqual(exact_diagnostics([p]),["Debug <Critical> guest fault"])
+
+    def test_vulkan_frame_receipt(self):
+        stages = GAME_PREFIX + ["game_capture_shutdown", "core_shutdown", "core_destroyed", "HEADLESS_COMPLETE"]
+        receipt = "\n".join(stage + "\tPASS" for stage in stages)
+        stderr = "EDEN_HOST_PROCESS_GENERATION switch2=0\nEDEN_BOOT_STAGE stage=guest_run_begin\n"
+        log = "Render.Vulkan <Info> Device: llvmpipe\n"
+        header = b"P6\n1280 720\n255\n"
+        blank = b"\x00" * (1280 * 720 * 3)
+        frame = header + b"\x01" + blank[1:]
+        validate_vulkan_frame(receipt, stderr, log, frame)
+        for args in ((receipt, stderr, log, header + blank),
+                     (receipt, stderr, log, frame[:-1]),
+                     (receipt.replace("core_shutdown\tPASS", "core_shutdown\tFAIL"), stderr, log, frame),
+                     (receipt, stderr.replace("switch2=0", "switch2=1"), log, frame),
+                     (receipt, stderr, "Null renderer", frame)):
+            with self.assertRaises(ValueError):
+                validate_vulkan_frame(*args)
 
     def test_inventory(self):
         report={"status":"PASS","cases":[{"id":"a","status":"PASS"}]}

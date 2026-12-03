@@ -39,3 +39,5 @@ zlib1g-dev
 libicu-dev
 gdb
 ccache
+xvfb
+xauth

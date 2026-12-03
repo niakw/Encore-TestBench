@@ -11,7 +11,7 @@ import urllib.request
 import urllib.error
 from urllib.parse import urlparse
 from bench import provenance, git
-from host_runtime import qualify, observe_game, BUILD_ID, FIXTURE_ID, EXEFS_ID
+from host_runtime import qualify, observe_game, observe_vulkan_frame, BUILD_ID, FIXTURE_ID, EXEFS_ID, FRAME_ID
 
 ROOT = Path(__file__).resolve().parent
 
@@ -82,6 +82,11 @@ def main():
         # Native package lookup is contextual evidence, not the cause of
         # a Linux compiler failure or of an unexecuted NRO.
         states = {c["id"]: c for c in data["cases"]}
+        frame = {"id":FRAME_ID, "status":"BLOCKED", "reason":"Verified runtime or reference input unavailable"}
+        data["cases"].append(frame)
+        if (data["build"] == "PASS" and states[FIXTURE_ID]["status"] == "PASS"
+                and states["ns1-2048-input"]["status"] == "PASS"):
+            observe_vulkan_frame(engine, out, data, Path(retained.name)/"ns1-2048.nro", frame)
         for game in json.loads((ROOT / "games.json").read_text()):
             item = states[game["id"]]
             if data["build"] != "PASS":
@@ -109,7 +114,7 @@ def main():
     expected={game["id"]+"-input" for game in json.loads((ROOT/"games.json").read_text())}
     passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
     failed = any(c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
-    required = expected | {BUILD_ID, FIXTURE_ID, EXEFS_ID}
+    required = expected | {BUILD_ID, FIXTURE_ID, EXEFS_ID, FRAME_ID}
     return 0 if expected and required <= passed and data["source_pair"] and not data.get("error") and not failed else 1
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import subprocess
@@ -15,6 +16,7 @@ from bench import provenance
 BUILD_ID = "host-runtime-link"
 FIXTURE_ID = "host-runtime-ipc-fixture"
 EXEFS_ID = "host-runtime-ns2-exefs"
+FRAME_ID = "host-runtime-vulkan-frame"
 
 def digest(path):
     with path.open("rb") as stream:
@@ -293,6 +295,76 @@ def classify_game_observation(result, stderr, guest_log, outcome):
     if outcome == "deadline":
         return "TIMEOUT", "Observation deadline without clean run-dispatch evidence" + note
     return "FAIL", "Runtime exited without verified guest exit and clean lifecycle" + note
+
+
+def validate_vulkan_frame(result, stderr, guest_log, image):
+    # A rendered image alone cannot establish provenance or a clean shutdown.
+    # The memory summary is emitted by the selected Vulkan device owner.
+    lines = [line for line in lifecycle_receipt(result).splitlines()
+             if not re.fullmatch(
+                 r"EDEN_VULKAN_MEMORY integrated=[01] heaps=\d+ local=\d+ initial_usage=\d+ device_access=\d+ capacity=\d+", line)]
+    expected = [s + "\tPASS" for s in GAME_PREFIX]
+    tail = [s + "\tPASS" for s in ("core_shutdown", "core_destroyed", "HEADLESS_COMPLETE")]
+    if (lines not in (expected + ["game_capture_shutdown\tPASS"] + tail,
+                      expected + ["guest_exit_callback\tPASS"] + tail)
+            or "<Critical>" in guest_log
+            or stderr.splitlines().count("EDEN_HOST_PROCESS_GENERATION switch2=0") != 1
+            or "EDEN_BOOT_STAGE stage=guest_run_begin" not in stderr.splitlines()):
+        raise ValueError("No verified NS1 capture lifecycle")
+    if not any("Render.Vulkan" in l and
+               ("llvmpipe" in l.lower() or "lavapipe" in l.lower())
+               for l in guest_log.splitlines()):
+        raise ValueError("Actual Mesa software Vulkan device not confirmed")
+    header = b"P6\n1280 720\n255\n"
+    if not image.startswith(header):
+        raise ValueError("Unexpected captured frame format or dimensions")
+    pixels = image[len(header):]
+    if len(pixels) != 1280 * 720 * 3 or pixels == pixels[:3] * (1280 * 720):
+        raise ValueError("Captured frame missing, truncated or uniform")
+
+
+def observe_vulkan_frame(engine, out, data, path, case):
+    started = time.monotonic()
+    log = out / (FRAME_ID + ".log")
+    binary = engine / "build/headless-host/eden-headless"
+    try:
+        if provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]:
+            raise ValueError("source pair or runtime changed before Vulkan frame test")
+        before = digest(path)
+        graph = json.loads((engine/"build/headless-host/compile_commands.json").read_text())
+        if sum(str(x.get("file", "")).endswith("/renderer_vulkan/renderer_vulkan.cpp") or
+               str(x.get("file", "")) == "renderer_vulkan/renderer_vulkan.cpp" for x in graph) != 1:
+            raise ValueError("Canonical portable Vulkan renderer not uniquely compiled")
+        with tempfile.TemporaryDirectory(prefix="encore-vulkan-frame-") as tmp:
+            work = Path(tmp)
+            (work / "user").mkdir()
+            result, stderr = work/"result.tsv", work/"stderr.log"
+            guest_log = work/"user/log/eden_log.txt"
+            try:
+                run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
+                            str(binary), str(path), "--game", "--vulkan"],
+                           work, result, stderr, 90)
+                image = work/"host-frame.ppm"
+                if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
+                    raise ValueError("No bounded completed Vulkan screenshot")
+                pixels = image.read_bytes()
+                validate_vulkan_frame(result.read_text(), stderr.read_text(), guest_log.read_text(), pixels)
+            finally:
+                with log.open("ab") as dst:
+                    for p in (result, stderr, guest_log):
+                        if p.is_file():
+                            dst.write(("\n--- " + p.name + " ---\n").encode())
+                            with p.open("rb") as stream:
+                                dst.write(stream.read(2_000_000))
+        if (provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]
+                or digest(path) != before):
+            raise ValueError("source pair, runtime or input changed during Vulkan frame test")
+        (out/"host-runtime-vulkan-frame.ppm").write_bytes(pixels)
+        case.update(status="PASS", reason="2048 NS1: completed non-uniform Vulkan screenshot on Mesa software device, clean lifecycle; frame SHA-256="+hashlib.sha256(pixels).hexdigest()+"; no gameplay, NS2 or PS5 proof",
+                    seconds=round(time.monotonic()-started, 2))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
+                    reason=str(exc)[:500], seconds=round(time.monotonic()-started, 2))
 
 
 def observe_game(engine, out, data, game, path, case):

@@ -75,6 +75,7 @@ jobs:
           key: linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-
+            linux-ccache-v1-ubuntu24-${{ runner.arch }}-
       - name: Enable verified Linux compiler cache
         if: ${{ steps.setup.outcome == 'success' }}
         run: |
@@ -110,6 +111,9 @@ jobs:
         if: ${{ always() && steps.setup.outcome == 'success' }}
         run: |
           set -o pipefail
+          ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD"
           python3 -B guest.py --engine engine --output audit-data/guest --host-report audit-data/host/report.json 2>&1 | tee audit-data/guest/suite.log
       - name: Record Linux compilation cache statistics
         if: ${{ always() && steps.setup.outcome == 'success' }}
