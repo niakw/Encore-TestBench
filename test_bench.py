@@ -8,7 +8,7 @@ from bench import load_cases
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics
 from report_markdown import findings, location
-from host_runtime import validate_exefs_receipt, classify_game_observation, GAME_PREFIX
+from host_runtime import validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt
 
 ROOT=Path(__file__).resolve().parent
 
@@ -50,6 +50,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(jit_witness_status(log,"lse","LSE receipt"),"FAIL")
         self.assertEqual(jit_witness_status("INTEGRATION WITNESS PASS: public-nso","public-nso","NSO actual receipt"),"NOT_TESTED")
         self.assertEqual(jit_witness_status(log+"\nINTEGRATION WITNESS: public-nso","public-nso","NSO actual receipt"),"NOT_TESTED")
+
+    def test_host_stdout_lifecycle(self):
+        raw = ("session_start\tPASS\n"
+               "EDEN_SOCKET_PRIME write=1 write_errno=0 read=1 read_errno=0 value=90\n"
+               "EDEN_GPU_WORKER_STACK bytes=1048576\n"
+               "guest_fault\tFAIL\nunknown\n")
+        self.assertEqual(lifecycle_receipt(raw), "session_start\tPASS\nguest_fault\tFAIL\nunknown")
+        self.assertIn("write_errno=1", lifecycle_receipt(raw.replace("write_errno=0", "write_errno=1")))
 
     def test_exefs_receipt(self):
         stages = ["session_start", "core_constructed", "core_initialized",

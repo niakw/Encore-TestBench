@@ -37,3 +37,4 @@ libudev-dev
 glslang-tools
 zlib1g-dev
 libicu-dev
+gdb

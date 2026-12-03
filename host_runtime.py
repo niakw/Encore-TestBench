@@ -38,6 +38,62 @@ def run_logged(args, cwd, out, err, timeout):
         if rc:
             raise subprocess.CalledProcessError(rc, args)
 
+# Only two exact, observed stdout receipts are non-lifecycle telemetry.
+# Preserve unknown lines and FAIL receipts so validators remain fail-closed.
+HOST_STDOUT_TELEMETRY = {
+    "EDEN_SOCKET_PRIME write=1 write_errno=0 read=1 read_errno=0 value=90",
+    "EDEN_GPU_WORKER_STACK bytes=1048576",
+}
+
+def lifecycle_receipt(text):
+    return "\n".join(line for line in text.splitlines()
+                     if line not in HOST_STDOUT_TELEMETRY)
+
+def diagnose_sigsegv(args, log, exc):
+    """Replay only a crashing fixture, using the same linked ELF, in fresh storage."""
+    if exc.returncode != -signal.SIGSEGV:
+        return
+    with log.open("ab") as dst:
+        dst.write(b"\n--- GDB replay of original SIGSEGV (diagnostic only) ---\n")
+    # A JIT/fastmem handler can legitimately consume SIGSEGV. Pass signals
+    # to the inferior and record a bounded sequence rather than assume the
+    # first stop is the fatal one. Never change the original test outcome.
+    try:
+        with tempfile.TemporaryDirectory(prefix="encore-gdb-replay-") as tmp:
+            work = Path(tmp)
+            (work / "user").mkdir()
+            script = work / "capture.gdb"
+            script.write_text("""set pagination off
+set confirm off
+set debuginfod enabled off
+set disable-randomization off
+set print thread-events off
+set print frame-arguments none
+set $encore_faults = 0
+handle SIGSEGV stop print pass
+catch signal SIGSEGV
+commands
+  silent
+  set $encore_faults = $encore_faults + 1
+  printf "ENCORE_GDB_SIGSEGV stop=%d pc=%p\\n", $encore_faults, $pc
+  bt 24
+  if $encore_faults == 1
+    thread apply all bt 8
+  end
+  if $encore_faults >= 8
+    printf "ENCORE_GDB_SIGSEGV capture limit reached\\n"
+    quit
+  end
+  continue
+end
+run
+""")
+            run_logged(["gdb", "-nx", "-nh", "-batch", "-iex", "set auto-load off",
+                        "-x", str(script), "--args", *args], work, log, log, 90)
+    except (OSError, subprocess.SubprocessError) as error:
+        with log.open("ab") as dst:
+            dst.write(("GDB replay ended: " + str(error)[:500] + "\n").encode())
+
 def qualified_configure(report_path, pair):
     if not report_path or not report_path.is_file():
         return False
@@ -108,13 +164,24 @@ def qualify(engine, out, host_report, data):
             work = Path(tmp)
             (work / "user").mkdir()
             try:
-                run_logged([str(binary), str(nro)], work, work/"result.tsv", log, 90)
+                args = [str(binary), str(nro)]
+                try:
+                    run_logged(args, work, work/"result.tsv", log, 90)
+                except subprocess.CalledProcessError as exc:
+                    diagnose_sigsegv(args, log, exc)
+                    raise
+                # The engine's existing validator expects only lifecycle TSV.
+                # Preserve raw stdout before removing the two exact telemetry lines.
+                result = work/"result.tsv"
+                raw = result.read_text()
+                (work/"result.raw.tsv").write_text(raw)
+                result.write_text(lifecycle_receipt(raw) + "\n")
                 run_logged([sys.executable, "-B", str(engine/"headless/check.py"),
                             str(work), "--services"], engine, log, log, 30)
             finally:
                 # Preserve only test receipts and bounded diagnostic text.
                 with log.open("ab") as dst:
-                    for rel in ("result.tsv", "user/log/eden_log.txt"):
+                    for rel in ("result.raw.tsv", "result.tsv", "user/log/eden_log.txt"):
                         path = work / rel
                         if path.is_file():
                             dst.write(("\n--- " + rel + " ---\n").encode())
@@ -134,7 +201,7 @@ def validate_exefs_receipt(result, stderr, guest_log):
     expected = ["session_start", "core_constructed", "core_initialized",
                 "game_loaded", "cpu_manager_ready", "guest_exit_callback",
                 "core_shutdown", "core_destroyed", "HEADLESS_COMPLETE"]
-    if result.splitlines() != [stage + "\tPASS" for stage in expected]:
+    if lifecycle_receipt(result).splitlines() != [stage + "\tPASS" for stage in expected]:
         raise ValueError("ExeFS lifecycle did not reach clean guest exit")
     generations = [line for line in stderr.splitlines()
                    if line.startswith("EDEN_HOST_PROCESS_GENERATION ")]
@@ -169,7 +236,12 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             stderr = work/"stderr.log"
             guest_log = work/"user/log/eden_log.txt"
             try:
-                run_logged([str(binary), str(exefs/"main"), "--game"], work, result, stderr, 90)
+                args = [str(binary), str(exefs/"main"), "--game"]
+                try:
+                    run_logged(args, work, result, stderr, 90)
+                except subprocess.CalledProcessError as exc:
+                    diagnose_sigsegv(args, log, exc)
+                    raise
                 validate_exefs_receipt(result.read_text(), stderr.read_text(), guest_log.read_text())
             finally:
                 with log.open("ab") as dst:
@@ -193,7 +265,7 @@ GAME_PREFIX = ["session_start", "core_constructed", "core_initialized",
                "game_loaded", "cpu_manager_ready"]
 
 def classify_game_observation(result, stderr, guest_log, outcome):
-    lines = result.splitlines()
+    lines = lifecycle_receipt(result).splitlines()
     expected = [stage + "\tPASS" for stage in GAME_PREFIX]
     reached = (lines[:len(expected)] == expected
                and "EDEN_BOOT_STAGE stage=guest_run_begin" in stderr.splitlines())
