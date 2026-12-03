@@ -40,6 +40,13 @@ class Gate(unittest.TestCase):
         blank = b"\x00" * (1280 * 720 * 3)
         frame = header + b"\x01" + blank[1:]
         validate_vulkan_frame(receipt, stderr, log, frame)
+        ns2_stderr = stderr.replace("switch2=0", "switch2=1")
+        validate_vulkan_frame(receipt, ns2_stderr, log, frame, expected_generation="NS2")
+        for invalid in (stderr, ns2_stderr + stderr, ns2_stderr + ns2_stderr, ""):
+            with self.assertRaises(ValueError):
+                validate_vulkan_frame(receipt, invalid, log, frame, expected_generation="NS2")
+        with self.assertRaises(ValueError):
+            validate_vulkan_frame(receipt, ns2_stderr, log, header + blank, expected_generation="NS2")
         for args in ((receipt, stderr, log, header + blank),
                      (receipt, stderr, log, frame[:-1]),
                      (receipt.replace("core_shutdown\tPASS", "core_shutdown\tFAIL"), stderr, log, frame),

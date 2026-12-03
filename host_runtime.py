@@ -281,11 +281,7 @@ def classify_game_observation(result, stderr, guest_log, outcome):
     expected = [stage + "\tPASS" for stage in GAME_PREFIX]
     reached = (lines[:len(expected)] == expected
                and "EDEN_BOOT_STAGE stage=guest_run_begin" in stderr.splitlines())
-    generations = [line for line in stderr.splitlines()
-                   if line.startswith("EDEN_HOST_PROCESS_GENERATION ")]
-    generation = {"EDEN_HOST_PROCESS_GENERATION switch2=0": "NS1",
-                  "EDEN_HOST_PROCESS_GENERATION switch2=1": "NS2"}.get(
-                      generations[0], "UNKNOWN") if len(generations) == 1 else "UNKNOWN"
+    generation = observed_process_generation(stderr)
     clean = bool(guest_log.strip()) and "<Critical>" not in guest_log
     complete = expected + [stage + "\tPASS" for stage in
                            ("guest_exit_callback", "core_shutdown", "core_destroyed",
@@ -307,7 +303,20 @@ def classify_game_observation(result, stderr, guest_log, outcome):
     return "FAIL", "Runtime exited without verified guest exit and clean lifecycle" + note
 
 
-def validate_vulkan_frame(result, stderr, guest_log, image):
+def observed_process_generation(stderr):
+    generations = [line for line in stderr.splitlines()
+                   if line.startswith("EDEN_HOST_PROCESS_GENERATION ")]
+    return {"EDEN_HOST_PROCESS_GENERATION switch2=0": "NS1",
+            "EDEN_HOST_PROCESS_GENERATION switch2=1": "NS2"}.get(
+                generations[0], "UNKNOWN") if len(generations) == 1 else "UNKNOWN"
+
+
+def validate_vulkan_frame(result, stderr, guest_log, image, *, expected_generation="NS1"):
+    if expected_generation not in ("NS1", "NS2"):
+        raise ValueError("Invalid expected guest generation")
+    generation = observed_process_generation(stderr)
+    if generation != expected_generation:
+        raise ValueError(f"Vulkan capture KProcess={generation}; expected {expected_generation}")
     # A rendered image alone cannot establish provenance or a clean shutdown.
     # The memory summary is emitted by the selected Vulkan device owner.
     lines = [line for line in lifecycle_receipt(result).splitlines()
@@ -318,9 +327,8 @@ def validate_vulkan_frame(result, stderr, guest_log, image):
     if (lines not in (expected + ["game_capture_shutdown\tPASS"] + tail,
                       expected + ["guest_exit_callback\tPASS"] + tail)
             or "<Critical>" in guest_log
-            or stderr.splitlines().count("EDEN_HOST_PROCESS_GENERATION switch2=0") != 1
             or "EDEN_BOOT_STAGE stage=guest_run_begin" not in stderr.splitlines()):
-        raise ValueError("No verified NS1 capture lifecycle")
+        raise ValueError(f"No verified {expected_generation} capture lifecycle")
     if not any("Render.Vulkan" in l and
                ("llvmpipe" in l.lower() or "lavapipe" in l.lower())
                for l in guest_log.splitlines()):
@@ -334,7 +342,7 @@ def validate_vulkan_frame(result, stderr, guest_log, image):
 
 
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
-                         guest_args=None, setup=None):
+                         guest_args=None, setup=None, expected_generation="NS1"):
     started = time.monotonic()
     log = out / (case["id"] + ".log")
     binary = engine / "build/headless-host/eden-headless"
@@ -374,13 +382,25 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
                         raise ValueError("No bounded completed Vulkan screenshot")
                     pixels = image.read_bytes()
-                    validate_vulkan_frame(result.read_text(), stderr.read_text(), guest_log.read_text(), pixels)
+                    stderr_text = stderr.read_text()
+                    case["process_generation"] = observed_process_generation(stderr_text)
+                    validate_vulkan_frame(result.read_text(), stderr_text, guest_log.read_text(), pixels,
+                                          expected_generation=expected_generation)
                     if digest(launch_path) != before:
                         raise ValueError("Guest executable changed during Vulkan observation")
                 except subprocess.CalledProcessError as exc:
                     # Xvfb reports the child SIGSEGV as 139. Debug the actual
                     # emulator, not the wrapper; never convert the failure to PASS.
                     diagnose_sigsegv(args, log, exc, xvfb=True, setup=setup)
+                    if stderr.is_file():
+                        with stderr.open("rb") as stream:
+                            stderr_text = stream.read(2_000_000).decode("utf-8", errors="replace")
+                        case["process_generation"] = observed_process_generation(stderr_text)
+                        if "[ProsperoEden] fatal startup failure: No completed Linux Vulkan frame" in stderr_text.splitlines():
+                            raise ValueError(
+                                f"{title}: no completed Linux Vulkan frame; "
+                                f"KProcess={case['process_generation']}; expected {expected_generation}; "
+                                f"runtime exit={exc.returncode}") from exc
                     raise
                 finally:
                     with log.open("ab") as dst:
@@ -397,7 +417,9 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
             hashes.append(hashlib.sha256(pixels).hexdigest())
             name = case["id"] + (".ppm" if sample == 1 else f"-{sample}.ppm")
             (out/name).write_bytes(pixels)
-        case.update(status="PASS", reason=f"{title} NS1: {samples}/{samples} independent non-uniform Vulkan screenshots on Mesa software device, clean lifecycles; frame SHA-256="+", ".join(hashes)+"; no gameplay, NS2 or PS5 proof",
+        limitation = ("; no gameplay or PS5 proof" if expected_generation == "NS2"
+                      else "; no gameplay, NS2 or PS5 proof")
+        case.update(status="PASS", reason=f"{title} {expected_generation}: {samples}/{samples} independent non-uniform Vulkan screenshots on Mesa software device, clean lifecycles; frame SHA-256="+", ".join(hashes)+limitation,
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",

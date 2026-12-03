@@ -132,8 +132,8 @@ def main():
             elif states[game["id"]+"-input"]["status"] != "PASS":
                 item["reason"] = "Verified release input unavailable"
             elif game["id"] == "ns2-doom":
-                # This NRO still loads with the existing default NS1 KProcess.
-                # A useful graphical result is not proof of NS2 generation.
+                # This NRO currently loads as NS1. A screenshot from that
+                # fallback must not satisfy the NS2 graphical qualification.
                 assets = Path(retained.name) / "doom-assets"
                 try:
                     item["iwad_sha256"] = prepare_doom_assets(assets)
@@ -153,7 +153,7 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      executable, item,
                                      samples=1, title="Chocolate Doom / Freedoom",
-                                     setup=stage_doom,
+                                     setup=stage_doom, expected_generation="NS2",
                                      guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
                                                 "-config sdmc:/switch/doom/default.cfg "
                                                 "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg")
