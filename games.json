@@ -68,6 +68,6 @@
     "size": 19391430,
     "url": "https://github.com/kurumuz/chocolate-doom-nx/releases/download/20261114/doom.nro",
     "sha256": "fead81ce9a3c6303f874453c6e402a62a350c9b42a9b5a3384b3fbfb56310108",
-    "note": "Native Switch 2 OpenGL ES port. Gameplay needs a separate lawful IWAD (e.g. original shareware); not included or fetched. Loader-only qualification."
+    "note": "Native Switch 2 OpenGL ES port. Graphical Linux observation uses separately downloaded, SHA-256-pinned BSD-licensed Freedoom 0.13.0 and publisher configuration. NRO default process metadata is not NS2 proof."
   }
 ]

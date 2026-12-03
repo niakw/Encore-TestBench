@@ -51,7 +51,7 @@ def lifecycle_receipt(text):
     return "\n".join(line for line in text.splitlines()
                      if line not in HOST_STDOUT_TELEMETRY)
 
-def diagnose_sigsegv(args, log, exc, *, xvfb=False):
+def diagnose_sigsegv(args, log, exc, *, xvfb=False, setup=None):
     """Replay only a crashing fixture, using the same linked ELF, in fresh storage."""
     expected = (-signal.SIGSEGV, 128 + signal.SIGSEGV) if xvfb else (-signal.SIGSEGV,)
     if exc.returncode not in expected:
@@ -65,6 +65,8 @@ def diagnose_sigsegv(args, log, exc, *, xvfb=False):
         with tempfile.TemporaryDirectory(prefix="encore-gdb-replay-") as tmp:
             work = Path(tmp)
             (work / "user").mkdir()
+            if setup is not None:
+                setup(work)
             script = work / "capture.gdb"
             script.write_text("""set pagination off
 set confirm off
@@ -327,7 +329,8 @@ def validate_vulkan_frame(result, stderr, guest_log, image):
         raise ValueError("Captured frame missing, truncated or uniform")
 
 
-def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048"):
+def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
+                         guest_args=None, setup=None):
     started = time.monotonic()
     log = out / (case["id"] + ".log")
     binary = engine / "build/headless-host/eden-headless"
@@ -344,6 +347,11 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
             with tempfile.TemporaryDirectory(prefix="encore-vulkan-frame-") as tmp:
                 work = Path(tmp)
                 (work / "user").mkdir()
+                if setup is not None:
+                    setup(work)
+                args = [str(binary), str(path), "--game", "--vulkan"]
+                if guest_args is not None:
+                    args.extend(("--guest-args", guest_args))
                 result, stderr = work/"result.tsv", work/"stderr.log"
                 guest_log = work/"user/log/eden_log.txt"
                 try:
@@ -351,7 +359,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # inside the wrapper to preserve the strict lifecycle receipt.
                     run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
                                 "sh", "-c", 'exec "$@" >result.tsv 2>stderr.log', "encore-frame",
-                                str(binary), str(path), "--game", "--vulkan"],
+                                *args],
                                work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", 90)
                     image = work/"host-frame.ppm"
                     if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
@@ -361,8 +369,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                 except subprocess.CalledProcessError as exc:
                     # Xvfb reports the child SIGSEGV as 139. Debug the actual
                     # emulator, not the wrapper; never convert the failure to PASS.
-                    diagnose_sigsegv([str(binary), str(path), "--game", "--vulkan"],
-                                     log, exc, xvfb=True)
+                    diagnose_sigsegv(args, log, exc, xvfb=True, setup=setup)
                     raise
                 finally:
                     with log.open("ab") as dst:

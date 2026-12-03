@@ -6,6 +6,10 @@ from pathlib import Path
 import sys
 import subprocess
 import tempfile
+import hashlib
+import io
+import shutil
+import zipfile
 from game_input import inspect_release
 import urllib.request
 import urllib.error
@@ -21,6 +25,38 @@ def api(path):
                                           "User-Agent": "Encore-TestBench"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.load(resp)
+
+# Public, BSD-licensed game data, pinned independently of the Doom executable.
+# Read exactly one bounded ZIP member; never extract an archive into the SD tree.
+def fetch_pinned(url, size, sha256):
+    req = urllib.request.Request(url, headers={"User-Agent": "Encore-TestBench"})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        payload = response.read(size + 1)
+    if len(payload) != size or hashlib.sha256(payload).hexdigest() != sha256:
+        raise ValueError("Pinned public asset size or digest mismatch")
+    return payload
+
+def prepare_doom_assets(folder):
+    archive = fetch_pinned(
+        "https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip",
+        24143781, "3f9b264f3e3ce503b4fb7f6bdcb1f419d93c7b546f4df3e874dd878db9688f59")
+    with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+        member = bundle.getinfo("freedoom-0.13.0/freedoom1.wad")
+        if not 12 <= member.file_size <= 64 * 1024 * 1024:
+            raise ValueError("Unexpected Freedoom IWAD size")
+        with bundle.open(member) as stream:
+            wad = stream.read(member.file_size + 1)
+    if len(wad) != member.file_size or wad[:4] != b"IWAD":
+        raise ValueError("Invalid Freedoom IWAD header or size")
+    folder.mkdir()
+    (folder / "freedoom1.wad").write_bytes(wad)
+    base = "https://github.com/kurumuz/chocolate-doom-nx/releases/download/20261114/"
+    for name, size, digest in (
+        ("default.cfg", 1523, "cb01c927e4addc28618ecb910b6042553e798030875f033a209e373d2fcb7dcb"),
+        ("chocolate-doom.cfg", 4377, "a56a72e929bc435cbcc5b31dc1b012db39b4bc70f3387c88d9551e59551eefb3"),
+    ):
+        (folder / name).write_bytes(fetch_pinned(base + name, size, digest))
+    return hashlib.sha256(wad).hexdigest()
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -96,7 +132,26 @@ def main():
             elif states[game["id"]+"-input"]["status"] != "PASS":
                 item["reason"] = "Verified release input unavailable"
             elif game["id"] == "ns2-doom":
-                item["reason"] = "Required lawful IWAD not present; recognition only"
+                # This NRO still loads with the existing default NS1 KProcess.
+                # A useful graphical result is not proof of NS2 generation.
+                assets = Path(retained.name) / "doom-assets"
+                try:
+                    item["iwad_sha256"] = prepare_doom_assets(assets)
+                except urllib.error.URLError as exc:
+                    item["reason"] = "Pinned lawful game data unavailable: " + str(exc)
+                    continue
+                except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+                    item.update(status="FAIL", reason="Public IWAD qualification failed: " + str(exc))
+                    continue
+                def stage_doom(work):
+                    shutil.copytree(assets, work / "user/sdmc/switch/doom")
+                observe_vulkan_frame(engine, out, data,
+                                     Path(retained.name)/(game["id"]+".nro"), item,
+                                     samples=1, title="Chocolate Doom / Freedoom",
+                                     setup=stage_doom,
+                                     guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
+                                                "-config sdmc:/switch/doom/default.cfg "
+                                                "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg")
             elif game["id"] == "ns1-clanbomber":
                 # Interactive SDL workload: an exit-only Null observation cannot
                 # establish useful execution. Require a real NS1 Vulkan frame and
