@@ -116,6 +116,17 @@ class Gate(unittest.TestCase):
         stderr = "EDEN_HOST_PROCESS_GENERATION switch2=0\nEDEN_BOOT_STAGE stage=guest_run_begin\n"
         classify = classify_game_observation
         self.assertEqual(classify(complete, stderr, "guest log", "exit")[0], "PASS")
+        second = stderr.replace("switch2=0", "switch2=1")
+        self.assertEqual(classify(complete, second, "guest log", "exit",
+                                  expected_generation="NS2")[0], "PASS")
+        self.assertEqual(classify(complete, stderr, "guest log", "exit",
+                                  expected_generation="NS2")[0], "FAIL")
+        self.assertEqual(classify(complete, second, "guest log", "exit",
+                                  expected_generation="NS1")[0], "FAIL")
+        self.assertEqual(classify(prefix, stderr, "guest log", "deadline",
+                                  expected_generation="NS2")[0], "FAIL")
+        self.assertEqual(classify(prefix, second, "guest log", "deadline",
+                                  expected_generation="NS2")[0], "BLOCKED")
         self.assertEqual(classify(prefix, stderr, "guest log", "deadline")[0], "BLOCKED")
         self.assertEqual(classify(prefix, "", "guest log", "deadline")[0], "TIMEOUT")
         self.assertEqual(classify(complete, stderr, "guest log", "error")[0], "FAIL")

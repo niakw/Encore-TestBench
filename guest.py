@@ -132,8 +132,8 @@ def main():
             elif states[game["id"]+"-input"]["status"] != "PASS":
                 item["reason"] = "Verified release input unavailable"
             elif game["id"] == "ns2-doom":
-                # This NRO currently loads as NS1. A screenshot from that
-                # fallback must not satisfy the NS2 graphical qualification.
+                # A screenshot from an incorrect process generation must
+                # never satisfy the NS2 graphical qualification.
                 assets = Path(retained.name) / "doom-assets"
                 try:
                     item["iwad_sha256"] = prepare_doom_assets(assets)

@@ -276,7 +276,9 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
 GAME_PREFIX = ["session_start", "core_constructed", "core_initialized",
                "game_loaded", "cpu_manager_ready"]
 
-def classify_game_observation(result, stderr, guest_log, outcome):
+def classify_game_observation(result, stderr, guest_log, outcome, *, expected_generation="NS1"):
+    if expected_generation not in ("NS1", "NS2"):
+        raise ValueError("Invalid expected guest generation")
     lines = lifecycle_receipt(result).splitlines()
     expected = [stage + "\tPASS" for stage in GAME_PREFIX]
     reached = (lines[:len(expected)] == expected
@@ -292,9 +294,11 @@ def classify_game_observation(result, stderr, guest_log, outcome):
                             for line in lines))
     if explicit_failure:
         return "FAIL", "Explicit guest fault or failed lifecycle stage" + note
-    if outcome == "exit" and reached and lines == complete and clean and generation != "UNKNOWN":
+    if generation != "UNKNOWN" and generation != expected_generation:
+        return "FAIL", f"Wrong guest process generation; expected {expected_generation}" + note
+    if outcome == "exit" and reached and lines == complete and clean and generation == expected_generation:
         return "PASS", "Guest exit callback and clean lifecycle verified" + note
-    if outcome == "deadline" and reached and clean and generation != "UNKNOWN":
+    if outcome == "deadline" and reached and clean and generation == expected_generation:
         if lines == expected:
             return "BLOCKED", "Reached run dispatch before observation deadline; actual guest execution not established; process stopped externally" + note
         return "TIMEOUT", "Lifecycle advanced past run dispatch but did not exit before deadline" + note
@@ -459,7 +463,9 @@ def observe_game(engine, out, data, game, path, case):
                 dst.write("NRO SHA-256: " + before + "\nOutcome: " + outcome + "\n")
                 for p, content in zip((result, stderr, guest_log), texts):
                     dst.write("\n--- " + p.name + " ---\n" + content + "\n")
-            status, reason = classify_game_observation(*texts, outcome)
+            case["process_generation"] = observed_process_generation(texts[1])
+            status, reason = classify_game_observation(
+                *texts, outcome, expected_generation=game["generation"])
         if (provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]
                 or digest(path) != before):
             raise ValueError("source pair, runtime or game changed during observation")
