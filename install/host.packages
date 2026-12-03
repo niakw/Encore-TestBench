@@ -38,3 +38,4 @@ glslang-tools
 zlib1g-dev
 libicu-dev
 gdb
+ccache

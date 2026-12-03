@@ -65,6 +65,34 @@ jobs:
         with:
           path: ~/.cache/encore-testbench/apt-archives
           key: apt-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # Cache compiler outputs, never a previous executable, test result or
+      # generated build graph. Fresh CMake/source-pair checks run every time.
+      - name: Restore Linux compiler cache
+        if: ${{ steps.setup.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/encore-testbench/ccache
+          key: linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-
+      - name: Enable verified Linux compiler cache
+        if: ${{ steps.setup.outcome == 'success' }}
+        run: |
+          export CCACHE_DIR="$HOME/.cache/encore-testbench/ccache"
+          export CCACHE_BASEDIR="$HOME"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=2G
+          mkdir -p "$CCACHE_DIR"
+          ccache --version
+          ccache --zero-stats
+          {
+            echo "CCACHE_DIR=$CCACHE_DIR"
+            echo "CCACHE_BASEDIR=$CCACHE_BASEDIR"
+            echo "CCACHE_COMPILERCHECK=$CCACHE_COMPILERCHECK"
+            echo "CCACHE_MAXSIZE=$CCACHE_MAXSIZE"
+            echo "CMAKE_C_COMPILER_LAUNCHER=$(command -v ccache)"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=$(command -v ccache)"
+          } >> "$GITHUB_ENV"
       - name: Source and component checks
         if: ${{ always() && steps.setup.outcome == 'success' }}
         run: |
@@ -83,6 +111,17 @@ jobs:
         run: |
           set -o pipefail
           python3 -B guest.py --engine engine --output audit-data/guest --host-report audit-data/host/report.json 2>&1 | tee audit-data/guest/suite.log
+      - name: Record Linux compilation cache statistics
+        if: ${{ always() && steps.setup.outcome == 'success' }}
+        run: |
+          ccache --show-stats | tee audit-data/guest/compiler-cache.txt
+      - name: Save Linux compiler cache even after runtime failure
+        if: ${{ always() && steps.setup.outcome == 'success' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
+        with:
+          path: ~/.cache/encore-testbench/ccache
+          key: linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Extract exact source line context
         if: ${{ always() && steps.setup.outcome == 'success' }}
         run: python3 -B audit_context.py --engine engine --output audit-data/source-context.json
