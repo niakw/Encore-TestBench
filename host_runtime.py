@@ -341,9 +341,12 @@ def observe_vulkan_frame(engine, out, data, path, case):
             result, stderr = work/"result.tsv", work/"stderr.log"
             guest_log = work/"user/log/eden_log.txt"
             try:
+                # The Xvfb wrapper can combine the child streams. Redirect
+                # inside the wrapper to preserve the strict lifecycle receipt.
                 run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
+                            "sh", "-c", 'exec "$@" >result.tsv 2>stderr.log', "encore-frame",
                             str(binary), str(path), "--game", "--vulkan"],
-                           work, result, stderr, 90)
+                           work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", 90)
                 image = work/"host-frame.ppm"
                 if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
                     raise ValueError("No bounded completed Vulkan screenshot")
@@ -351,7 +354,8 @@ def observe_vulkan_frame(engine, out, data, path, case):
                 validate_vulkan_frame(result.read_text(), stderr.read_text(), guest_log.read_text(), pixels)
             finally:
                 with log.open("ab") as dst:
-                    for p in (result, stderr, guest_log):
+                    for p in (result, stderr, guest_log, work/"xvfb-stdout.log",
+                              work/"xvfb-stderr.log"):
                         if p.is_file():
                             dst.write(("\n--- " + p.name + " ---\n").encode())
                             with p.open("rb") as stream:
