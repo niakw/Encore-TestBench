@@ -323,9 +323,9 @@ def validate_vulkan_frame(result, stderr, guest_log, image):
         raise ValueError("Captured frame missing, truncated or uniform")
 
 
-def observe_vulkan_frame(engine, out, data, path, case):
+def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048"):
     started = time.monotonic()
-    log = out / (FRAME_ID + ".log")
+    log = out / (case["id"] + ".log")
     binary = engine / "build/headless-host/eden-headless"
     try:
         if provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]:
@@ -336,7 +336,7 @@ def observe_vulkan_frame(engine, out, data, path, case):
                str(x.get("file", "")) == "renderer_vulkan/renderer_vulkan.cpp" for x in graph) != 1:
             raise ValueError("Canonical portable Vulkan renderer not uniquely compiled")
         hashes = []
-        for sample in range(1, 4):
+        for sample in range(1, samples + 1):
             with tempfile.TemporaryDirectory(prefix="encore-vulkan-frame-") as tmp:
                 work = Path(tmp)
                 (work / "user").mkdir()
@@ -356,7 +356,7 @@ def observe_vulkan_frame(engine, out, data, path, case):
                     validate_vulkan_frame(result.read_text(), stderr.read_text(), guest_log.read_text(), pixels)
                 finally:
                     with log.open("ab") as dst:
-                        dst.write(f"\n--- capture {sample}/3 ---\n".encode())
+                        dst.write(f"\n--- capture {sample}/{samples} ---\n".encode())
                         for p in (result, stderr, guest_log, work/"xvfb-stdout.log",
                                   work/"xvfb-stderr.log"):
                             if p.is_file():
@@ -367,9 +367,9 @@ def observe_vulkan_frame(engine, out, data, path, case):
                     or digest(path) != before):
                 raise ValueError("source pair, runtime or input changed during Vulkan frame test")
             hashes.append(hashlib.sha256(pixels).hexdigest())
-            name = "host-runtime-vulkan-frame.ppm" if sample == 1 else f"host-runtime-vulkan-frame-{sample}.ppm"
+            name = case["id"] + (".ppm" if sample == 1 else f"-{sample}.ppm")
             (out/name).write_bytes(pixels)
-        case.update(status="PASS", reason="2048 NS1: 3/3 independent non-uniform Vulkan screenshots on Mesa software device, clean lifecycles; frame SHA-256="+", ".join(hashes)+"; no gameplay, NS2 or PS5 proof",
+        case.update(status="PASS", reason=f"{title} NS1: {samples}/{samples} independent non-uniform Vulkan screenshots on Mesa software device, clean lifecycles; frame SHA-256="+", ".join(hashes)+"; no gameplay, NS2 or PS5 proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",

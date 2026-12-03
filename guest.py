@@ -97,6 +97,13 @@ def main():
                 item["reason"] = "Verified release input unavailable"
             elif game["id"] == "ns2-doom":
                 item["reason"] = "Required lawful IWAD not present; recognition only"
+            elif game["id"] == "ns1-clanbomber":
+                # Interactive SDL workload: an exit-only Null observation cannot
+                # establish useful execution. Require a real NS1 Vulkan frame and
+                # the same strict clean lifecycle as the 2048 witness.
+                observe_vulkan_frame(engine, out, data,
+                                     Path(retained.name)/(game["id"]+".nro"), item,
+                                     samples=1, title="ClanBomber2")
             else:
                 observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)
         if data["build"] != "PASS":
