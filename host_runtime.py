@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 from pathlib import Path
 import signal
 import subprocess
@@ -345,6 +346,28 @@ def validate_vulkan_frame(result, stderr, guest_log, image, *, expected_generati
         raise ValueError("Captured frame missing, truncated or uniform")
 
 
+NS2_GRAPH_OWNERS = (
+    "core/hle/service/am/service/self_controller.cpp",
+    "core/hle/service/am/service/graphics_supervisor.cpp",
+    "core/hle/service/am/service/gpu_session.cpp",
+    "core/hle/service/am/service/gpu_worker.cpp",
+    "core/hle/service/am/service/gpu_worker_shared.cpp",
+    "core/hle/service/am/service/graphics_video_decoder_session.cpp",
+    "video_core/host1x/nx2_video_decoder.cpp",
+)
+
+def require_ns2_graph(graph):
+    for owner in NS2_GRAPH_OWNERS:
+        selected = [row for row in graph
+                    if ("/" + str(row.get("file", "")).replace("\\", "/")).endswith("/" + owner)]
+        if len(selected) != 1:
+            raise ValueError(f"NS2 Linux graphics owner {owner}: expected one compile unit, got {len(selected)}")
+        args = selected[0].get("arguments") or shlex.split(selected[0]["command"])
+        if any(arg == "-DPS5_NATIVE" or arg.startswith("-DPS5_NATIVE=") for arg in args):
+            raise ValueError(f"NS2 Linux graphics owner incorrectly uses PS5_NATIVE: {owner}")
+        if owner == NS2_GRAPH_OWNERS[0] and "-DEDEN_HOST_GSV=1" not in args:
+            raise ValueError("NS2 Linux SelfController does not activate the real GSV session")
+
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
                          guest_args=None, setup=None, expected_generation="NS1"):
     started = time.monotonic()
@@ -358,6 +381,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
         if sum(str(x.get("file", "")).endswith("/renderer_vulkan/renderer_vulkan.cpp") or
                str(x.get("file", "")) == "renderer_vulkan/renderer_vulkan.cpp" for x in graph) != 1:
             raise ValueError("Canonical portable Vulkan renderer not uniquely compiled")
+        if expected_generation == "NS2":
+            require_ns2_graph(graph)
         hashes = []
         for sample in range(1, samples + 1):
             with tempfile.TemporaryDirectory(prefix="encore-vulkan-frame-") as tmp:
