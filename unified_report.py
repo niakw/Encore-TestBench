@@ -29,7 +29,7 @@ def exact_diagnostics(paths, runtime_link=False):
     exact, linker = [], []
     for path in paths:
         for line in read_log(path).splitlines():
-            if not re.search(r"AssertionError|(?:fatal )?error:|CMake Error|undefined reference|RuntimeError:|ValueError:|No space left|TIMEOUT", line, re.I):
+            if not re.search(r"AssertionError|(?:fatal )?error:|CMake Error|undefined reference|RuntimeError:|ValueError:|No space left|TIMEOUT|<Critical>", line, re.I):
                 continue
             clean = line.strip()[:500]
             if clean and clean not in exact and len(exact) < 5:
@@ -76,6 +76,13 @@ def source_links(case, report, ctx):
 def block(s):
     # Indented code prevents log content from introducing Markdown or HTML.
     return ["    "+l[:1000] for l in s.splitlines()]+[""]
+
+def diagnostic_cases(report, kind, game_ids):
+    # Corpus failures must be diagnosed, not hidden behind the inventory table.
+    # Ordinary observation deadlines marked BLOCKED stay in the corpus summary.
+    return [c for c in report["cases"]
+            if c["status"] in ("FAIL", "TIMEOUT", "BLOCKED")
+            and not (kind == "guest" and c["id"] in game_ids and c["status"] == "BLOCKED")]
 
 def complete_inventory(report, expected):
     expected=set(expected)
@@ -181,7 +188,7 @@ def main():
           "## 2. Alertes prioritaires — erreurs, fichiers, lignes",""]
     any_error=False
     for k,s in suites.items():
-        bad=[c for c in s["cases"] if c["status"] in ("FAIL","TIMEOUT","BLOCKED") and not (k=="guest" and c["id"] in {g["id"] for g in games})]
+        bad=diagnostic_cases(s,k,{g["id"] for g in games})
         if not bad and s["status"]!="PASS" and k!="guest":
             bad=[{"id":"preparation-"+k,"status":"BLOCKED","reason":s.get("error","Rapport absent ou préparation interrompue.")}]
         for c in bad:

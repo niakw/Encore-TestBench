@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from bench import load_cases
 from radv import CHECKS
-from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics
+from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases
 from report_markdown import findings, location
 from host_runtime import validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt
 
@@ -20,6 +20,16 @@ class Gate(unittest.TestCase):
             p.write_text("\n".join(errors + errors))
             self.assertEqual(exact_diagnostics([p], runtime_link=True), errors)
             self.assertEqual(len(exact_diagnostics([p])), 5)
+
+    def test_corpus_failure_diagnostics(self):
+        cases=[{"id":"game","status":"FAIL"},{"id":"other","status":"BLOCKED"},
+               {"id":"fixture","status":"BLOCKED"}]
+        self.assertEqual(diagnostic_cases({"cases":cases},"guest",{"game","other"}),
+                         [cases[0],cases[2]])
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"game.log"
+            p.write_text("Input <Error> ordinary warning\nDebug <Critical> guest fault\n")
+            self.assertEqual(exact_diagnostics([p]),["Debug <Critical> guest fault"])
 
     def test_inventory(self):
         report={"status":"PASS","cases":[{"id":"a","status":"PASS"}]}
