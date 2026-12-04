@@ -1,0 +1,110 @@
+name: Encore TestBench — IPC handle contract
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ipc-handle-contract.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: encore-ipc-handle-contract
+  cancel-in-progress: false
+jobs:
+  parser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ouncebrew/libounce
+          ref: 00c83479fa023404d71736eaa9afe95fbfc303e8
+          path: libounce
+          persist-credentials: false
+          sparse-checkout: nx/include
+      - name: Execute the original HIPC and TIPC response readers
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/encore-ipc-contract.c <<'EOF'
+          #include <assert.h>
+          #include <stdio.h>
+          #include <string.h>
+          #define LIBNX_HOST_TEST_TLS 1
+          #include <switch/sf/tipc.h>
+          static _Alignas(16) u32 tls_words[64];
+          void* armGetTls(void) { return tls_words; }
+          static void packet(u32 copies, u32 moves, u32 result) {
+              memset(tls_words, 0, sizeof(tls_words));
+              HipcHeader header = {0};
+              header.has_special_header = 1;
+              header.num_data_words = 1;
+              HipcSpecialHeader special = {0};
+              special.num_copy_handles = copies;
+              special.num_move_handles = moves;
+              memcpy(tls_words, &header, sizeof(header));
+              memcpy(tls_words + 2, &special, sizeof(special));
+              u32 index = 3;
+              if (copies) tls_words[index++] = 0x1234;
+              if (moves) tls_words[index++] = 0x5678;
+              tls_words[index] = result;
+          }
+          static Handle receive(SfOutHandleAttr attr, Result expected) {
+              Handle out[8] = {0xdead};
+              SfOutHandleAttrs attrs = {0};
+              attrs.attr0 = attr;
+              Result rc = tipcParseResponse(0, NULL, 0, NULL, attrs, out);
+              assert(rc == expected);
+              return out[0];
+          }
+          int main(void) {
+              packet(1, 0, 0);
+              assert(receive(SfOutHandleAttr_HipcCopy, 0) == 0x1234);
+              assert(receive(SfOutHandleAttr_HipcMove, 0) == 0);
+              packet(0, 1, 0);
+              assert(receive(SfOutHandleAttr_HipcMove, 0) == 0x5678);
+              assert(receive(SfOutHandleAttr_HipcCopy, 0) == 0x5678);
+              packet(1, 1, 0);
+              assert(receive(SfOutHandleAttr_HipcCopy, 0) == 0x1234);
+              assert(receive(SfOutHandleAttr_HipcMove, 0) == 0x5678);
+              packet(1, 0, 0x123);
+              assert(receive(SfOutHandleAttr_HipcMove, 0x123) == 0xdead);
+              puts("LIBOUNCE_IPC_PASS: copy/move matches, asymmetric mismatch, mixed handles, error");
+              return 0;
+          }
+          EOF
+          for cc in gcc clang; do
+            for opt in 0 2; do
+              "$cc" -std=gnu11 -O"$opt" -g -fsanitize=undefined -fno-sanitize-recover=all -Ilibounce/nx/include /tmp/encore-ipc-contract.c -o /tmp/encore-ipc-contract
+              /tmp/encore-ipc-contract
+            done
+          done
+  vi2-owner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: niakw/ProsperoEden-Encore
+          ref: 94b1949bfd5ff6bff3b2c7f1eea8f0fe39a97b2c
+          path: engine
+          persist-credentials: false
+          sparse-checkout: tools/ns2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: niakw/Prospero.Eden-Encore-vendor
+          ref: a8d76a6404a02b28510d316c9330594187417b7d
+          path: engine/vendor
+          persist-credentials: false
+          sparse-checkout: |
+            encore-active/eden/src/core/hle/service/am/service
+            encore-active/eden/src/common
+            sources/eden/src/common
+      - name: Verify the exact engine vendor pair
+        run: |
+          test "$(git -C engine ls-tree HEAD vendor | awk '{print $3}')" = "$(git -C engine/vendor rev-parse HEAD)"
+      - name: Exercise extracted production VI2 methods and reference rollback
+        working-directory: engine
+        run: |
+          python3 -B tools/ns2/check_native_vi2_output_ipc_host.py
+          python3 -B tools/ns2/check_native_vi2_vsync_oom_host.py
