@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import shlex
 from pathlib import Path
 import signal
@@ -223,8 +224,10 @@ def validate_exefs_receipt(result, stderr, guest_log, *, standalone=False):
     expected_generation = 0 if standalone else 1
     if generations != [f"EDEN_HOST_PROCESS_GENERATION switch2={expected_generation}"]:
         raise ValueError("Real KProcess did not confirm expected generation")
-    if guest_log.count("hello from HOS") != 1 or "<Critical>" in guest_log:
+    if guest_log.count("hello from HOS") != 1:
         raise ValueError("Missing or invalid guest OutputDebugString receipt")
+    if "<Critical>" in guest_log:
+        raise ValueError("Guest debug receipt present, but critical runtime errors remain")
     if not standalone and not any("EDEN_EXEFS_GENERATION" in line and "switch2=1" in line
                and "extended_acid=1" in line for line in guest_log.splitlines()):
         raise ValueError("Effective ExeFS loader did not confirm extended NPDM")
@@ -272,7 +275,7 @@ def zbic_nso(image, engine, work, log):
     # Reuse the already materialized, pinned upstream codec sources; compile
     # only the fixture encoder, not another runtime. Kinnay setup.py uses
     # the same ZSTD_ZBIC_SUPPORT macro and ZSTD_compress API.
-    source = engine / ".deps/zbic-11b08f27/src"
+    source = engine / "vendor/sources/zbic/src"
     for filename, expected in (
         ("zstd.c", "72ea32f002daaf267429604d9d2d137a93668666"),
         ("zstd.h", "75d55829e7adc0d8d38819fe6641cd8d87096cf2"),
@@ -301,7 +304,10 @@ def zbic_nso(image, engine, work, log):
         count = lib.ZSTD_compress(dst, bound, src, size, 3)
         if lib.ZSTD_isError(count) or not 0 < count <= bound:
             raise ValueError("Pinned ZBIC encoding failed")
-        return dst.raw[:count]
+        frame = dst.raw[:count]
+        if not frame.startswith(b"ZBIC"):
+            raise ValueError("Encoder did not emit a ZBIC frame")
+        return frame
     return compressed_nso(image, encode, 0x87)
 
 
@@ -311,6 +317,20 @@ def extracted_nsp(main, npdm):
     entries = (struct.pack("<QQII", 0, len(main), 0, 0) +
                struct.pack("<QQII", len(main), len(npdm), 5, 0))
     return struct.pack("<4sIII", b"PFS0", 2, len(names), 0) + entries + names + main + npdm
+
+
+def nup_fixture(engine, main, npdm):
+    """Use the engine-owned NUP builder with the already verified executable."""
+    title, = struct.unpack_from("<Q", npdm, 0x90)
+    builder = runpy.run_path(str(engine/"tools/nup-v1-content-fixture.py"))["build"]
+    image = builder([{"title_id": title, "version": 1, "kind": 0,
+                      "files": {"exefs/main": main, "exefs/main.npdm": npdm,
+                                "romfs/fixture.txt": b"Encore public guest fixture"}}])
+    if not image.startswith(b"NUP\x01"):
+        raise ValueError("Expected engine-owned NUP v1 fixture")
+    identity = (f"EDEN_NUP_CONTENT_ID npdm={title:016X} package={title:016X}"
+                " kind=0 version=1 packages=1 addons=0 standalone=0")
+    return image, identity
 
 
 def qualify_exefs(engine, out, data, binary, receipt, case):
@@ -353,6 +373,15 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 case["variants"]["zbic-exefs"] = {"status": "FAIL", "reason": str(exc)[:500]}
                 failures.append("zbic-exefs preparation: " + str(exc)[:500])
+            nup_identity = None
+            try:
+                nup = root / "public.nup"
+                image, nup_identity = nup_fixture(engine, compressed, npdm)
+                nup.write_bytes(image)
+                variants.append(("lz4-nup", nup))
+            except (OSError, ValueError, KeyError, AssertionError, struct.error) as exc:
+                case["variants"]["lz4-nup"] = {"status": "FAIL", "reason": str(exc)[:500]}
+                failures.append("lz4-nup preparation: " + str(exc)[:500])
             for label, path in variants:
                 work = root / label
                 work.mkdir()
@@ -375,6 +404,11 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                         raise
                     validate_exefs_receipt(result.read_text(), stderr.read_text(), guest_log.read_text(),
                                            standalone=label == "lz4-standalone-nso")
+                    if label == "lz4-nup":
+                        identities = [line for line in stderr.read_text().splitlines()
+                                      if line.startswith("EDEN_NUP_CONTENT_ID ")]
+                        if identities != [nup_identity]:
+                            raise ValueError("Missing or incorrect real NUP loader identity")
                     item["status"] = "PASS"
                 except (OSError, ValueError, subprocess.SubprocessError) as exc:
                     item["status"] = "TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL"
@@ -391,7 +425,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             raise ValueError("source pair or runtime changed during ExeFS test")
         if failures:
             raise ValueError("; ".join(failures))
-        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO and ZBIC ExeFS (5/5); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
+        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS and LZ4 NUP (6/6); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
