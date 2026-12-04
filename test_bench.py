@@ -9,12 +9,32 @@ from bench import load_cases
 from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
-from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture
+from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_trace_archive_is_separate_and_reports_incompleteness(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            normal = root/"normal.log"
+            replay = root/"replay.log"
+            normal.write_bytes(b"first\npartial")
+            replay.write_bytes(b"row\n"*100)
+            a = archive_runtime_streams(root/"out/normal", {
+                "eden_log.txt": normal, "missing.log": root/"missing"},
+                phase="ordinary-run", limit=64)
+            b = archive_runtime_streams(root/"out/replay", {
+                "eden_log.txt": replay}, phase="separate-timeout-replay", limit=64)
+            self.assertEqual(a["streams"][0]["status"], "COMPLETE")
+            self.assertFalse(a["streams"][0]["final_line_complete"])
+            self.assertEqual(a["streams"][1]["status"], "MISSING")
+            self.assertEqual(b["streams"][0]["status"], "CAPPED")
+            self.assertEqual((root/"out/normal/eden_log.txt").read_bytes(), normal.read_bytes())
+            self.assertIn(b"middle omitted", (root/"out/replay/eden_log.txt").read_bytes())
+            self.assertEqual(json.loads((root/"out/replay/manifest.json").read_text()), b)
+
     def test_linker_diagnostics_not_capped_at_five(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)/"link.log"

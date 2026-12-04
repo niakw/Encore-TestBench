@@ -1,6 +1,8 @@
 """Render human-readable diagnostics from bounded CI report and log data."""
 from collections import Counter
 import html
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -89,6 +91,41 @@ def bounded_capture(path, limit=2_000_000):
         split = tail.find(b"\n")
         tail = tail[split+1:] if split >= 0 else b""
         return head + b"[... middle omitted at capture ...]\n" + tail
+
+
+
+def archive_runtime_streams(folder, streams, *, phase, limit=16_000_000):
+    """Preserve each allowlisted test log separately; never archive guest storage.
+    A cap or a partial final line is recorded, not silently called complete.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    records = []
+    for name, path in streams.items():
+        record = {"name": name, "status": "MISSING"}
+        records.append(record)
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            size = path.stat().st_size
+            payload = bounded_capture(path, limit)
+            dest = folder / name
+            dest.write_bytes(payload)
+            with path.open("rb") as stream:
+                if size:
+                    stream.seek(-1, 2)
+                    final_newline = stream.read(1) == b"\n"
+                else:
+                    final_newline = True
+            record.update(status="COMPLETE" if size <= limit else "CAPPED",
+                          original_bytes=size, retained_bytes=len(payload),
+                          retained_sha256=hashlib.sha256(payload).hexdigest(),
+                          final_line_complete=final_newline)
+        except OSError as exc:
+            record.update(status="ERROR", reason=str(exc)[:240])
+    receipt = {"phase": phase, "streams": records,
+               "scope": "emitted host test logs only; producer sampling and abrupt-stop losses remain possible"}
+    (folder / "manifest.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    return receipt
 
 
 def runtime_frontier(paths):

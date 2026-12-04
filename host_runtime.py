@@ -17,7 +17,7 @@ import time
 import urllib.request
 
 from bench import provenance
-from report_markdown import bounded_capture, scan_runtime_streams
+from report_markdown import bounded_capture, scan_runtime_streams, archive_runtime_streams
 
 BUILD_ID = "host-runtime-link"
 FIXTURE_ID = "host-runtime-ipc-fixture"
@@ -114,22 +114,34 @@ def replay_timeout_backtrace(args, work, log, timeout):
             proc.stdin.close()
 
 
-def diagnose_timeout(args, log, timeout, setup=None):
+def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
     """Replay only after the normal NS2 Vulkan observation timed out."""
     try:
         with tempfile.TemporaryDirectory(prefix="encore-gdb-timeout-") as tmp:
             work = Path(tmp)
             (work / "user").mkdir()
-            if setup is not None:
-                staged = setup(work)
-                if staged is not None:
-                    if digest(staged) != digest(Path(args[1])):
-                        raise ValueError("GDB replay staged executable differs")
-                    args = [args[0], str(staged), *args[2:]]
-            replay_timeout_backtrace(args, work, log, timeout)
+            try:
+                if setup is not None:
+                    staged = setup(work)
+                    if staged is not None:
+                        if digest(staged) != digest(Path(args[1])):
+                            raise ValueError("GDB replay staged executable differs")
+                        args = [args[0], str(staged), *args[2:]]
+                replay_timeout_backtrace(args, work, log, timeout)
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                with log.open("ab") as dst:
+                    dst.write(("GDB timeout replay unavailable: " + str(error)[:500] + "\n").encode())
+            finally:
+                if trace_dir is not None:
+                    return archive_runtime_streams(trace_dir, {
+                        "debugger.log": log,
+                        "eden_log.txt": work/"user/log/eden_log.txt",
+                        "eden_log.txt.old": work/"user/log/eden_log.txt.old",
+                    }, phase="separate-timeout-replay")
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         with log.open("ab") as dst:
             dst.write(("GDB timeout replay unavailable: " + str(error)[:500] + "\n").encode())
+        return {"phase": "separate-timeout-replay", "error": str(error)[:500]}
 
 
 # Only two exact, observed stdout receipts are non-lifecycle telemetry.
@@ -913,6 +925,9 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     args.extend(("--guest-args", guest_args))
                 result, stderr = work/"result.tsv", work/"stderr.log"
                 guest_log = work/"user/log/eden_log.txt"
+                trace_dir = out/"runtime-traces"/case["id"]/f"capture-{sample}"
+                trace = {"capture": sample, "directory": str(trace_dir.relative_to(out))}
+                case.setdefault("trace_inventory", []).append(trace)
                 try:
                     # The Xvfb wrapper can combine the child streams. Redirect
                     # inside the wrapper to preserve the strict lifecycle receipt.
@@ -932,7 +947,9 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         raise ValueError("Guest executable changed during Vulkan observation")
                 except subprocess.TimeoutExpired:
                     if expected_generation == "NS2":
-                        diagnose_timeout(args, work/"timeout-gdb.log", timeout, setup=setup)
+                        trace["replay"] = diagnose_timeout(
+                            args, work/"timeout-gdb.log", timeout, setup=setup,
+                            trace_dir=trace_dir/"replay")
                     raise  # The diagnostic replay cannot turn a TIMEOUT into PASS.
                 except subprocess.CalledProcessError as exc:
                     # Xvfb reports the child SIGSEGV as 139. Debug the actual
@@ -955,6 +972,16 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # Summarize the real streams BEFORE the per-stream artifact
                     # cap and TemporaryDirectory cleanup can discard evidence.
                     case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
+                    try:
+                        trace["normal"] = archive_runtime_streams(trace_dir/"normal", {
+                            "result.tsv": result, "stderr.log": stderr,
+                            "eden_log.txt": guest_log,
+                            "eden_log.txt.old": guest_log.with_name("eden_log.txt.old"),
+                            "xvfb-stdout.log": work/"xvfb-stdout.log",
+                            "xvfb-stderr.log": work/"xvfb-stderr.log",
+                        }, phase="ordinary-run")
+                    except OSError as error:
+                        trace["normal"] = {"phase": "ordinary-run", "error": str(error)[:500]}
                     with log.open("ab") as dst:
                         dst.write(f"\n--- capture {sample}/{samples} ---\n".encode())
                         for p in (result, stderr, guest_log, work/"xvfb-stdout.log",
