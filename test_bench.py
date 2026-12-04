@@ -123,6 +123,13 @@ class Gate(unittest.TestCase):
                  (["-DEDEN_HOST_GSV=1"] if i == 0 else [])}
                 for i, owner in enumerate(NS2_GRAPH_OWNERS)]
         require_ns2_graph(rows)
+        # Each presentation owner is mandatory even if all GSV IPC owners
+        # are present. Missing/duplicate portable layer must identify itself.
+        self.assertIn("video_core/renderer_vulkan/present/layer.cpp", NS2_GRAPH_OWNERS)
+        with self.assertRaisesRegex(ValueError, "renderer_vulkan/present/layer.cpp"):
+            require_ns2_graph(rows[:-1])
+        with self.assertRaisesRegex(ValueError, "renderer_vulkan/present/layer.cpp"):
+            require_ns2_graph(rows + [rows[-1]])
         for invalid in (rows[1:], rows + [rows[1]],
                         [{**rows[0], "arguments": ["clang++"]}, *rows[1:]],
                         [rows[0], {**rows[1], "arguments": ["clang++", "-DPS5_NATIVE=1"]}, *rows[2:]]):

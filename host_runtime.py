@@ -788,6 +788,13 @@ NS2_GRAPH_OWNERS = (
     "core/hle/service/am/service/gpu_worker_shared.cpp",
     "core/hle/service/am/service/graphics_video_decoder_session.cpp",
     "video_core/host1x/nx2_video_decoder.cpp",
+    # Presentation is a joined contract: authenticate the exact compiled
+    # consumer and decoder as well as the GSV service that produces frames.
+    "core/hle/service/nvdrv/devices/nvdisp_disp0.cpp",
+    "core/hle/service/nvnflinger/hardware_composer.cpp",
+    "video_core/gpu_vulkan.cpp",
+    "video_core/textures/decoders.cpp",
+    "video_core/renderer_vulkan/present/layer.cpp",
 )
 
 def require_ns2_graph(graph):
