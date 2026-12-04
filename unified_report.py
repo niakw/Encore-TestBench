@@ -118,14 +118,18 @@ def diagnostic_cases(report, kind, game_ids):
             if c["status"] in ("FAIL", "TIMEOUT", "BLOCKED")
             and not (kind == "guest" and c["id"] in game_ids and c["status"] == "BLOCKED")]
 
-def complete_inventory(report, expected):
+def complete_inventory(report, expected, selected=None):
     expected=set(expected)
+    selected=expected if selected is None else set(selected)
+    if not selected <= expected:
+        raise ValueError("invalid focused inventory")
     seen={c["id"] for c in report["cases"]}
-    missing=sorted(expected-seen)
-    unexpected=sorted(seen-expected)
-    for ident in missing:
+    missing=sorted(selected-seen)
+    unexpected=sorted(seen-selected)
+    for ident in sorted(expected-seen):
         report["cases"].append({"id":ident,"status":"NOT_TESTED",
-                                "reason":"Contrôle prévu mais reçu absent."})
+                                "reason":("Contrôle prévu mais reçu absent." if ident in selected
+                                          else "Hors périmètre de la passe graphique ciblée.")})
     if missing or unexpected:
         report.setdefault("errors",[]).append(
             f"Inventaire incomplet : {len(missing)} reçu(s) manquant(s), {len(unexpected)} inattendu(s).")
@@ -158,7 +162,9 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--incoming",type=Path,required=True)
     p.add_argument("--job-result",required=True)
+    p.add_argument("--scope", choices=("full", "ns2-graphics"), default="full")
     a=p.parse_args()
+    focused=a.scope=="ns2-graphics"
     run,attempt,sha=(os.environ[k] for k in ("GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","GITHUB_SHA"))
     repo=os.environ["GITHUB_REPOSITORY"]
     if not run.isdigit() or not attempt.isdigit() or not SHA.fullmatch(sha) or not REPO.fullmatch(repo):
@@ -171,11 +177,20 @@ def main():
     expected={"host":[c["id"] for c in manifest],
               "radv":[c[0] for c in CHECKS],
               "guest":["host-runtime-link","host-runtime-ipc-fixture","host-runtime-ns2-exefs","host-runtime-vulkan-frame"]+[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
+    selected = {
+        "host": {"boot-canonical-host-configure", "ns2-ampere-vulkan-semaphore",
+                 "ns2-gpfifo-coherent-resume", "gpu-vulkan-present-handoff"},
+        "guest": {"host-runtime-link", "host-runtime-ipc-fixture", "host-runtime-vulkan-frame",
+                  "ns1-2048-input", "ns2-nces", "ns2-nces-input"},
+        "radv": set(),
+    } if focused else expected
+    if focused:
+        suites["radv"]={"source_pair":None,"cases":[],"status":"BLOCKED"}
     for k,s in suites.items():
-        complete_inventory(s,expected[k])
+        complete_inventory(s,expected[k],selected[k])
         s["status"]=suite_status(s,k)
     pairs=[s["source_pair"] for s in suites.values() if s.get("source_pair")]
-    same=len(pairs)==3 and all(x==pairs[0] for x in pairs)
+    same=len(pairs)==(2 if focused else 3) and all(x==pairs[0] for x in pairs)
     ctx=load_context(root/"source-context.json") if same else {}
     overall="FAIL" if any(s["status"]=="FAIL" for s in suites.values()) else "BLOCKED" if not same or a.job_result!="success" or any(s["status"]!="PASS" for s in suites.values()) else "PASS"
     out=["# Encore TestBench — Rapport automatique", "",
@@ -183,6 +198,9 @@ def main():
          f"Généré automatiquement par [GitHub Actions](https://github.com/{repo}/actions/runs/{run}). Compilation Linux conditionnelle ; aucun build PS5 ni modification des dépôts liés.", "",
          "> [!IMPORTANT]", "> Un test de source ou un témoin compilé ne valide pas l'exécution d'un jeu. Les résultats NS1, NS2 et GPU matériel restent distincts.", "",
          "## 1. Synthèse", "", "| Périmètre | Résultat | Réussis | Échecs | Bloqués / autres |", "|---|---|---:|---:|---:|"]
+    if focused:
+        out[2] += " — qualification graphique ciblée (30 s/capture, NS1 témoin + NCES NS2)"
+        out[8:8] = ["> Les contrôles hors périmètre sont NON TESTÉS pour ce SHA ; aucun ancien PASS n’est réutilisé. Un résultat ciblé ne valide pas l’audit intégral."]
     for k,s in suites.items():
         n=Counter(c["status"] for c in s["cases"])
         out.append(f"| {LABEL[k]} | {MARK.get(s['status'],s['status'])} | {n['PASS']}/{len(s['cases'])} | {n['FAIL']+n['TIMEOUT']} | {len(s['cases'])-n['PASS']-n['FAIL']-n['TIMEOUT']} |")
@@ -227,7 +245,7 @@ def main():
     any_error=False
     for k,s in suites.items():
         bad=diagnostic_cases(s,k,{g["id"] for g in games})
-        if not bad and s["status"]!="PASS" and k!="guest":
+        if not bad and s["status"]!="PASS" and k!="guest" and (not focused or (selected[k] and (s.get("errors") or s.get("error")))):
             bad=[{"id":"preparation-"+k,"status":"BLOCKED","reason":s.get("error","Rapport absent ou préparation interrompue.")}]
         for c in bad:
             any_error=True
@@ -321,7 +339,7 @@ def main():
         for c in s["cases"]:
             out.append(f"| {k} | {plain(c['id'])} | {MARK[c['status']]} | {plain(c.get('evidence','préparation'))} | {plain(c.get('seconds','—'))} |")
     out+=["","## 5. Provenance et limites","","| Élément | Valeur |","|---|---|",
-          f"| TestBench | {sha} |",f"| Couple de sources identique dans les trois suites | {'🟢 OUI' if same else '🔴 NON / inconnu'} |"]
+          f"| TestBench | {sha} |",f"| Couple de sources identique dans les suites exécutées | {'🟢 OUI' if same else '🔴 NON / inconnu'} |"]
     native=suites["guest"].get("existing_native_run")
     engine_repo=os.environ.get("REPORT_ENGINE_REPO","")
     if native and REPO.fullmatch(engine_repo):

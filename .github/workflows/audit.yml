@@ -16,6 +16,15 @@ on:
         description: Engine branch or immutable commit
         default: main
         type: string
+      scope:
+        description: Qualification scope (focused for graphical debugging)
+        type: choice
+        options:
+          - full
+          - ns2-graphics
+        default: full
+env:
+  AUDIT_SCOPE: ${{ inputs.scope || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
 permissions:
   contents: read
 concurrency:
@@ -101,9 +110,13 @@ jobs:
           ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD" ENCORE_TEST_VULKAN_BACKEND=Mesa-Lavapipe
-          python3 -B bench.py --engine engine --report audit-data/host/report.json 2>&1 | tee -a audit-data/host/suite.log
+          cases=()
+          if [ "$AUDIT_SCOPE" = ns2-graphics ]; then
+            cases=(--case boot-canonical-host-configure --case ns2-ampere-vulkan-semaphore --case ns2-gpfifo-coherent-resume --case gpu-vulkan-present-handoff)
+          fi
+          python3 -B bench.py --engine engine --report audit-data/host/report.json "${cases[@]}" 2>&1 | tee -a audit-data/host/suite.log
       - name: RADV source checks — never build driver
-        if: ${{ always() && steps.setup.outcome == 'success' }}
+        if: ${{ always() && steps.setup.outcome == 'success' && env.AUDIT_SCOPE == 'full' }}
         run: |
           set -o pipefail
           python3 -B radv.py --source-only --engine engine --output audit-data/radv 2>&1 | tee audit-data/radv/suite.log
@@ -114,7 +127,7 @@ jobs:
           ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD"
-          python3 -B guest.py --engine engine --output audit-data/guest --host-report audit-data/host/report.json 2>&1 | tee audit-data/guest/suite.log
+          python3 -B guest.py --scope "$AUDIT_SCOPE" --engine engine --output audit-data/guest --host-report audit-data/host/report.json 2>&1 | tee audit-data/guest/suite.log
       - name: Record Linux compilation cache statistics
         if: ${{ always() && steps.setup.outcome == 'success' }}
         run: |
@@ -160,7 +173,7 @@ jobs:
           REPORT_VENDOR_REPO: ${{ vars.ENCORE_VENDOR_REPO || 'niakw/Prospero.Eden-Encore-vendor' }}
           TEST_JOB_RESULT: ${{ needs.audit.result }}
         run: |
-          python3 -B unified_report.py --incoming incoming --job-result "$TEST_JOB_RESULT"
+          python3 -B unified_report.py --scope "$AUDIT_SCOPE" --incoming incoming --job-result "$TEST_JOB_RESULT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "reports/audit-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.md"

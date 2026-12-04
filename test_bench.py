@@ -46,6 +46,17 @@ class Gate(unittest.TestCase):
             self.assertEqual(syncpoint_evidence([p,p]), [query,last,target,other])
             self.assertEqual(syncpoint_evidence([Path(tmp)/"missing.log"]), [])
 
+    def test_focused_inventory_is_not_full_qualification(self):
+        report={"cases":[{"id":"gpu","status":"PASS"}],"status":"PASS"}
+        complete_inventory(report, {"gpu","cpu"}, {"gpu"})
+        self.assertEqual(report["cases"][1]["status"],"NOT_TESTED")
+        self.assertFalse(report.get("errors"))
+        self.assertEqual(suite_status(report,"host"),"BLOCKED")
+        missing={"cases":[],"status":"PASS"}
+        complete_inventory(missing, {"gpu","cpu"}, {"gpu"})
+        self.assertTrue(missing.get("errors"))
+        self.assertEqual(missing["status"],"BLOCKED")
+
     def test_ns2_linux_graph(self):
         rows = [{"file": "/src/" + owner, "arguments": ["clang++"] +
                  (["-DEDEN_HOST_GSV=1"] if i == 0 else [])}

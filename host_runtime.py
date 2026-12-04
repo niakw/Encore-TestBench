@@ -143,12 +143,14 @@ def build_receipt(engine, pair):
     return binary, {"binary_sha256":sha, "compile_commands_sha256":digest(graph),
                     "compile_units":len(rows)}
 
-def qualify(engine, out, host_report, data):
+def qualify(engine, out, host_report, data, *, include_exefs=True):
     pair = data["source_pair"]
     build = {"id":BUILD_ID, "status":"BLOCKED", "reason":"Canonical configuration not qualified"}
     fixture = {"id":FIXTURE_ID, "status":"BLOCKED", "reason":"No verified linked Linux runtime"}
     exefs = {"id":EXEFS_ID, "status":"BLOCKED", "reason":"No verified linked Linux runtime"}
-    data["cases"].extend((build, fixture, exefs))
+    data["cases"].extend((build, fixture))
+    if include_exefs:
+        data["cases"].append(exefs)
     data["build"] = "BLOCKED"
     try:
         if not qualified_configure(host_report, pair):
@@ -211,7 +213,8 @@ def qualify(engine, out, host_report, data):
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         fixture.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
                        reason=str(exc)[:500], seconds=round(time.monotonic()-started, 2))
-    qualify_exefs(engine, out, data, binary, receipt, exefs)
+    if include_exefs:
+        qualify_exefs(engine, out, data, binary, receipt, exefs)
 
 
 def validate_exefs_receipt(result, stderr, guest_log, *, standalone=False, services=False):
@@ -762,7 +765,7 @@ def require_ns2_graph(graph):
             raise ValueError("NS2 Linux SelfController does not activate the real GSV session")
 
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
-                         guest_args=None, setup=None, expected_generation="NS1"):
+                         guest_args=None, setup=None, expected_generation="NS1", timeout=90):
     started = time.monotonic()
     log = out / (case["id"] + ".log")
     binary = engine / "build/headless-host/eden-headless"
@@ -799,7 +802,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
                                 "sh", "-c", 'exec "$@" >result.tsv 2>stderr.log', "encore-frame",
                                 *args],
-                               work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", 90)
+                               work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout)
                     image = work/"host-frame.ppm"
                     if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
                         raise ValueError("No bounded completed Vulkan screenshot")

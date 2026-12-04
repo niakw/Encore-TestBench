@@ -63,7 +63,14 @@ def main():
     p.add_argument("--engine", required=True, type=Path)
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--host-report", type=Path)
+    p.add_argument("--scope", choices=("full", "ns2-graphics"), default="full")
     args = p.parse_args()
+    focused = args.scope == "ns2-graphics"
+    games = json.loads((ROOT / "games.json").read_text())
+    if focused:
+        games = [game for game in games if game["id"] in {"ns1-2048", "ns2-nces"}]
+        if {game["id"] for game in games} != {"ns1-2048", "ns2-nces"}:
+            p.error("focused reference inputs missing from game manifest")
     engine, out = args.engine.resolve(), args.output.resolve()
     if out.is_relative_to(engine):
         p.error("output must be outside engine")
@@ -93,9 +100,10 @@ def main():
         except (OSError, ValueError, KeyError) as exc:
             reason = "Existing build lookup unavailable: " + str(exc) + ". Input recognition remains independent."
         data["native_lookup_note"] = reason
-        for game in json.loads((ROOT / "games.json").read_text()):
+        for game in games:
             item = {"id": game["id"], "status": "BLOCKED", "reason": reason}
-            data["cases"].append(item)
+            if not (focused and game["id"] == "ns1-2048"):
+                data["cases"].append(item)
             # Pinned author release URLs, byte lengths and available publisher
             # digests are authoritative for input qualification. No REST request
             # per title; rate limiting cannot suppress these independent probes.
@@ -114,7 +122,7 @@ def main():
                 with (out/(check["id"]+".log")).open("a",encoding="utf-8") as log:
                     log.write("\nInput qualification: "+check["reason"]+"\n")
             data["cases"].append(check)
-        qualify(engine, out, args.host_report, data)
+        qualify(engine, out, args.host_report, data, include_exefs=not focused)
         # Native package lookup is contextual evidence, not the cause of
         # a Linux compiler failure or of an unexecuted NRO.
         states = {c["id"]: c for c in data["cases"]}
@@ -122,8 +130,11 @@ def main():
         data["cases"].append(frame)
         if (data["build"] == "PASS" and states[FIXTURE_ID]["status"] == "PASS"
                 and states["ns1-2048-input"]["status"] == "PASS"):
-            observe_vulkan_frame(engine, out, data, Path(retained.name)/"ns1-2048.nro", frame)
-        for game in json.loads((ROOT / "games.json").read_text()):
+            observe_vulkan_frame(engine, out, data, Path(retained.name)/"ns1-2048.nro", frame,
+                                 samples=1 if focused else 3, timeout=30 if focused else 90)
+        for game in games:
+            if focused and game["id"] == "ns1-2048":
+                continue  # The independent frame case already records this observation.
             item = states[game["id"]]
             if data["build"] != "PASS":
                 item["reason"] = "Linux runtime unavailable: " + states[BUILD_ID]["reason"]
@@ -165,7 +176,7 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=title,
-                                     expected_generation="NS2")
+                                     expected_generation="NS2", timeout=30 if focused else 90)
             elif game["id"] == "ns1-clanbomber":
                 # Interactive SDL workload: an exit-only Null observation cannot
                 # establish useful execution. Require a real NS1 Vulkan frame and
@@ -187,10 +198,11 @@ def main():
     print(data.get("error","No compatible executable certified"), file=sys.stderr)
     # A bounded, inconclusive observation remains BLOCKED; actual failures
     # or missing baseline runtime evidence must not produce a green job.
-    expected={game["id"]+"-input" for game in json.loads((ROOT/"games.json").read_text())}
+    expected={game["id"]+"-input" for game in games}
     passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
     failed = any(c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
-    required = expected | {BUILD_ID, FIXTURE_ID, EXEFS_ID, FRAME_ID}
+    required = expected | {BUILD_ID, FIXTURE_ID, FRAME_ID}
+    required |= {"ns2-nces"} if focused else {EXEFS_ID}
     return 0 if expected and required <= passed and data["source_pair"] and not data.get("error") and not failed else 1
 
 if __name__ == "__main__":
