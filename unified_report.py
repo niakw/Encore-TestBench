@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 from publish_report import read_report, SHA
-from report_markdown import plain, read_log, findings, location, TRACE, COMPILER, CMAKE, ERROR, REPO
+from report_markdown import plain, read_log, findings, location, TRACE, COMPILER, CMAKE, ERROR, REPO, diagnostic_match, runtime_frontier
 from audit_context import ANCHORS
 
 MARK = {"PASS":"🟢 PASS", "FAIL":"🔴 FAIL", "TIMEOUT":"🔴 TIMEOUT", "BLOCKED":"🟠 BLOQUÉ", "NOT_TESTED":"⚪ NON TESTÉ"}
@@ -29,7 +29,7 @@ def exact_diagnostics(paths, runtime_link=False):
     exact, linker = [], []
     for path in paths:
         for line in read_log(path).splitlines():
-            if not re.search(r"AssertionError|(?:fatal )?error:|CMake Error|undefined reference|RuntimeError:|ValueError:|No space left|TIMEOUT|<Critical>", line, re.I):
+            if not diagnostic_match(line, re.compile(r"AssertionError|(?:fatal )?error:|CMake Error|undefined reference|RuntimeError:|ValueError:|No space left|\bTIMEOUT\b|timed out after|<Critical>", re.I)):
                 continue
             clean = line.strip()[:500]
             if clean and clean not in exact and len(exact) < 5:
@@ -276,6 +276,22 @@ def main():
                         link=location(raw,int(m.group(2)),s,staged_canonical)
                         if link not in loc and len(loc)<20:
                             loc.append(link)
+            frontier = runtime_frontier(paths) if k == "guest" else {}
+            if frontier:
+                out += ["**Frontière d'exécution — dernière capture, flux séparés :**", ""]
+                for key, label in (
+                    ("last_pass", "Dernier reçu PASS (stdout)"),
+                    ("first_fail", "Premier reçu FAIL (stdout)"),
+                    ("last_stage", "Dernier jalon observé (stderr ; début ≠ fin)"),
+                    ("first_critical", "Premier Critical conservé (journal invité)"),
+                    ("first_error", "Premier Error conservé (peut être récupérable)"),
+                    ("last_record", "Dernier événement C++ conservé (pas nécessairement fautif)"),
+                ):
+                    if frontier.get(key):
+                        out += ["**" + label + " :**", ""] + block(frontier[key])
+                if not frontier.get("first_fail") and not frontier.get("first_critical"):
+                    out += ["Aucune rupture fatale explicite dans les reçus conservés ; premier contrat fautif NON ÉTABLI.", ""]
+                out += ["Les flux et captures ne sont pas fusionnés chronologiquement ; les lignes C++ signalent des observations, pas automatiquement leur cause.", ""]
             exact=exact_diagnostics(paths, runtime_link=(ident=="host-runtime-link"))
             if exact:
                 out+=["**Erreur exacte (journal de ce seul contrôle) :**",""]
@@ -296,7 +312,9 @@ def main():
                     out+=["Réservations TARGET et lectures QUERY sont des observations indépendantes ; elles ne certifient ni la causalité du blocage ni la fin d'une soumission GPU.",""]
                 else:
                     out+=["Aucun marqueur NVDRV/GSV retenu dans ce journal ; cela ne prouve pas l'absence de soumission.",""]
-            anchors=list(source_links(ident,s,ctx))
+            # Loader navigation anchors are irrelevant once guest dispatch is observed.
+            # Do not replace them with guessed GPU owners.
+            anchors=[] if frontier.get("last_stage") == "EDEN_BOOT_STAGE stage=guest_run_begin" and ident in {g["id"] for g in games} else list(source_links(ident,s,ctx))
             if anchors:
                 out+=["**Code réellement présent au SHA testé — points à examiner (pas une preuve de défaut) :**",""]
                 for link,code in anchors[:6]:

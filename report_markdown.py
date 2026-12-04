@@ -10,7 +10,61 @@ REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 TRACE = re.compile(r'File "([^"\n]+)", line (\d+)')
 COMPILER = re.compile(r"([^\s:]+):(\d+)(?::\d+)?:\s*(?:fatal )?error:")
 CMAKE = re.compile(r"CMake Error at ([^:\s]+):(\d+)")
-ERROR = re.compile(r"AssertionError|(?:fatal )?error:|CMake Error|Traceback|FAILED:|No space left|undefined reference|ninja: build stopped|(?:Runtime|Value|FileNotFound|Key|Type|OSError)Error:|EDEN_GUEST_FAIL|EDEN_CORE_FIXTURE_FAIL|TIMEOUT|Segmentation fault|AddressSanitizer|UndefinedBehaviorSanitizer", re.I)
+ERROR = re.compile(r"AssertionError|(?:fatal )?error:|CMake Error|Traceback|FAILED:|No space left|undefined reference|ninja: build stopped|(?:Runtime|Value|FileNotFound|Key|Type|OSError)Error:|EDEN_GUEST_FAIL|EDEN_CORE_FIXTURE_FAIL|\bTIMEOUT\b|timed out after|Segmentation fault|AddressSanitizer|UndefinedBehaviorSanitizer", re.I)
+
+# Runtime configuration messages can contain 'timeout' or 'error:' without
+# representing a failure. Severity is supplied by the actual log producer.
+RUNTIME_RECORD = re.compile(r"^\[\s*\d+(?:\.\d+)?\]\s+\S+\s+<(Trace|Debug|Info|Warning|Error|Critical)>\s+([^\s:]+):(\d+):(\S+):")
+ACTUAL_TIMEOUT = re.compile(r"^\s*(?:TIMEOUT(?:\s|:|$)|.*\btimed out after \d+)", re.I)
+
+
+def diagnostic_match(line, pattern):
+    record = RUNTIME_RECORD.match(line)
+    if record and record.group(1) in ("Trace", "Debug", "Info", "Warning"):
+        return False
+    # Delimiters in the merged artifact are not diagnostic records.
+    if line.startswith("--- "):
+        return False
+    if re.search(r"\btimeout\b", line, re.I) and not ACTUAL_TIMEOUT.search(line):
+        return bool(pattern.search(re.sub(r"\btimeout\b", "", line, flags=re.I)))
+    return bool(pattern.search(line))
+
+
+def runtime_frontier(paths):
+    """Report only observations within the last capture; never infer causal order
+    across separate stdout, stderr and guest log streams."""
+    for path in paths:
+        streams = {}
+        stream = None
+        for line in read_log(path).splitlines():
+            if re.fullmatch(r"--- capture \d+/\d+ ---", line):
+                streams = {}
+                stream = None
+            elif line.startswith("--- ") and line.endswith(" ---"):
+                stream = line[4:-4]
+            elif stream in ("result.tsv", "stderr.log", "eden_log.txt"):
+                streams.setdefault(stream, []).append(line)
+        if not streams:
+            continue
+        receipts = [line for line in streams.get("result.tsv", [])
+                    if re.fullmatch(r"[A-Za-z0-9_]+\t(?:PASS|FAIL)", line)]
+        stages = [line for line in streams.get("stderr.log", [])
+                  if re.fullmatch(r"EDEN_BOOT_STAGE stage=[A-Za-z0-9_]+", line)]
+        records = [line for line in streams.get("eden_log.txt", [])
+                   if RUNTIME_RECORD.match(line)]
+        first_fail = next((line for line in receipts if line.endswith("\tFAIL")), None)
+        first_critical = next((line for line in records
+                               if RUNTIME_RECORD.match(line).group(1) == "Critical"), None)
+        first_error = next((line for line in records
+                            if RUNTIME_RECORD.match(line).group(1) == "Error"), None)
+        last_pass = next((line for line in reversed(receipts) if line.endswith("\tPASS")), None)
+        if receipts or stages or records:
+            return {"last_pass": last_pass, "first_fail": first_fail,
+                    "last_stage": stages[-1] if stages else None,
+                    "first_critical": first_critical, "first_error": first_error,
+                    "last_record": records[-1] if records else None}
+    return {}
+
 
 def plain(value):
     s = html.escape(str(value), quote=False).replace("\n", " ").replace("\r", " ")
@@ -52,7 +106,7 @@ def findings(paths, report, staged_canonical=False):
     locations, excerpts, seen = [], [], set()
     for path in paths:
         lines = read_log(path).splitlines()
-        hits = [i for i, line in enumerate(lines) if ERROR.search(line)]
+        hits = [i for i, line in enumerate(lines) if diagnostic_match(line, ERROR)]
         for i in dict.fromkeys(hits[:12] + hits[-3:]):
             context = lines[max(0, i-2):i+4]
             for line in context:

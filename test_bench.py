@@ -9,7 +9,7 @@ from bench import load_cases
 from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
-from report_markdown import findings, location
+from report_markdown import findings, location, runtime_frontier
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS
 
 ROOT=Path(__file__).resolve().parent
@@ -32,6 +32,36 @@ class Gate(unittest.TestCase):
             p=Path(tmp)/"game.log"
             p.write_text("Input <Error> ordinary warning\nDebug <Critical> guest fault\n")
             self.assertEqual(exact_diagnostics([p]),["Debug <Critical> guest fault"])
+
+    def test_runtime_frontier_is_capture_local_and_timeout_is_not_configuration(self):
+        info = "[   4.433249] Service.NVDRV <Info> core/hle/service/nvdrv/devices/nvhost_gpu.cpp:1546:ChannelSetTimeout: called, timeout=0x3e8"
+        error = "[   4.500000] Service <Error> core/hle/service/service.cpp:343:HandleSyncRequest: recoverable"
+        critical = "[   4.600000] Debug <Critical> video_core/gpu.cpp:42:Run: guest fault"
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)/"game.log"
+            p.write_text("\n".join(["--- capture 1/2 ---", "--- eden_log.txt ---", critical,
+                                   "--- capture 2/2 ---", "--- result.tsv ---",
+                                   "game_loaded\tPASS", "cpu_manager_ready\tPASS",
+                                   "--- stderr.log ---", "EDEN_BOOT_STAGE stage=guest_run_begin",
+                                   "--- eden_log.txt ---", info, error,
+                                   "--- timeout-gdb.log ---", "GDB timeout capture rc=1"]))
+            frontier = runtime_frontier([p])
+            self.assertEqual(frontier["last_pass"], "cpu_manager_ready\tPASS")
+            self.assertEqual(frontier["last_stage"], "EDEN_BOOT_STAGE stage=guest_run_begin")
+            self.assertEqual(frontier["first_error"], error)
+            self.assertEqual(frontier["last_record"], error)
+            self.assertIsNone(frontier["first_critical"])
+            self.assertIsNone(frontier["first_fail"])
+            p.write_text(info + "\nGDB timeout capture rc=1\n")
+            self.assertEqual(exact_diagnostics([p]), [])
+            self.assertEqual(findings([p], {}), ([], []))
+            self.assertEqual(runtime_frontier([p]), {})
+            p.write_text("--- result.tsv ---\ngame_loaded\tPASS\ncpu_manager_ready\tFAIL\n"
+                         "--- eden_log.txt ---\n" + critical + "\n")
+            frontier = runtime_frontier([p])
+            self.assertEqual(frontier["first_fail"], "cpu_manager_ready\tFAIL")
+            self.assertEqual(frontier["first_critical"], critical)
+            self.assertEqual(exact_diagnostics([p]), [critical])
 
     def test_syncpoint_evidence_keeps_target_and_query_separate(self):
         target = "EDEN_HOST_NS2_SYNCPT_TARGET sample=1 id=4 target=17 increment=2 completion=2 entries=1"
