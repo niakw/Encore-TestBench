@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Link and run the existing engine's Linux guest fixture; never build PS5."""
+import ctypes
 import hashlib
 import json
 import os
@@ -7,6 +8,7 @@ import re
 import shlex
 from pathlib import Path
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
@@ -226,46 +228,109 @@ def validate_exefs_receipt(result, stderr, guest_log):
                and "extended_acid=1" in line for line in guest_log.splitlines()):
         raise ValueError("Effective ExeFS loader did not confirm extended NPDM")
 
+def lz4_nso(image):
+    """Repackage the verified public NSO; use the installed independent liblz4 encoder."""
+    if len(image) < 0x100 or image[:4] != b"NSO0" or struct.unpack_from("<I", image, 0xC)[0]:
+        raise ValueError("Expected the original uncompressed public NSO")
+    lib = ctypes.CDLL("liblz4.so.1")
+    lib.LZ4_compressBound.argtypes = [ctypes.c_int]
+    lib.LZ4_compressBound.restype = ctypes.c_int
+    lib.LZ4_compress_default.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    lib.LZ4_compress_default.restype = ctypes.c_int
+    packed = bytearray(image[:0x100])
+    struct.pack_into("<I", packed, 0xC, 7)
+    for i in range(3):
+        slot = 0x10 + i * 0x10
+        off, _, size = struct.unpack_from("<III", image, slot)
+        stored, = struct.unpack_from("<I", image, 0x60 + 4*i)
+        if not 0 < size <= 0x100000 or stored != size or off < 0x100 or off+size > len(image):
+            raise ValueError("Unexpected public NSO segment layout")
+        src = ctypes.create_string_buffer(image[off:off+size])
+        bound = lib.LZ4_compressBound(size)
+        dst = ctypes.create_string_buffer(bound)
+        count = lib.LZ4_compress_default(src, dst, size, bound)
+        if count <= 0:
+            raise ValueError("Independent LZ4 encoding failed")
+        struct.pack_into("<I", packed, slot, len(packed))
+        struct.pack_into("<I", packed, 0x60 + 4*i, count)
+        packed.extend(dst.raw[:count])
+    return bytes(packed)
+
+
+def extracted_nsp(main, npdm):
+    """PFS0 with exactly the two verified ExeFS members; no keys or title data."""
+    names = b"main\0main.npdm\0"
+    entries = (struct.pack("<QQII", 0, len(main), 0, 0) +
+               struct.pack("<QQII", len(main), len(npdm), 5, 0))
+    return struct.pack("<4sIII", b"PFS0", 2, len(names), 0) + entries + names + main + npdm
+
+
 def qualify_exefs(engine, out, data, binary, receipt, case):
     started = time.monotonic()
     log = out / (EXEFS_ID + ".log")
+    case["variants"] = {}
     try:
         if provenance(engine) != data["source_pair"] or digest(binary) != receipt["binary_sha256"]:
             raise ValueError("source pair or runtime changed before ExeFS test")
         with tempfile.TemporaryDirectory(prefix="encore-exefs-guest-") as tmp:
-            work = Path(tmp)
-            (work / "user").mkdir()
-            nso = work / "public" / "hello.nso"
-            exefs = work / "exefs"
+            root = Path(tmp)
+            nso = root / "public" / "hello.nso"
+            exefs = root / "exefs"
             run_logged([sys.executable, "-B", str(engine/"tools/ns2/build_public_nso_fixture.py"),
                         "--output", str(nso)], engine, log, log, 90)
             run_logged([sys.executable, "-B", str(engine/"tools/ns2/build_public_exefs_fixture.py"),
                         "--nso", str(nso), "--output-dir", str(exefs)], engine, log, log, 30)
+            original = (exefs/"main").read_bytes()
+            npdm = (exefs/"main.npdm").read_bytes()
+            compressed = lz4_nso(original)
+            compressed_dir = root / "compressed-exefs"
+            compressed_dir.mkdir()
+            (compressed_dir/"main").write_bytes(compressed)
+            (compressed_dir/"main.npdm").write_bytes(npdm)
+            nsp = root / "compressed.nsp"
+            nsp.write_bytes(extracted_nsp(compressed, npdm))
             case["fixture_sha256"] = digest(exefs/"main")
-            with log.open("a", encoding="utf-8") as dst:
-                dst.write("NSO SHA-256: " + case["fixture_sha256"] + "\n")
-                dst.write("NPDM SHA-256: " + digest(exefs/"main.npdm") + "\n")
-            result = work/"result.tsv"
-            stderr = work/"stderr.log"
-            guest_log = work/"user/log/eden_log.txt"
-            try:
-                args = [str(binary), str(exefs/"main"), "--game"]
+            failures = []
+            for label, path in (("plain-exefs", exefs/"main"),
+                                ("lz4-exefs", compressed_dir/"main"),
+                                ("lz4-nsp", nsp)):
+                work = root / label
+                work.mkdir()
+                (work/"user").mkdir()
+                item = {"sha256": digest(path), "status": "FAIL"}
+                case["variants"][label] = item
+                with log.open("a", encoding="utf-8") as dst:
+                    dst.write("\n--- " + label + " ---\n")
+                    dst.write("Input SHA-256: " + item["sha256"] + "\n")
+                    dst.write("NPDM SHA-256: " + digest(exefs/"main.npdm") + "\n")
+                result = work/"result.tsv"
+                stderr = work/"stderr.log"
+                guest_log = work/"user/log/eden_log.txt"
+                args = [str(binary), str(path), "--game"]
                 try:
-                    run_logged(args, work, result, stderr, 90)
-                except subprocess.CalledProcessError as exc:
-                    diagnose_sigsegv(args, log, exc)
-                    raise
-                validate_exefs_receipt(result.read_text(), stderr.read_text(), guest_log.read_text())
-            finally:
-                with log.open("ab") as dst:
-                    for path in (result, stderr, guest_log):
-                        if path.is_file():
-                            dst.write(("\n--- " + path.name + " ---\n").encode())
-                            with path.open("rb") as src:
-                                dst.write(src.read(2_000_000))
+                    try:
+                        run_logged(args, work, result, stderr, 90)
+                    except subprocess.CalledProcessError as exc:
+                        diagnose_sigsegv(args, log, exc)
+                        raise
+                    validate_exefs_receipt(result.read_text(), stderr.read_text(), guest_log.read_text())
+                    item["status"] = "PASS"
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    item["status"] = "TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL"
+                    item["reason"] = str(exc)[:500]
+                    failures.append(label + ": " + item["reason"])
+                finally:
+                    with log.open("ab") as dst:
+                        for evidence in (result, stderr, guest_log):
+                            if evidence.is_file():
+                                dst.write(("\n--- " + evidence.name + " ---\n").encode())
+                                with evidence.open("rb") as src:
+                                    dst.write(src.read(2_000_000))
         if provenance(engine) != data["source_pair"] or digest(binary) != receipt["binary_sha256"]:
             raise ValueError("source pair or runtime changed during ExeFS test")
-        case.update(status="PASS", reason="Public NSO executed via real ExeFS and Switch 2 KProcess classification; guest debug output and clean exit verified; no GPU or retail game proof",
+        if failures:
+            raise ValueError("; ".join(failures))
+        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS and LZ4 NSP/PFS0 (3/3); Switch 2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
