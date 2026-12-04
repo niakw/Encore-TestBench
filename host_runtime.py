@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 
 from bench import provenance
 
@@ -333,6 +334,74 @@ def nup_fixture(engine, main, npdm):
     return image, identity
 
 
+def nx_fixture(main, npdm, root):
+    """Use the pinned upstream conformance writer, in RAW-block mode only."""
+    revision = "5945353a297884108240dd496ad00462961942a4"
+    expected_blob = "233281ea756c6fac67bcb22be1bd305a666ef28f"
+    url = ("https://raw.githubusercontent.com/fab918/nxformat/" + revision
+           + "/tests/conformance/build_fixtures.py")
+    with urllib.request.urlopen(url, timeout=30) as response:
+        source = response.read(128 * 1024 + 1)
+    if len(source) > 128 * 1024:
+        raise ValueError("NX fixture generator exceeds bound")
+    blob = hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source).hexdigest()
+    if blob != expected_blob:
+        raise ValueError("Pinned upstream NX fixture generator mismatch")
+    # Python 3.12 has no compression.zstd module. The upstream writer only
+    # uses it for compressed blocks; disable that optional import explicitly
+    # and request RAW blocks. No decoder or verification code is replaced.
+    text = source.decode("utf-8")
+    dependency = "from compression import zstd\n"
+    if text.count(dependency) != 1:
+        raise ValueError("Unexpected upstream NX writer import")
+    producer = root / "nx-conformance-writer.py"
+    producer.write_text(text.replace(dependency, "zstd = None  # RAW fixture only\n"),
+                        encoding="utf-8")
+    assemble = runpy.run_path(str(producer))["assemble"]
+    title, = struct.unpack_from("<Q", npdm, 0x90)
+    image = assemble(app_id=title, platform=2, program_ids=[title],
+                     directories=[[("exefs", 1, 1), ("romfs", 1, 2)],
+                                  [("main", 2, 0), ("main.npdm", 2, 1)],
+                                  [("fixture.txt", 2, 2)]],
+                     file_bytes=[main, npdm, b"Encore public guest fixture"],
+                     snapshots=[{"program": 0, "type": 0, "version": 1, "root": 0}],
+                     title="Encore public fixture", publisher=None, compress=False)
+    if not image.startswith(b"NXAR") or image[4096:4100] != b"NXAR":
+        raise ValueError("Expected upstream NX archive with two header slots")
+    return image
+
+
+def kip_fixture(image):
+    """Repackage only the public AArch64 code and its synthetic data into KIP1."""
+    if len(image) < 0x100 or image[:4] != b"NSO0" or struct.unpack_from("<I", image, 0xC)[0]:
+        raise ValueError("Expected original uncompressed NSO")
+    header = bytearray(0x100)
+    struct.pack_into("<4s12sQIBBBB", header, 0, b"KIP1", b"EncoreTest",
+                     0, 0, 0x2c, 0, 0, 0x18)
+    payload = bytearray()
+    bss_size = 0
+    data_end = 0
+    for i in range(3):
+        file_offset, address, size, attr = struct.unpack_from("<IIII", image, 0x10 + i*16)
+        stored, = struct.unpack_from("<I", image, 0x60 + i*4)
+        if (address != i*0x1000 or not 0 < size <= 0x1000 or stored != size
+                or file_offset < 0x100 or file_offset + size > len(image)):
+            raise ValueError("Unexpected public NSO segment geometry for KIP")
+        struct.pack_into("<IIII", header, 0x20 + i*16, address, size, size,
+                         0x100000 if i == 1 else 0)
+        payload.extend(image[file_offset:file_offset + size])
+        if i == 2:
+            data_end = (address + size + 0xfff) & ~0xfff
+            bss_size = attr
+    if bss_size != 0x1000:
+        raise ValueError("Unexpected public NSO BSS")
+    struct.pack_into("<IIII", header, 0x50, data_end, bss_size, 0, 0)
+    # This is an application-path homebrew fixture, not a firmware sysmodule.
+    # KIP loader currently applies its existing default process capabilities.
+    struct.pack_into("<32I", header, 0x80, *([0xffffffff] * 32))
+    return bytes(header + payload)
+
+
 def qualify_exefs(engine, out, data, binary, receipt, case):
     started = time.monotonic()
     log = out / (EXEFS_ID + ".log")
@@ -382,6 +451,17 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             except (OSError, ValueError, KeyError, AssertionError, struct.error) as exc:
                 case["variants"]["lz4-nup"] = {"status": "FAIL", "reason": str(exc)[:500]}
                 failures.append("lz4-nup preparation: " + str(exc)[:500])
+            for label, filename, prepare in (
+                ("lz4-nx-tree", "public.nx", lambda: nx_fixture(compressed, npdm, root)),
+                ("plain-kip", "public.kip", lambda: kip_fixture(original)),
+            ):
+                try:
+                    path = root / filename
+                    path.write_bytes(prepare())
+                    variants.append((label, path))
+                except (OSError, ValueError, KeyError, AssertionError, struct.error) as exc:
+                    case["variants"][label] = {"status": "FAIL", "reason": str(exc)[:500]}
+                    failures.append(label + " preparation: " + str(exc)[:500])
             for label, path in variants:
                 work = root / label
                 work.mkdir()
@@ -404,7 +484,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                         raise
                     stderr_text = stderr.read_text()
                     validate_exefs_receipt(result.read_text(), stderr_text, guest_log.read_text(),
-                                           standalone=label == "lz4-standalone-nso")
+                                           standalone=label in ("lz4-standalone-nso", "plain-kip"))
                     expected_route = {
                         "lz4-standalone-nso": "kind=nso manual_nca=not_applicable",
                         "lz4-nup": "kind=nup manual_nca=not_applicable romfs=loader_owned",
@@ -415,6 +495,11 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                                   if "EDEN_CONTENT_PATH " in line]
                         if routes != [expected_route]:
                             raise ValueError("Unexpected content-provider route: " + repr(routes))
+                    if label == "lz4-nx-tree":
+                        title, = struct.unpack_from("<Q", npdm, 0x90)
+                        if not any(f"EDEN_EXEFS_GENERATION title={title:016x} " in line
+                                   for line in guest_log.read_text().splitlines()):
+                            raise ValueError("NX executable NPDM identity not confirmed")
                     if label == "lz4-nup":
                         identities = [line for line in stderr_text.splitlines()
                                       if line.startswith("EDEN_NUP_CONTENT_ID ")]
@@ -436,7 +521,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             raise ValueError("source pair or runtime changed during ExeFS test")
         if failures:
             raise ValueError("; ".join(failures))
-        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS and LZ4 NUP (6/6); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
+        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree and standalone KIP (8/8); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
