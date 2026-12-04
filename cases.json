@@ -342,6 +342,31 @@
     "stage": "Loader / processus"
   },
   {
+    "id": "ns2-gpu-characteristics-ioctl",
+    "stage": "GPU / soumission",
+    "evidence": "host-component",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/check-ns2-native-gpu-ioctl-host.py"
+      ]
+    ],
+    "timeout": 180,
+    "anchors": [
+      [
+        "vendor",
+        "encore-active/eden/src/core/hle/service/nvdrv/devices/native_gpu_characteristics.h",
+        "ApplyNativeGpuProfile("
+      ],
+      [
+        "engine",
+        "tools/ns2/test_native_gpu_ioctl.cpp",
+        "channel_admitted"
+      ]
+    ]
+  },
+  {
     "id": "ns2-qmd-deferred-fence",
     "evidence": "host-component",
     "formats": [],
