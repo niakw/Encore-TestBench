@@ -371,7 +371,33 @@ def nx_fixture(main, npdm, root):
     return image
 
 
-def kip_fixture(image):
+def blz_repeated_section(marker):
+    """Encode a bounded synthetic repeated RO marker using backward BLZ."""
+    if not 18 <= len(marker) <= 64:
+        raise ValueError("Unexpected public KIP marker length")
+    raw = marker * 16
+    tokens = [(False, bytes((b,))) for b in reversed(marker)]
+    remaining = len(raw) - len(marker)
+    while remaining:
+        count = min(18, remaining)
+        if count < 3:
+            tokens.extend((False, bytes((raw[i],))) for i in range(remaining-1, -1, -1))
+        else:
+            tokens.append((True, struct.pack("<H", ((count-3)<<12) | (len(marker)-3))))
+        remaining -= count
+    groups = []
+    for i in range(0, len(tokens), 8):
+        group = tokens[i:i+8]
+        control = sum(0x80 >> j for j, (compressed, _) in enumerate(group) if compressed)
+        groups.append(b"".join(token for _, token in reversed(group)) + bytes((control,)))
+    body = b"".join(reversed(groups))
+    stored = len(body)+12
+    if stored >= len(raw):
+        raise ValueError("BLZ fixture did not compress")
+    return raw, body + struct.pack("<III", stored, 12, len(raw)-stored)
+
+
+def kip_fixture(image, blz=False):
     """Repackage only the public AArch64 code and its synthetic data into KIP1."""
     if len(image) < 0x100 or image[:4] != b"NSO0" or struct.unpack_from("<I", image, 0xC)[0]:
         raise ValueError("Expected original uncompressed NSO")
@@ -387,9 +413,14 @@ def kip_fixture(image):
         if (address != i*0x1000 or not 0 < size <= 0x1000 or stored != size
                 or file_offset < 0x100 or file_offset + size > len(image)):
             raise ValueError("Unexpected public NSO segment geometry for KIP")
-        struct.pack_into("<IIII", header, 0x20 + i*16, address, size, size,
+        segment = image[file_offset:file_offset + size]
+        if blz and i == 1:
+            raw, segment = blz_repeated_section(segment)
+            size = len(raw)
+            header[0x1f] |= 1 << i
+        struct.pack_into("<IIII", header, 0x20 + i*16, address, size, len(segment),
                          0x100000 if i == 1 else 0)
-        payload.extend(image[file_offset:file_offset + size])
+        payload.extend(segment)
         if i == 2:
             data_end = (address + size + 0xfff) & ~0xfff
             bss_size = attr
@@ -454,6 +485,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             for label, filename, prepare in (
                 ("lz4-nx-tree", "public.nx", lambda: nx_fixture(compressed, npdm, root)),
                 ("plain-kip", "public.kip", lambda: kip_fixture(original)),
+                ("blz-kip", "public-blz.kip", lambda: kip_fixture(original, blz=True)),
             ):
                 try:
                     path = root / filename
@@ -484,10 +516,12 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                         raise
                     stderr_text = stderr.read_text()
                     validate_exefs_receipt(result.read_text(), stderr_text, guest_log.read_text(),
-                                           standalone=label in ("lz4-standalone-nso", "plain-kip"))
+                                           standalone=label in ("lz4-standalone-nso", "plain-kip", "blz-kip"))
                     expected_route = {
                         "lz4-standalone-nso": "kind=nso manual_nca=not_applicable",
                         "lz4-nup": "kind=nup manual_nca=not_applicable romfs=loader_owned",
+                        "plain-kip": "kind=kip manual_nca=not_applicable",
+                        "blz-kip": "kind=kip manual_nca=not_applicable",
                     }.get(label)
                     if expected_route is not None:
                         routes = [line.split("EDEN_CONTENT_PATH ", 1)[1].strip()
@@ -521,7 +555,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             raise ValueError("source pair or runtime changed during ExeFS test")
         if failures:
             raise ValueError("; ".join(failures))
-        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree and standalone KIP (8/8); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
+        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree, standalone KIP and KIP with BLZ RO section (9/9); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
