@@ -108,3 +108,20 @@ jobs:
         run: |
           python3 -B tools/ns2/check_native_vi2_output_ipc_host.py
           python3 -B tools/ns2/check_native_vi2_vsync_oom_host.py
+  syncpt-gpu-owner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: bench
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: niakw/Prospero.Eden-Encore-vendor
+          ref: a8d76a6404a02b28510d316c9330594187417b7d
+          path: vendor
+          persist-credentials: false
+          sparse-checkout: encore-active/eden/src/core/hle/service/am/service
+      - name: Execute actual Syncpt and GPU IPC methods with simulated references
+        run: python3 -B bench/check_ipc_handle_methods.py vendor
