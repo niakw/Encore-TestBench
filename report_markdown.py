@@ -30,6 +30,67 @@ def diagnostic_match(line, pattern):
     return bool(pattern.search(line))
 
 
+FRONTIER_KEYS = ("last_pass", "first_fail", "last_stage", "first_critical", "first_error",
+                 "last_record", "last_ipc_reply", "last_syncpoint_target", "last_syncpoint_query")
+
+
+def scan_runtime_streams(result, stderr, guest_log):
+    """Scan complete emitted records before temp files or bounded logs disappear."""
+    found = {}
+    for kind, path in (("result", result), ("stderr", stderr), ("guest", guest_log)):
+        if not path.is_file() or path.is_symlink():
+            continue
+        with path.open("rb") as stream:
+            while raw := stream.readline(65536):
+                if not raw.endswith(b"\n"):
+                    # Discard an incomplete/oversized line, not subsequent records.
+                    while raw and not raw.endswith(b"\n"):
+                        raw = stream.readline(65536)
+                    continue
+                line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                line = "".join(c for c in line if c == "\t" or 32 <= ord(c) != 127)
+                if kind == "result" and re.fullmatch(r"[A-Za-z0-9_]+\t(?:PASS|FAIL)", line):
+                    if line.endswith("\tFAIL"):
+                        found.setdefault("first_fail", line[:1000])
+                    else:
+                        found["last_pass"] = line[:1000]
+                elif kind == "stderr" and re.fullmatch(r"EDEN_BOOT_STAGE stage=[A-Za-z0-9_]+", line):
+                    found["last_stage"] = line[:1000]
+                elif kind == "guest":
+                    record = RUNTIME_RECORD.match(line)
+                    if not record:
+                        continue
+                    found["last_record"] = line[:1000]
+                    if record.group(1) == "Critical":
+                        found.setdefault("first_critical", line[:1000])
+                    elif record.group(1) == "Error":
+                        found.setdefault("first_error", line[:1000])
+                    for key, marker in (("last_ipc_reply", "EDEN_HOST_NS2_IPC_REPLY "),
+                                        ("last_syncpoint_target", "EDEN_HOST_NS2_SYNCPT_TARGET "),
+                                        ("last_syncpoint_query", "EDEN_HOST_NS2_SYNCPT_QUERY ")):
+                        if marker in line:
+                            found[key] = line[:1000]
+    return found
+
+
+def bounded_capture(path, limit=2_000_000):
+    """Keep both ends of a stream, with complete line boundaries and an honest gap."""
+    if not path.is_file() or path.is_symlink():
+        return b""
+    with path.open("rb") as stream:
+        head = stream.read(limit)
+        if stream.read(1) == b"":
+            return head
+        half = limit // 2
+        head = head[:half]
+        head = head[:head.rfind(b"\n") + 1]
+        stream.seek(-half, 2)
+        tail = stream.read(half)
+        split = tail.find(b"\n")
+        tail = tail[split+1:] if split >= 0 else b""
+        return head + b"[... middle omitted at capture ...]\n" + tail
+
+
 def runtime_frontier(paths):
     """Report only observations within the last capture; never infer causal order
     across separate stdout, stderr and guest log streams."""

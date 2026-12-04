@@ -276,16 +276,21 @@ def main():
                         link=location(raw,int(m.group(2)),s,staged_canonical)
                         if link not in loc and len(loc)<20:
                             loc.append(link)
-            frontier = runtime_frontier(paths) if k == "guest" else {}
+            frontier = (c.get("runtime_frontier") or runtime_frontier(paths)) if k == "guest" else {}
             if frontier:
-                out += ["**Frontière d'exécution — dernière capture, flux séparés :**", ""]
+                source = ("flux bruts, avant réduction de l'artefact" if c.get("runtime_frontier")
+                          else "extraits conservés, éventuellement tronqués")
+                out += ["**Frontière d'exécution — dernière capture, flux séparés :** " + source, ""]
                 for key, label in (
                     ("last_pass", "Dernier reçu PASS (stdout)"),
                     ("first_fail", "Premier reçu FAIL (stdout)"),
                     ("last_stage", "Dernier jalon observé (stderr ; début ≠ fin)"),
                     ("first_critical", "Premier Critical conservé (journal invité)"),
                     ("first_error", "Premier Error conservé (peut être récupérable)"),
-                    ("last_record", "Dernier événement C++ conservé (pas nécessairement fautif)"),
+                    ("last_ipc_reply", "Dernière réponse IPC NS2 observée"),
+                    ("last_syncpoint_target", "Dernière réservation de syncpoint observée"),
+                    ("last_syncpoint_query", "Dernière lecture de syncpoint observée"),
+                    ("last_record", "Dernier événement C++ complet observé (pas nécessairement fautif)"),
                 ):
                     if frontier.get(key):
                         out += ["**" + label + " :**", ""] + block(frontier[key])

@@ -9,7 +9,7 @@ from bench import load_cases
 from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
-from report_markdown import findings, location, runtime_frontier
+from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS
 
 ROOT=Path(__file__).resolve().parent
@@ -62,6 +62,37 @@ class Gate(unittest.TestCase):
             self.assertEqual(frontier["first_fail"], "cpu_manager_ready\tFAIL")
             self.assertEqual(frontier["first_critical"], critical)
             self.assertEqual(exact_diagnostics([p]), [critical])
+
+    def test_runtime_evidence_survives_capture_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result, stderr, guest = (root/name for name in ("result.tsv", "stderr.log", "eden_log.txt"))
+            result.write_text("game_loaded\tPASS\ncpu_manager_ready\tPASS\n")
+            stderr.write_text("EDEN_BOOT_STAGE stage=guest_run_begin\n")
+            info = b"[   0.000001] Service <Info> core/service.cpp:10:Run: normal\n"
+            critical = b"[   12.100000] GPU <Critical> video_core/gpu.cpp:42:Run: fault\n"
+            target = b"[   29.100000] Service <Info> core/nv.cpp:51:Submit: EDEN_HOST_NS2_SYNCPT_TARGET sample=512 id=1 target=1024\n"
+            last = b"[   29.950000] Service.HID <Info> hid_core/npad.cpp:721:OnUpdate: alive\n"
+            guest.write_bytes(info*38000 + critical + info*38000 + target + last + b"partial")
+            evidence = scan_runtime_streams(result, stderr, guest)
+            self.assertEqual(evidence["first_critical"], critical.decode().strip())
+            self.assertEqual(evidence["last_record"], last.decode().strip())
+            self.assertEqual(evidence["last_syncpoint_target"], target.decode().strip())
+            self.assertEqual(evidence["last_pass"], "cpu_manager_ready\tPASS")
+            self.assertEqual(evidence["last_stage"], "EDEN_BOOT_STAGE stage=guest_run_begin")
+            retained = bounded_capture(guest)
+            self.assertIn(last, retained)
+            self.assertNotIn(critical, retained)
+            self.assertIn(b"[... middle omitted at capture ...]", retained)
+            self.assertLess(len(retained), 2_000_100)
+            report = root/"report.json"
+            report.write_text(json.dumps({"schema": 1, "status": "FAIL", "source_pair": None,
+                "cases": [{"id": "ns2-nces", "status": "TIMEOUT", "runtime_frontier": evidence}]}))
+            self.assertEqual(read_report(report, "guest")["cases"][0]["runtime_frontier"], evidence)
+            guest.write_bytes(b"X"*100000 + b"\n" + last + b"partial")
+            self.assertEqual(scan_runtime_streams(result, stderr, guest)["last_record"], last.decode().strip())
+            guest.write_bytes(info)
+            self.assertEqual(bounded_capture(guest), info)
 
     def test_syncpoint_evidence_keeps_target_and_query_separate(self):
         target = "EDEN_HOST_NS2_SYNCPT_TARGET sample=1 id=4 target=17 increment=2 completion=2 entries=1"

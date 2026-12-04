@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import re
 import sys
-from report_markdown import render
+from report_markdown import render, FRONTIER_KEYS
 
 SHA = re.compile(r"[0-9a-f]{40}")
 HEX256 = re.compile(r"[0-9a-f]{64}")
@@ -57,6 +57,12 @@ def read_report(path, kind):
             item["fixture_sha256"] = case["fixture_sha256"]
         if isinstance(case.get("reason"), str):
             item["reason"] = case["reason"][:500]
+        if kind == "guest" and isinstance(case.get("runtime_frontier"), dict):
+            item["runtime_frontier"] = {
+                k: "".join(c for c in value[:1000] if c == "\t" or 32 <= ord(c) != 127)
+                for k, value in case["runtime_frontier"].items()
+                if k in FRONTIER_KEYS and isinstance(value, str)
+            }
         if kind == "guest" and case["id"] == "host-runtime-ns2-exefs" and "variants" in case:
             variants = case["variants"]
             if not isinstance(variants, dict) or len(variants) > 64:

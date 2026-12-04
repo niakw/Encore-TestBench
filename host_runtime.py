@@ -17,6 +17,7 @@ import time
 import urllib.request
 
 from bench import provenance
+from report_markdown import bounded_capture, scan_runtime_streams
 
 BUILD_ID = "host-runtime-link"
 FIXTURE_ID = "host-runtime-ipc-fixture"
@@ -871,14 +872,16 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 f"runtime exit={exc.returncode}") from exc
                     raise
                 finally:
+                    # Summarize the real streams BEFORE the per-stream artifact
+                    # cap and TemporaryDirectory cleanup can discard evidence.
+                    case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
                     with log.open("ab") as dst:
                         dst.write(f"\n--- capture {sample}/{samples} ---\n".encode())
                         for p in (result, stderr, guest_log, work/"xvfb-stdout.log",
                                   work/"xvfb-stderr.log", work/"timeout-gdb.log"):
                             if p.is_file():
                                 dst.write(("\n--- " + p.name + " ---\n").encode())
-                                with p.open("rb") as stream:
-                                    dst.write(stream.read(2_000_000))
+                                dst.write(bounded_capture(p))
             if (provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]
                     or digest(path) != before):
                 raise ValueError("source pair, runtime or input changed during Vulkan frame test")
@@ -917,12 +920,11 @@ def observe_game(engine, out, data, game, path, case):
                 outcome = "deadline"
             except subprocess.CalledProcessError:
                 outcome = "error"
-            def read(p):
-                if not p.is_file():
-                    return ""
-                with p.open("rb") as stream:
-                    return stream.read(2_000_000).decode("utf-8", errors="replace")
-            texts = [read(p) for p in (result, stderr, guest_log)]
+            case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
+            # Do not let a retained log excerpt change lifecycle validation.
+            # The small receipt streams remain complete; only the guest log is bounded.
+            texts = [p.read_text(errors="replace") if p.is_file() else "" for p in (result, stderr)]
+            texts.append(bounded_capture(guest_log).decode("utf-8", errors="replace"))
             with log.open("w", encoding="utf-8") as dst:
                 dst.write("NRO SHA-256: " + before + "\nOutcome: " + outcome + "\n")
                 for p, content in zip((result, stderr, guest_log), texts):
@@ -930,6 +932,8 @@ def observe_game(engine, out, data, game, path, case):
             case["process_generation"] = observed_process_generation(texts[1])
             status, reason = classify_game_observation(
                 *texts, outcome, expected_generation=game["generation"])
+            if case["runtime_frontier"].get("first_critical"):
+                status, reason = "FAIL", "Explicit Critical in complete emitted guest log; see runtime frontier"
         if (provenance(engine) != data["source_pair"] or digest(binary) != data["binary_sha256"]
                 or digest(path) != before):
             raise ValueError("source pair, runtime or game changed during observation")
