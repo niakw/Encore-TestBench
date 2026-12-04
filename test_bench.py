@@ -3,12 +3,13 @@
 import json
 from pathlib import Path
 import tempfile
+import struct
 import unittest
 from bench import load_cases
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases
 from report_markdown import findings, location
-from host_runtime import validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS
 
 ROOT=Path(__file__).resolve().parent
 
@@ -104,6 +105,26 @@ class Gate(unittest.TestCase):
         self.assertEqual(lifecycle_receipt(raw), "session_start\tPASS\nguest_fault\tFAIL\nunknown")
         self.assertIn("write_errno=1", lifecycle_receipt(raw.replace("write_errno=0", "write_errno=1")))
 
+    def test_services_exefs(self):
+        nro = bytearray(3*4096)
+        struct.pack_into("<I", nro, 0, 0x14000020)
+        nro[8:24] = b"HOMEBREWNRO0\0\0\0\0"
+        struct.pack_into("<I", nro, 24, len(nro))
+        struct.pack_into("<7I", nro, 32, 0, 4096, 4096, 4096, 8192, 4096, 4096)
+        npdm = bytearray(0x600)
+        npdm[:4] = b"META"
+        npdm[0x440:0x444] = b"ACID"
+        nso, meta = services_exefs(nro, npdm)
+        self.assertEqual(nso[0x100:], nro)
+        self.assertEqual(struct.unpack_from("<IIII", nso, 0x30), (0x2100,8192,4096,4096))
+        self.assertEqual(struct.unpack_from("<I", meta, 0xb4)[0], 16)
+        self.assertEqual(struct.unpack_from("<III", meta, 0x104),
+                         tuple(0xf | (group << 29) | sum(1 << (5+s%24) for s in
+                               (7,8,9,10,11,17,22,23,24,30,31,33,38,39,69) if s//24==group)
+                               for group in range(3)))
+        with self.assertRaises(ValueError):
+            services_exefs(nro[:-1], npdm)
+
     def test_exefs_receipt(self):
         stages = ["session_start", "core_constructed", "core_initialized",
                   "game_loaded", "cpu_manager_ready", "guest_exit_callback",
@@ -112,6 +133,14 @@ class Gate(unittest.TestCase):
         stderr = "EDEN_HOST_PROCESS_GENERATION switch2=1\n"
         log = "EDEN_EXEFS_GENERATION title=fixture switch2=1 extended_acid=1\nhello from HOS\n"
         validate_exefs_receipt(result, stderr, log)
+        service_log = log.replace("hello from HOS", "\n".join(("EDEN_CORE_FIXTURE_PASS",
+            "EDEN_GUEST_TIMER_PASS", "EDEN_GUEST_SYNC_PASS", "EDEN_GUEST_SERVICE_PASS", "EDEN_GUEST_STORAGE_PASS")))
+        validate_exefs_receipt(result, stderr, service_log, services=True)
+        for marker in ("TIMER", "SYNC", "SERVICE", "STORAGE"):
+            with self.assertRaises(ValueError):
+                validate_exefs_receipt(result, stderr, service_log.replace(f"EDEN_GUEST_{marker}_PASS", ""), services=True)
+        with self.assertRaises(ValueError):
+            validate_exefs_receipt(result, stderr, service_log+"EDEN_CORE_FIXTURE_FAIL", services=True)
         for args in ((result, stderr.replace("=1", "=0"), log),
                      (result, stderr, log.replace("hello from HOS", "")),
                      (result, stderr, log.replace("extended_acid=1", "extended_acid=0")),

@@ -182,6 +182,10 @@ def main():
     runtime_states={c["id"]:c["status"] for c in suites["guest"]["cases"]} if same else {}
     for ident,label,limit in (("host-runtime-link","Lien du véritable eden-headless Linux","Binaire Linux, pas un eboot PS5."),("host-runtime-ipc-fixture","NRO invité : kernel, IPC SM/FS et arrêt","Homebrew de qualification Encore, pas un jeu commercial ni un rendu GPU."),("host-runtime-ns2-exefs","ExeFS public : classification KProcess NS2 et exécution","NPDM de recherche ; pas de firmware, jeu commercial ou rendu GPU."),("host-runtime-vulkan-frame","Capture Vulkan Linux — 2048 NS1","Image non uniforme, pas de gameplay validé ni de GPU PS5.")):
         out.append(f"| {label} | {ident} | {MARK[runtime_states.get(ident,'NOT_TESTED')]} | {limit} |")
+    if same:
+        aggregate = next((c for c in suites["guest"]["cases"] if c["id"]=="host-runtime-ns2-exefs"), {})
+        for name, variant in aggregate.get("variants", {}).items():
+            out.append(f"| Variante {plain(name)} | host-runtime-ns2-exefs | {MARK.get(variant.get('status'),'⚪ NON TESTÉ')} | {plain(variant.get('reason') or 'Exécution invitée ; pas de preuve GPU/PS5.')} |")
     for label in ("Première instruction d'un jeu NS1/NS2 réel","Premier IPC réel du jeu","Première soumission GPU du jeu","Première image invitée PS5"):
         out.append(f"| {label} | Aucun runtime compatible | ⚪ NON TESTÉ | Pas de preuve de boot complet. |")
     out+=["","Chaque étape agrège des témoins indépendants ; aucune étape verte ne constitue une preuve de boot intégral.","",

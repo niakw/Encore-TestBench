@@ -214,7 +214,7 @@ def qualify(engine, out, host_report, data):
     qualify_exefs(engine, out, data, binary, receipt, exefs)
 
 
-def validate_exefs_receipt(result, stderr, guest_log, *, standalone=False):
+def validate_exefs_receipt(result, stderr, guest_log, *, standalone=False, services=False):
     expected = ["session_start", "core_constructed", "core_initialized",
                 "game_loaded", "cpu_manager_ready", "guest_exit_callback",
                 "core_shutdown", "core_destroyed", "HEADLESS_COMPLETE"]
@@ -225,13 +225,47 @@ def validate_exefs_receipt(result, stderr, guest_log, *, standalone=False):
     expected_generation = 0 if standalone else 1
     if generations != [f"EDEN_HOST_PROCESS_GENERATION switch2={expected_generation}"]:
         raise ValueError("Real KProcess did not confirm expected generation")
-    if guest_log.count("hello from HOS") != 1:
-        raise ValueError("Missing or invalid guest OutputDebugString receipt")
+    markers = ("EDEN_CORE_FIXTURE_PASS", "EDEN_GUEST_TIMER_PASS", "EDEN_GUEST_SYNC_PASS",
+               "EDEN_GUEST_SERVICE_PASS", "EDEN_GUEST_STORAGE_PASS") if services else ("hello from HOS",)
+    if any(guest_log.count(marker) != 1 for marker in markers) or "EDEN_CORE_FIXTURE_FAIL" in guest_log:
+        raise ValueError("Missing or invalid guest service/debug receipts")
     if "<Critical>" in guest_log:
         raise ValueError("Guest debug receipt present, but critical runtime errors remain")
     if not standalone and not any("EDEN_EXEFS_GENERATION" in line and "switch2=1" in line
                and "extended_acid=1" in line for line in guest_log.splitlines()):
         raise ValueError("Effective ExeFS loader did not confirm extended NPDM")
+
+def services_exefs(nro, npdm):
+    """Reuse Encore's own freestanding guest code; preserve its virtual layout."""
+    if len(nro) < 0x80 or len(nro) > 5*4096 or nro[8:24] != b"HOMEBREWNRO0\0\0\0\0":
+        raise ValueError("Expected the existing bounded core fixture NRO")
+    if struct.unpack_from("<I", nro)[0] != 0x14000020 or struct.unpack_from("<I", nro, 24)[0] != len(nro):
+        raise ValueError("Unexpected core fixture entry or image size")
+    text, text_size, ro, ro_size, rw, rw_size, bss = struct.unpack_from("<7I", nro, 32)
+    if (text != 0 or text_size != ro or ro+ro_size != rw or rw+rw_size != len(nro)
+            or any(n <= 0 or n % 4096 for n in (text_size, ro_size, rw_size, bss))
+            or bss > 65536 or any(nro[rw:])):
+        raise ValueError("Unexpected core fixture segment geometry")
+    image = bytearray(0x100)
+    image[:4] = b"NSO0"
+    for i, (offset, size) in enumerate(((text, text_size), (ro, ro_size), (rw, rw_size))):
+        struct.pack_into("<IIII", image, 0x10+i*16, len(image), offset, size, bss if i == 2 else 0)
+        struct.pack_into("<I", image, 0x60+i*4, size)
+        image.extend(nro[offset:offset+size])
+    # Extend ONLY the unsigned test NPDM's SVC allowlist to the calls made
+    # by the existing timer/sync/SM/FS fixture. Keep core, title and FS policy.
+    meta = bytearray(npdm)
+    if len(meta) != 0x600 or meta[:4] != b"META" or meta[0x440:0x444] != b"ACID":
+        raise ValueError("Unexpected synthetic NS2 metadata")
+    svcs = (0x7, 0x8, 0x9, 0xa, 0xb, 0x11, 0x16, 0x17, 0x18,
+            0x1e, 0x1f, 0x21, 0x26, 0x27, 0x45)
+    masks = [0xf | (group << 29) for group in range(3)]
+    for svc in svcs:
+        masks[svc//24] |= 1 << (5 + svc%24)
+    struct.pack_into("<I", meta, 0xb4, 16)
+    struct.pack_into("<III", meta, 0x104, *masks)
+    return bytes(image), bytes(meta)
+
 
 def compressed_nso(image, encode, flags):
     """Repackage the verified public NSO with the selected real compressor."""
@@ -494,6 +528,17 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                 except (OSError, ValueError, KeyError, AssertionError, struct.error) as exc:
                     case["variants"][label] = {"status": "FAIL", "reason": str(exc)[:500]}
                     failures.append(label + " preparation: " + str(exc)[:500])
+            try:
+                service_image, service_meta = services_exefs(
+                    (engine/"build/fixture/core-homebrew.nro").read_bytes(), npdm)
+                service_dir = root / "ns2-services-exefs"
+                service_dir.mkdir()
+                (service_dir/"main").write_bytes(lz4_nso(service_image))
+                (service_dir/"main.npdm").write_bytes(service_meta)
+                variants.append(("ns2-lz4-services", service_dir/"main"))
+            except (OSError, ValueError, struct.error) as exc:
+                case["variants"]["ns2-lz4-services"] = {"status": "FAIL", "reason": str(exc)[:500]}
+                failures.append("ns2-lz4-services preparation: " + str(exc)[:500])
             for label, path in variants:
                 work = root / label
                 work.mkdir()
@@ -503,7 +548,8 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                 with log.open("a", encoding="utf-8") as dst:
                     dst.write("\n--- " + label + " ---\n")
                     dst.write("Input SHA-256: " + item["sha256"] + "\n")
-                    dst.write("NPDM SHA-256: " + digest(exefs/"main.npdm") + "\n")
+                    meta_path = path.parent/"main.npdm"
+                    dst.write("NPDM SHA-256: " + digest(meta_path if meta_path.is_file() else exefs/"main.npdm") + "\n")
                 result = work/"result.tsv"
                 stderr = work/"stderr.log"
                 guest_log = work/"user/log/eden_log.txt"
@@ -516,7 +562,8 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                         raise
                     stderr_text = stderr.read_text()
                     validate_exefs_receipt(result.read_text(), stderr_text, guest_log.read_text(),
-                                           standalone=label in ("lz4-standalone-nso", "plain-kip", "blz-kip"))
+                                           standalone=label in ("lz4-standalone-nso", "plain-kip", "blz-kip"),
+                                           services=label == "ns2-lz4-services")
                     expected_route = {
                         "lz4-standalone-nso": "kind=nso manual_nca=not_applicable",
                         "lz4-nup": "kind=nup manual_nca=not_applicable romfs=loader_owned",
@@ -555,7 +602,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             raise ValueError("source pair or runtime changed during ExeFS test")
         if failures:
             raise ValueError("; ".join(failures))
-        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree, standalone KIP and KIP with BLZ RO section (9/9); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
+        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree, standalone KIP and KIP with BLZ RO section, and NS2 LZ4 ExeFS timer/sync/SM/FS fixture (10/10); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
