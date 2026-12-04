@@ -23,6 +23,8 @@ def extract(s,a,b):
     return s[start:s.index(b,start)]
 writer=extract(ipc,"Result HLERequestContext::WriteToOutgoingCommandBuffer()",
                "std::vector<u8> HLERequestContext::ReadBufferCopy(")
+destructor=extract(ipc,"HLERequestContext::~HLERequestContext()",
+                   "Result HLERequestContext::ConvertToDomainOnRequestEnd()").strip()
 base=base.replace("__SLOT__",extract(gsv,"void GetSlotEvent(HLERequestContext& ctx) {","void RequestSlotEvent(HLERequestContext& ctx) {"))
 base=base.replace("__NOTIFY__",extract(gpu,"void IGpuSession::GetNotificationEvent(","std::shared_ptr<Nvidia::Devices::nvhost_as_gpu>\nIGpuSession::ResolveOpenedAddressSpace("))
 base=base.replace("__WORKER__",extract(gpu,"void IGpuSession::AcquireWorker(","void IGpuSession::GetNotificationRange("))
@@ -91,6 +93,7 @@ base=base.replace("    std::array<u32,3> packet;",r"""    std::array<u32,3> pack
     unsigned handles_offset{3},domain_offset{20},write_size{};
     std::vector<Kernel::Ref*> outgoing_copy_objects,outgoing_move_objects;
     std::vector<std::shared_ptr<int>> outgoing_domain_objects;
+    ~HLERequestContext();
     Result WriteToOutgoingCommandBuffer();
     Result Publish(){
         cmd_buf.fill(0);
@@ -160,6 +163,58 @@ int main(){
     auto again=read_handle(2);assert(again&&table.live[again]==&event);
     table.Close(c.kernel,again);assert(event.refs==1);
     std::cout<<"TRANSPORT_ROLLBACK_PASS capacity tls_failure producer_retry\n";
+    // Exercise the actual production destructor after abandoning a reply.
+    // The objects outlive the context, as service-owned references do.
+    {
+        Kernel::KReadableEvent borrowed, retained;
+        {
+            HLERequestContext abandoned({0,0,0});
+            assert(retained.Open(abandoned.kernel));
+            assert(retained.Open(abandoned.kernel));
+            abandoned.outgoing_copy_objects.push_back(&borrowed);
+            abandoned.outgoing_move_objects={&retained,nullptr,&retained};
+            assert(retained.refs==3);
+        }
+        assert(borrowed.refs==1&&retained.refs==1);
+        std::cout<<"ABANDON_MIXED_REFS_PASS duplicate_move null_slot borrowed_copy\n";
+    }
+    {
+        Kernel::KClientSession fresh;
+        {
+            HLERequestContext abandoned({0,0,0});
+            abandoned.AddMoveObject(&fresh);
+        }
+        assert(fresh.refs==0);
+        std::cout<<"ABANDON_NEW_SESSION_PASS\n";
+    }
+    // A real publication or rollback must drain ownership before destruction.
+    for(unsigned mode=0;mode<3;++mode){
+        Kernel::KReadableEvent borrowed, retained;
+        {
+            HLERequestContext ending({0,0,0});
+            assert(retained.Open(ending.kernel));
+            ending.outgoing_copy_objects.push_back(&borrowed);
+            ending.outgoing_move_objects.push_back(&retained);
+            ending.copies=1;ending.moves=1;ending.result=0;
+            ending.process.table.budget=mode==1?1:31;
+            ending.memory.fail=mode==2;
+            auto published=ending.Publish();
+            if(mode==0){
+                assert(published.IsSuccess());
+                auto c1=read_handle(1),m1=read_handle(2);
+                assert(c1&&m1&&borrowed.refs==2&&retained.refs==2);
+                ending.process.table.Close(ending.kernel,c1);
+                ending.process.table.Close(ending.kernel,m1);
+            }else{
+                assert(published.raw==(mode==1?Kernel::ResultOutOfResource.raw:Kernel::ResultInvalidCurrentMemory.raw));
+            }
+            assert(ending.outgoing_move_objects.empty());
+            assert(ending.process.table.Count()==0&&ending.process.table.Pending()==0);
+            assert(borrowed.refs==1&&retained.refs==1);
+        }
+        assert(borrowed.refs==1&&retained.refs==1);
+        std::cout<<"DESTRUCTOR_AFTER_PUBLICATION_PASS mode="<<mode<<"\n";
+    }
 }
 """
 reader=r"""
@@ -188,7 +243,7 @@ u32 read_handle(unsigned attr){
 """
 with tempfile.TemporaryDirectory(prefix="encore-ipc-chain-") as tmp:
     d=Path(tmp);cpp=d/"chain.cpp";c=d/"reader.c";obj=d/"reader.o";exe=d/"chain"
-    cpp.write_text(base+"\n"+writer+"\n"+main);c.write_text(reader)
+    cpp.write_text(base+"\n"+destructor+"\n"+writer+"\n"+main);c.write_text(reader)
     for cc,cxx in (("gcc","g++"),("clang","clang++")):
         assert shutil.which(cc) and shutil.which(cxx)
         for opt in ("-O0","-O2"):

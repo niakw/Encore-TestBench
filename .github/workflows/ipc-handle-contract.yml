@@ -86,14 +86,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/ProsperoEden-Encore
-          ref: 94b1949bfd5ff6bff3b2c7f1eea8f0fe39a97b2c
+          ref: 7ec2093d19d71cf9c77314a8bdbe04370c21814a
           path: engine
           persist-credentials: false
           sparse-checkout: tools/ns2
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/Prospero.Eden-Encore-vendor
-          ref: a8d76a6404a02b28510d316c9330594187417b7d
+          ref: 2ad779f6909e31b98d7011f6f7020411b764ee71
           path: engine/vendor
           persist-credentials: false
           sparse-checkout: |
@@ -119,7 +119,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/Prospero.Eden-Encore-vendor
-          ref: a8d76a6404a02b28510d316c9330594187417b7d
+          ref: 2ad779f6909e31b98d7011f6f7020411b764ee71
           path: vendor
           persist-credentials: false
           sparse-checkout: encore-active/eden/src/core/hle/service/am/service
@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/Prospero.Eden-Encore-vendor
-          ref: a8d76a6404a02b28510d316c9330594187417b7d
+          ref: 2ad779f6909e31b98d7011f6f7020411b764ee71
           path: vendor
           persist-credentials: false
           sparse-checkout: |
@@ -150,5 +150,5 @@ jobs:
           path: libounce
           persist-credentials: false
           sparse-checkout: nx/include
-      - name: Execute combined service writer and client reader contracts
+      - name: Execute combined service writer, reader and abandoned MOVE ownership
         run: python3 -B bench/check_ipc_handle_chain.py vendor libounce
