@@ -157,13 +157,14 @@ def main():
                                      guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
                                                 "-config sdmc:/switch/doom/default.cfg "
                                                 "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg")
-            elif game["id"] == "ns2-nces":
-                # Self-contained RomFS workload: clean exit on Null is not
-                # evidence of an NS2 graphics boot. Use the existing strict
-                # Vulkan capture, without external game data or guest arguments.
+            elif game["id"] in ("ns2-nces", "ns2-cavestory"):
+                # Qualify both existing NS2 binaries with the same strict
+                # graphical oracle. A clean Null exit proves lifecycle only.
+                # No additional or redistributed game assets are introduced.
+                title = "Nic Cage Eats Stuff" if game["id"] == "ns2-nces" else "Cave Story / NXEngine-evo"
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
-                                     samples=1, title="Nic Cage Eats Stuff",
+                                     samples=1, title=title,
                                      expected_generation="NS2")
             elif game["id"] == "ns1-clanbomber":
                 # Interactive SDL workload: an exit-only Null observation cannot
