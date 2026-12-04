@@ -524,6 +524,12 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             standalone.write_bytes(compressed)
             variants = [("plain-exefs", exefs/"main"), ("lz4-exefs", compressed_dir/"main"),
                         ("lz4-nsp", nsp), ("lz4-standalone-nso", standalone)]
+            # These are routing witnesses, NOT encrypted/decrypted NCA or NCZ
+            # tests. Only synthetic PFS0 containing the public ExeFS is used.
+            for extension in ("dnsp", "nsz", "xcz"):
+                alias = root / ("public." + extension)
+                alias.write_bytes(nsp.read_bytes())
+                variants.append(("pfs0-alias-" + extension, alias))
             try:
                 zbic = zbic_nso(original, engine, root, log)
                 zbic_dir = root / "zbic-exefs-input"
@@ -635,6 +641,8 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                         if identities != [nup_identity]:
                             raise ValueError("Missing or incorrect real NUP loader identity")
                     item["status"] = "PASS"
+                    if label.startswith("pfs0-alias-"):
+                        item["reason"] = "Synthetic PFS0 extension routing and guest exit only; no NCA/NCZ or HFS0 proof."
                 except (OSError, ValueError, subprocess.SubprocessError) as exc:
                     item["status"] = "TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL"
                     item["reason"] = str(exc)[:500]
@@ -650,7 +658,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             raise ValueError("source pair or runtime changed during ExeFS test")
         if failures:
             raise ValueError("; ".join(failures))
-        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree, standalone KIP and KIP with BLZ RO section, NS2 LZ4 ExeFS timer/sync/SM/FS fixture, Zstandard NX and NS2 memory/FP/multicore integration (12/12); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
+        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree, standalone KIP and KIP with BLZ RO section, NS2 LZ4 ExeFS timer/sync/SM/FS fixture, Zstandard NX and NS2 memory/FP/multicore integration plus synthetic PFS0 DNSP/NSZ/XCZ aliases (15/15; no NCA/NCZ/HFS0 proof for aliases); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
@@ -811,8 +819,11 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                             stderr_text = stream.read(2_000_000).decode("utf-8", errors="replace")
                         case["process_generation"] = observed_process_generation(stderr_text)
                         if "[ProsperoEden] fatal startup failure: No completed Linux Vulkan frame" in stderr_text.splitlines():
+                            lifecycle = lifecycle_receipt(result.read_text()) if result.is_file() else ""
+                            exit_state = ("guest exited before frame" if "guest_exit_callback\tPASS" in lifecycle.splitlines()
+                                          else "guest exit not established")
                             raise ValueError(
-                                f"{title}: no completed Linux Vulkan frame; "
+                                f"{title}: no completed Linux Vulkan frame; {exit_state}; "
                                 f"KProcess={case['process_generation']}; expected {expected_generation}; "
                                 f"runtime exit={exc.returncode}") from exc
                     raise
