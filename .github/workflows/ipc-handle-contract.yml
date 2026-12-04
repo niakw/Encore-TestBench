@@ -125,3 +125,30 @@ jobs:
           sparse-checkout: encore-active/eden/src/core/hle/service/am/service
       - name: Execute actual Syncpt and GPU IPC methods with simulated references
         run: python3 -B bench/check_ipc_handle_methods.py vendor
+  ipc-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: bench
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: niakw/Prospero.Eden-Encore-vendor
+          ref: a8d76a6404a02b28510d316c9330594187417b7d
+          path: vendor
+          persist-credentials: false
+          sparse-checkout: |
+            encore-active/eden/src/core/hle/service/am/service
+            encore-active/eden/src/core/hle/service/hle_ipc.cpp
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ouncebrew/libounce
+          ref: 00c83479fa023404d71736eaa9afe95fbfc303e8
+          path: libounce
+          persist-credentials: false
+          sparse-checkout: nx/include
+      - name: Execute combined service writer and client reader contracts
+        run: python3 -B bench/check_ipc_handle_chain.py vendor libounce
