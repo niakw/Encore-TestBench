@@ -28,7 +28,7 @@ def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
-def run_logged(args, cwd, out, err, timeout, *, timeout_diagnostic=None):
+def run_logged(args, cwd, out, err, timeout):
     with out.open("ab") as stdout, err.open("ab") as stderr:
         proc = subprocess.Popen(args, cwd=cwd, stdout=stdout, stderr=stderr,
                                 start_new_session=True,
@@ -38,49 +38,96 @@ def run_logged(args, cwd, out, err, timeout, *, timeout_diagnostic=None):
             rc = proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             try:
-                if timeout_diagnostic is not None:
-                    timeout_diagnostic(proc.pid)
-            finally:
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                proc.wait()
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
             raise
         if rc:
             raise subprocess.CalledProcessError(rc, args)
 
-def timeout_gpu_backtrace(group, binary, log):
-    """Capture only the exact emulator in this test's own process group."""
-    expected = binary.resolve()
-    targets = []
-    for entry in Path("/proc").iterdir():
-        if not entry.name.isdecimal():
-            continue
-        pid = int(entry.name)
+
+def replay_timeout_backtrace(args, work, log, timeout):
+    """Launch only this test's ELF under GDB; never attach to another process."""
+    command = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
+               "gdb", "-nx", "-nh", "-iex", "set auto-load off",
+               "--interpreter=mi2", "--args", *args]
+    with log.open("wb") as dst, log.open("rb") as src:
+        proc = subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE,
+                                stdout=dst, stderr=subprocess.STDOUT,
+                                start_new_session=True,
+                                env={**os.environ, "PROSPEROEDEN_DEPS_OFFLINE":"1",
+                                     "PYTHONDONTWRITEBYTECODE":"1"})
+        pending = b""
+        def send(command):
+            proc.stdin.write((command + "\n").encode())
+            proc.stdin.flush()
+        def wait_for(prefixes, seconds):
+            nonlocal pending
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                pending += src.read(65536)
+                while b"\n" in pending:
+                    line, pending = pending.split(b"\n", 1)
+                    if line.startswith(prefixes):
+                        return line
+                if len(pending) > 65536:
+                    pending = b""  # An unbounded inferior output line is not MI evidence.
+                if proc.poll() is not None:
+                    return b""
+                time.sleep(0.05)
+            return b""
         try:
-            if (os.getpgid(pid) == group and entry.stat().st_uid == os.getuid()
-                    and (entry / "exe").resolve(strict=True) == expected):
-                targets.append(pid)
-        except (OSError, RuntimeError):
-            continue
-    with log.open("ab") as dst:
-        if len(targets) != 1:
-            dst.write(f"GDB timeout capture: expected one owned ELF, found {len(targets)}\n".encode())
-            return
-        command = ["gdb", "-nx", "-nh", "-batch", "-iex", "set auto-load off",
-                   "-ex", "set debuginfod enabled off", "-ex", "set pagination off",
-                   "-ex", "set print frame-arguments none", "-ex", "info threads",
-                   "-ex", "thread apply all bt 16", "-ex", "detach", "-p", str(targets[0])]
-        # No replay, no core dump, no global ptrace change. The original
-        # TIMEOUT stays a failure even if the bounded debugger is unavailable.
-        try:
-            result = subprocess.run(command, stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, timeout=6, check=False)
-            dst.write(result.stdout[:100_000])
-            dst.write(f"\nGDB timeout capture rc={result.returncode}\n".encode())
-        except (OSError, subprocess.SubprocessError) as error:
-            dst.write(f"GDB timeout capture unavailable: {error}\n".encode())
+            for setting in ("mi-async on", "confirm off", "pagination off",
+                            "debuginfod enabled off", "disable-randomization off",
+                            "print frame-arguments none"):
+                send("1-gdb-set " + setting)
+                if not wait_for((b"1^done", b"1^error"), 5).startswith(b"1^done"):
+                    raise ValueError("GDB MI setup failed: " + setting)
+            # JIT/fastmem handlers may consume SIGSEGV. The ordinary run retains
+            # its real status; this separate replay observes the blocked threads.
+            send('2-interpreter-exec console "handle SIGSEGV nostop noprint pass"')
+            if not wait_for((b"2^done", b"2^error"), 5).startswith(b"2^done"):
+                raise ValueError("GDB signal configuration failed")
+            send('3-interpreter-exec console "run >replay.stdout 2>replay.stderr &"')
+            if not wait_for((b"3^running", b"3^done", b"3^error"), 5).startswith((b"3^running", b"3^done")):
+                raise ValueError("GDB could not launch the test ELF")
+            stopped = wait_for((b"*stopped,",), timeout)
+            if not stopped and proc.poll() is None:
+                send("4-exec-interrupt --all")
+                stopped = wait_for((b"*stopped,", b"4^error"), 6)
+            if not stopped.startswith(b"*stopped,") or b'reason="exited' in stopped:
+                raise ValueError("GDB replay did not yield a stopped live inferior")
+            send('5-interpreter-exec console "thread apply all bt 16"')
+            if not wait_for((b"5^done", b"5^error"), 6).startswith(b"5^done"):
+                raise ValueError("GDB backtrace unavailable")
+            send("6-gdb-exit")
+            proc.wait(timeout=3)
+        finally:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+            proc.stdin.close()
+
+
+def diagnose_timeout(args, log, timeout, setup=None):
+    """Replay only after the normal NS2 Vulkan observation timed out."""
+    try:
+        with tempfile.TemporaryDirectory(prefix="encore-gdb-timeout-") as tmp:
+            work = Path(tmp)
+            (work / "user").mkdir()
+            if setup is not None:
+                staged = setup(work)
+                if staged is not None:
+                    if digest(staged) != digest(Path(args[1])):
+                        raise ValueError("GDB replay staged executable differs")
+                    args = [args[0], str(staged), *args[2:]]
+            replay_timeout_backtrace(args, work, log, timeout)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        with log.open("ab") as dst:
+            dst.write(("GDB timeout replay unavailable: " + str(error)[:500] + "\n").encode())
 
 
 # Only two exact, observed stdout receipts are non-lifecycle telemetry.
@@ -847,10 +894,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
                                 "sh", "-c", 'exec "$@" >result.tsv 2>stderr.log', "encore-frame",
                                 *args],
-                               work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout,
-                               timeout_diagnostic=(lambda group: timeout_gpu_backtrace(
-                                   group, binary, work/"timeout-gdb.log"))
-                               if expected_generation == "NS2" else None)
+                               work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout)
                     image = work/"host-frame.ppm"
                     if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
                         raise ValueError("No bounded completed Vulkan screenshot")
@@ -861,6 +905,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                           expected_generation=expected_generation)
                     if digest(launch_path) != before:
                         raise ValueError("Guest executable changed during Vulkan observation")
+                except subprocess.TimeoutExpired:
+                    if expected_generation == "NS2":
+                        diagnose_timeout(args, work/"timeout-gdb.log", timeout, setup=setup)
+                    raise  # The diagnostic replay cannot turn a TIMEOUT into PASS.
                 except subprocess.CalledProcessError as exc:
                     # Xvfb reports the child SIGSEGV as 139. Debug the actual
                     # emulator, not the wrapper; never convert the failure to PASS.
