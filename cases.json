@@ -367,6 +367,69 @@
     ]
   },
   {
+    "id": "ns2-ampere-mme-interpreter",
+    "stage": "GPU / soumission",
+    "evidence": "host-component",
+    "formats": [],
+    "commands": [
+      [
+        "c++",
+        "-std=c++20",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-Ivendor/encore-active/eden/src",
+        "tools/ns2/test_ampere_turing_macro.cpp",
+        "-o",
+        "{tmp}/mme"
+      ],
+      [
+        "{tmp}/mme"
+      ]
+    ],
+    "timeout": 180,
+    "anchors": [
+      [
+        "engine",
+        "tools/ns2/test_ampere_turing_macro.cpp",
+        "NativeAmpereMacroState"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/video_core/engines/puller.cpp",
+        "CallNative3D("
+      ]
+    ]
+  },
+  {
+    "id": "ns2-ampere-dma-dispatch",
+    "stage": "GPU / soumission",
+    "evidence": "host-component",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/ns2/check_native_dma_unbound_subchannel_host.py"
+      ]
+    ],
+    "timeout": 240,
+    "anchors": [
+      [
+        "vendor",
+        "encore-active/eden/src/video_core/dma_pusher.cpp",
+        "puller.UsesAmpereEngine("
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/video_core/engines/puller.h",
+        "bool UsesAmpereEngine("
+      ]
+    ]
+  },
+  {
     "id": "ns2-qmd-deferred-fence",
     "evidence": "host-component",
     "formats": [],
