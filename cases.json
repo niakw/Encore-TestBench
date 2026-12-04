@@ -883,6 +883,10 @@
       [
         "python",
         "tools/check-native-vulkan-renderer-handoff-host.py"
+      ],
+      [
+        "python",
+        "tools/check-ps5-present-framebuffer-freshness-host.py"
       ]
     ],
     "timeout": 240,
