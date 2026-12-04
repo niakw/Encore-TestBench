@@ -27,7 +27,7 @@ def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
-def run_logged(args, cwd, out, err, timeout):
+def run_logged(args, cwd, out, err, timeout, *, timeout_diagnostic=None):
     with out.open("ab") as stdout, err.open("ab") as stderr:
         proc = subprocess.Popen(args, cwd=cwd, stdout=stdout, stderr=stderr,
                                 start_new_session=True,
@@ -37,13 +37,50 @@ def run_logged(args, cwd, out, err, timeout):
             rc = proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            proc.wait()
+                if timeout_diagnostic is not None:
+                    timeout_diagnostic(proc.pid)
+            finally:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                proc.wait()
             raise
         if rc:
             raise subprocess.CalledProcessError(rc, args)
+
+def timeout_gpu_backtrace(group, binary, log):
+    """Capture only the exact emulator in this test's own process group."""
+    expected = binary.resolve()
+    targets = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdecimal():
+            continue
+        pid = int(entry.name)
+        try:
+            if (os.getpgid(pid) == group and entry.stat().st_uid == os.getuid()
+                    and (entry / "exe").resolve(strict=True) == expected):
+                targets.append(pid)
+        except (OSError, RuntimeError):
+            continue
+    with log.open("ab") as dst:
+        if len(targets) != 1:
+            dst.write(f"GDB timeout capture: expected one owned ELF, found {len(targets)}\n".encode())
+            return
+        command = ["gdb", "-nx", "-nh", "-batch", "-iex", "set auto-load off",
+                   "-ex", "set debuginfod enabled off", "-ex", "set pagination off",
+                   "-ex", "set print frame-arguments none", "-ex", "info threads",
+                   "-ex", "thread apply all bt 16", "-ex", "detach", "-p", str(targets[0])]
+        # No replay, no core dump, no global ptrace change. The original
+        # TIMEOUT stays a failure even if the bounded debugger is unavailable.
+        try:
+            result = subprocess.run(command, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, timeout=6, check=False)
+            dst.write(result.stdout[:100_000])
+            dst.write(f"\nGDB timeout capture rc={result.returncode}\n".encode())
+        except (OSError, subprocess.SubprocessError) as error:
+            dst.write(f"GDB timeout capture unavailable: {error}\n".encode())
+
 
 # Only two exact, observed stdout receipts are non-lifecycle telemetry.
 # Preserve unknown lines and FAIL receipts so validators remain fail-closed.
@@ -802,7 +839,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
                                 "sh", "-c", 'exec "$@" >result.tsv 2>stderr.log', "encore-frame",
                                 *args],
-                               work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout)
+                               work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout,
+                               timeout_diagnostic=(lambda group: timeout_gpu_backtrace(
+                                   group, binary, work/"timeout-gdb.log"))
+                               if expected_generation == "NS2" else None)
                     image = work/"host-frame.ppm"
                     if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
                         raise ValueError("No bounded completed Vulkan screenshot")
@@ -834,7 +874,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     with log.open("ab") as dst:
                         dst.write(f"\n--- capture {sample}/{samples} ---\n".encode())
                         for p in (result, stderr, guest_log, work/"xvfb-stdout.log",
-                                  work/"xvfb-stderr.log"):
+                                  work/"xvfb-stderr.log", work/"timeout-gdb.log"):
                             if p.is_file():
                                 dst.write(("\n--- " + p.name + " ---\n").encode())
                                 with p.open("rb") as stream:
