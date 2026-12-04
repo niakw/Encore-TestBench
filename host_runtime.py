@@ -89,7 +89,9 @@ def replay_timeout_backtrace(args, work, log, timeout):
             send('2-interpreter-exec console "handle SIGSEGV nostop noprint pass"')
             if not wait_for((b"2^done", b"2^error"), 5).startswith(b"2^done"):
                 raise ValueError("GDB signal configuration failed")
-            send('3-interpreter-exec console "run >replay.stdout 2>replay.stderr &"')
+            # Preserve the exact NRO path and --game/--vulkan from --args.
+            # A CLI run containing redirections replaces the inferior arguments.
+            send("3-exec-run")
             if not wait_for((b"3^running", b"3^done", b"3^error"), 5).startswith((b"3^running", b"3^done")):
                 raise ValueError("GDB could not launch the test ELF")
             stopped = wait_for((b"*stopped,",), timeout)
