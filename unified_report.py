@@ -179,7 +179,7 @@ def main():
               "guest":["host-runtime-link","host-runtime-ipc-fixture","host-runtime-ns2-exefs","host-runtime-vulkan-frame"]+[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
     selected = {
         "host": {"boot-canonical-host-configure", "ns2-ampere-vulkan-semaphore",
-                 "ns2-gpfifo-coherent-resume", "gpu-vulkan-present-handoff"},
+                 "ns2-gpfifo-coherent-resume", "gpu-vulkan-present-handoff", "ns2-vi2-present-order"},
         "guest": {"host-runtime-link", "host-runtime-ipc-fixture", "host-runtime-vulkan-frame",
                   "ns1-2048-input", "ns2-nces", "ns2-nces-input"},
         "radv": set(),

@@ -859,6 +859,10 @@
       [
         "python",
         "tools/ns2/check_native_vi2_present_release_order_host.py"
+      ],
+      [
+        "python",
+        "tools/ns2/check_native_vi2_output_ipc_host.py"
       ]
     ],
     "timeout": 240,
