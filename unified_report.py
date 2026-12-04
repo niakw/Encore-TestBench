@@ -41,6 +41,40 @@ def exact_diagnostics(paths, runtime_link=False):
         return linker[:100] + (["[Additional linker diagnostics in the CI artifact]"] if len(linker) > 100 else [])
     return exact
 
+SYNCPT_TARGET = re.compile(
+    r"\bEDEN_HOST_NS2_SYNCPT_TARGET sample=(\d+) id=(\d+) target=(\d+) increment=(\d+) completion=(\d+) entries=(\d+)\s*$")
+SYNCPT_QUERY = re.compile(
+    r"\bEDEN_HOST_NS2_SYNCPT_QUERY sample=(\d+) id=(\d+) guest=(\d+) retired=(\d+)\s*$")
+
+
+def syncpoint_evidence(paths):
+    """Retain first/last observed reservation and query per syncpoint, not a verdict."""
+    groups = {}
+    seen = set()
+    for path in paths:
+        for line in read_log(path).splitlines():
+            for kind, pattern in (("TARGET", SYNCPT_TARGET), ("QUERY", SYNCPT_QUERY)):
+                match = pattern.search(line)
+                if not match:
+                    continue
+                row = match.group(0).strip()
+                if row in seen:
+                    break
+                seen.add(row)
+                key = (int(match.group(2)), kind)
+                groups.setdefault(key, []).append(row)
+                break
+    output = []
+    for key in sorted(groups)[:24]:
+        rows = groups[key]
+        output.append(rows[0])
+        if len(rows) > 1:
+            output.append(rows[-1])
+    if len(groups) > 24:
+        output.append("[Additional syncpoint IDs in CI artifact]")
+    return output
+
+
 def load(root, name, kind):
     try:
         return read_report(root/name,kind)
@@ -236,6 +270,14 @@ def main():
                     out+=block(snippet)
             else:
                 out+=["Aucun extrait d'erreur disponible pour ce contrôle.",""]
+            if k=="guest" and any(g["id"]==ident and g["generation"]=="NS2" for g in games):
+                syncpoints=syncpoint_evidence(paths)
+                out+=["**Syncpoints NVDRV/GSV observés (premier et dernier échantillon par ID et type) :**",""]
+                if syncpoints:
+                    out+=block("\n".join(syncpoints))
+                    out+=["Réservations TARGET et lectures QUERY sont des observations indépendantes ; elles ne certifient ni la causalité du blocage ni la fin d'une soumission GPU.",""]
+                else:
+                    out+=["Aucun marqueur NVDRV/GSV retenu dans ce journal ; cela ne prouve pas l'absence de soumission.",""]
             anchors=list(source_links(ident,s,ctx))
             if anchors:
                 out+=["**Code réellement présent au SHA testé — points à examiner (pas une preuve de défaut) :**",""]

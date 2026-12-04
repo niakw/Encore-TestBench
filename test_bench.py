@@ -8,7 +8,7 @@ import unittest
 from bench import load_cases
 from publish_report import read_report
 from radv import CHECKS
-from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases
+from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS
 
@@ -32,6 +32,19 @@ class Gate(unittest.TestCase):
             p=Path(tmp)/"game.log"
             p.write_text("Input <Error> ordinary warning\nDebug <Critical> guest fault\n")
             self.assertEqual(exact_diagnostics([p]),["Debug <Critical> guest fault"])
+
+    def test_syncpoint_evidence_keeps_target_and_query_separate(self):
+        target = "EDEN_HOST_NS2_SYNCPT_TARGET sample=1 id=4 target=17 increment=2 completion=2 entries=1"
+        query = "EDEN_HOST_NS2_SYNCPT_QUERY sample=1 id=4 guest=15 retired=15"
+        middle = query.replace("sample=1", "sample=2")
+        last = query.replace("sample=1", "sample=32").replace("guest=15", "guest=16")
+        other = query.replace("id=4", "id=5")
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)/"ns2.log"
+            p.write_text("\n".join([target, query, middle, last, other, target,
+                                    "EDEN_HOST_NS2_SYNCPT_QUERY sample=bad id=4 guest=0 retired=0"]))
+            self.assertEqual(syncpoint_evidence([p,p]), [query,last,target,other])
+            self.assertEqual(syncpoint_evidence([Path(tmp)/"missing.log"]), [])
 
     def test_ns2_linux_graph(self):
         rows = [{"file": "/src/" + owner, "arguments": ["clang++"] +
