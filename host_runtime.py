@@ -402,10 +402,21 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                     except subprocess.CalledProcessError as exc:
                         diagnose_sigsegv(args, log, exc)
                         raise
-                    validate_exefs_receipt(result.read_text(), stderr.read_text(), guest_log.read_text(),
+                    stderr_text = stderr.read_text()
+                    validate_exefs_receipt(result.read_text(), stderr_text, guest_log.read_text(),
                                            standalone=label == "lz4-standalone-nso")
+                    expected_route = {
+                        "lz4-standalone-nso": "kind=nso manual_nca=not_applicable",
+                        "lz4-nup": "kind=nup manual_nca=not_applicable romfs=loader_owned",
+                    }.get(label)
+                    if expected_route is not None:
+                        routes = [line.split("EDEN_CONTENT_PATH ", 1)[1].strip()
+                                  for line in stderr_text.splitlines()
+                                  if "EDEN_CONTENT_PATH " in line]
+                        if routes != [expected_route]:
+                            raise ValueError("Unexpected content-provider route: " + repr(routes))
                     if label == "lz4-nup":
-                        identities = [line for line in stderr.read_text().splitlines()
+                        identities = [line for line in stderr_text.splitlines()
                                       if line.startswith("EDEN_NUP_CONTENT_ID ")]
                         if identities != [nup_identity]:
                             raise ValueError("Missing or incorrect real NUP loader identity")
