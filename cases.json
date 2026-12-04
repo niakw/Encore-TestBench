@@ -746,6 +746,31 @@
     ]
   },
   {
+    "id": "ns2-gpfifo-coherent-resume",
+    "stage": "GPU / soumission",
+    "evidence": "host-component",
+    "formats": [],
+    "commands": [
+      [
+        "python",
+        "tools/ns2/check_native_gpu_command_fetch_owner.py"
+      ]
+    ],
+    "timeout": 240,
+    "anchors": [
+      [
+        "vendor",
+        "encore-active/eden/src/video_core/dma_pusher.cpp",
+        "bool DmaPusher::ResumeNativeAcquire()"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/video_core/dma_pusher.cpp",
+        "void DmaPusher::RefreshQueuedNativeSnapshots()"
+      ]
+    ]
+  },
+  {
     "id": "ns2-gpu-fence-policy",
     "stage": "GPU / soumission",
     "evidence": "host-component",
