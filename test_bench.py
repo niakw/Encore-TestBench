@@ -10,7 +10,7 @@ from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture
-from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS
 
 ROOT=Path(__file__).resolve().parent
 
@@ -120,7 +120,8 @@ class Gate(unittest.TestCase):
 
     def test_ns2_linux_graph(self):
         rows = [{"file": "/src/" + owner, "arguments": ["clang++"] +
-                 (["-DEDEN_HOST_GSV=1"] if i == 0 else [])}
+                 (["-DEDEN_HOST_GSV=1"] if i == 0 else []) +
+                 list(NS2_GRAPH_REQUIRED_DEFINITIONS.get(owner, ()))}
                 for i, owner in enumerate(NS2_GRAPH_OWNERS)]
         require_ns2_graph(rows)
         # Each presentation owner is mandatory even if all GSV IPC owners
@@ -135,6 +136,12 @@ class Gate(unittest.TestCase):
                         [rows[0], {**rows[1], "arguments": ["clang++", "-DPS5_NATIVE=1"]}, *rows[2:]]):
             with self.assertRaises(ValueError):
                 require_ns2_graph(invalid)
+        for owner, definitions in NS2_GRAPH_REQUIRED_DEFINITIONS.items():
+            for definition in definitions:
+                altered = [{**row, "arguments": [a for a in row["arguments"] if a != definition]}
+                           if row["file"].endswith("/" + owner) else row for row in rows]
+                with self.assertRaisesRegex(ValueError, "lacks " + definition):
+                    require_ns2_graph(altered)
 
     def test_vulkan_frame_receipt(self):
         stages = GAME_PREFIX + ["game_capture_shutdown", "core_shutdown", "core_destroyed", "HEADLESS_COMPLETE"]

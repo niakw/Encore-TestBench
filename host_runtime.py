@@ -843,8 +843,28 @@ NS2_GRAPH_OWNERS = (
     "core/hle/service/nvnflinger/hardware_composer.cpp",
     "video_core/gpu_vulkan.cpp",
     "video_core/textures/decoders.cpp",
+    # Source identity alone is insufficient: these owners must actually
+    # compile the portable NS2 runtime branches rather than legacy behavior.
+    "common/cpu_features.cpp",
+    "core/core_timing.cpp",
+    "core/arm/dynarmic/g11/arm_dynarmic_64_host_normal.cpp",
+    "core/loader/nro.cpp",
+    "core/loader/deconstructed_rom_directory.cpp",
+    "core/hle/service/os/process.cpp",
+    "video_core/memory_manager.cpp",
     "video_core/renderer_vulkan/present/layer.cpp",
 )
+
+NS2_GRAPH_REQUIRED_DEFINITIONS = {
+    "common/cpu_features.cpp": ("-DEDEN_NS2_GUEST_COUNTER=1",),
+    "core/core_timing.cpp": ("-DEDEN_NS2_GUEST_COUNTER=1",),
+    "core/arm/dynarmic/g11/arm_dynarmic_64_host_normal.cpp": ("-DEDEN_NS2_GUEST_COUNTER=1",),
+    "core/loader/nro.cpp": ("-DEDEN_NS2_GUEST_COUNTER=1",),
+    "core/loader/deconstructed_rom_directory.cpp": ("-DEDEN_NS2_GUEST_COUNTER=1",),
+    "core/hle/service/os/process.cpp": ("-DEDEN_NS2_PROCESS_RUN_GUARD=1",),
+    "video_core/memory_manager.cpp": ("-DEDEN_NS2_GPU_RANGE_BATCH=1",),
+    "video_core/gpu_vulkan.cpp": ("-DEDEN_NS2_GUEST_COUNTER=1",),
+}
 
 def require_ns2_graph(graph):
     for owner in NS2_GRAPH_OWNERS:
@@ -857,6 +877,9 @@ def require_ns2_graph(graph):
             raise ValueError(f"NS2 Linux graphics owner incorrectly uses PS5_NATIVE: {owner}")
         if owner == NS2_GRAPH_OWNERS[0] and "-DEDEN_HOST_GSV=1" not in args:
             raise ValueError("NS2 Linux SelfController does not activate the real GSV session")
+        for definition in NS2_GRAPH_REQUIRED_DEFINITIONS.get(owner, ()):
+            if definition not in args:
+                raise ValueError(f"NS2 Linux owner {owner} lacks {definition}")
 
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
                          guest_args=None, setup=None, expected_generation="NS1", timeout=90):
