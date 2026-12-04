@@ -57,6 +57,22 @@ def read_report(path, kind):
             item["fixture_sha256"] = case["fixture_sha256"]
         if isinstance(case.get("reason"), str):
             item["reason"] = case["reason"][:500]
+        if kind == "guest" and case["id"] == "host-runtime-ns2-exefs" and "variants" in case:
+            variants = case["variants"]
+            if not isinstance(variants, dict) or len(variants) > 64:
+                raise ValueError("invalid format variants")
+            item["variants"] = {}
+            for name, variant in variants.items():
+                if not IDENT.fullmatch(str(name)) or not isinstance(variant, dict) or variant.get("status") not in STATES:
+                    raise ValueError("invalid format variant")
+                entry = {"status": variant["status"]}
+                if HEX256.fullmatch(str(variant.get("sha256", ""))):
+                    entry["sha256"] = variant["sha256"]
+                if isinstance(variant.get("reason"), str):
+                    entry["reason"] = variant["reason"][:500]
+                item["variants"][name] = entry
+            if item["status"] == "PASS" and (not variants or any(v["status"] != "PASS" or "sha256" not in v for v in item["variants"].values())):
+                raise ValueError("inconsistent successful format aggregate")
         normalized.append(item)
     result = {"source_pair": pair, "status": raw["status"], "cases": normalized,
               "profile": {"host": "linux-host-components", "guest": "linux-host-guest", "radv": "ps5-radv"}[kind],

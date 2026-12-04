@@ -6,6 +6,7 @@ import tempfile
 import struct
 import unittest
 from bench import load_cases
+from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases
 from report_markdown import findings, location
@@ -124,6 +125,25 @@ class Gate(unittest.TestCase):
                                for group in range(3)))
         with self.assertRaises(ValueError):
             services_exefs(nro[:-1], npdm)
+        _, extended = services_exefs(nro, npdm, integration=True)
+        self.assertEqual(struct.unpack_from("<I", extended, 0x100)[0] >> 24, 3)
+        masks = struct.unpack_from("<III", extended, 0x104)
+        for svc in (1,4,5,6,16,41):
+            self.assertTrue(masks[svc//24] & (1 << (5+svc%24)))
+
+    def test_variant_report_preservation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"report.json"
+            case = {"id":"host-runtime-ns2-exefs", "status":"FAIL",
+                    "variants":{"plain-exefs":{"status":"PASS","sha256":"a"*64},
+                                "blz-kip":{"status":"FAIL","reason":"decoder failed"}}}
+            raw = {"schema":1,"status":"FAIL","source_pair":None,"cases":[case]}
+            path.write_text(json.dumps(raw))
+            self.assertEqual(read_report(path,"guest")["cases"][0]["variants"], case["variants"])
+            case["status"] = "PASS"
+            path.write_text(json.dumps(raw))
+            with self.assertRaises(ValueError):
+                read_report(path,"guest")
 
     def test_exefs_receipt(self):
         stages = ["session_start", "core_constructed", "core_initialized",

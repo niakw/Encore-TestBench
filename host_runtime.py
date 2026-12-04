@@ -235,7 +235,7 @@ def validate_exefs_receipt(result, stderr, guest_log, *, standalone=False, servi
                and "extended_acid=1" in line for line in guest_log.splitlines()):
         raise ValueError("Effective ExeFS loader did not confirm extended NPDM")
 
-def services_exefs(nro, npdm):
+def services_exefs(nro, npdm, *, integration=False):
     """Reuse Encore's own freestanding guest code; preserve its virtual layout."""
     if len(nro) < 0x80 or len(nro) > 5*4096 or nro[8:24] != b"HOMEBREWNRO0\0\0\0\0":
         raise ValueError("Expected the existing bounded core fixture NRO")
@@ -259,6 +259,11 @@ def services_exefs(nro, npdm):
         raise ValueError("Unexpected synthetic NS2 metadata")
     svcs = (0x7, 0x8, 0x9, 0xa, 0xb, 0x11, 0x16, 0x17, 0x18,
             0x1e, 0x1f, 0x21, 0x26, 0x27, 0x45)
+    if integration:
+        svcs += (0x1, 0x4, 0x5, 0x6, 0x10, 0x29)
+        # Existing integration guest pins four workers to cores 0..3.
+        core_priority, = struct.unpack_from("<I", meta, 0x100)
+        struct.pack_into("<I", meta, 0x100, (core_priority & 0x00ffffff) | (3 << 24))
     masks = [0xf | (group << 29) for group in range(3)]
     for svc in svcs:
         masks[svc//24] |= 1 << (5 + svc%24)
@@ -368,8 +373,31 @@ def nup_fixture(engine, main, npdm):
     return image, identity
 
 
-def nx_fixture(main, npdm, root):
-    """Use the pinned upstream conformance writer, in RAW-block mode only."""
+class ZstdFixtureCodec:
+    """Independent host libzstd encoder, not the runtime's NX decoder."""
+    @staticmethod
+    def compress(data):
+        lib = ctypes.CDLL("libzstd.so.1")
+        lib.ZSTD_compressBound.argtypes = [ctypes.c_size_t]
+        lib.ZSTD_compressBound.restype = ctypes.c_size_t
+        lib.ZSTD_compress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+        lib.ZSTD_compress.restype = ctypes.c_size_t
+        lib.ZSTD_isError.argtypes = [ctypes.c_size_t]
+        lib.ZSTD_isError.restype = ctypes.c_uint
+        capacity = lib.ZSTD_compressBound(len(data))
+        dst = ctypes.create_string_buffer(capacity)
+        src = ctypes.create_string_buffer(data)
+        size = lib.ZSTD_compress(dst, capacity, src, len(data), 3)
+        if lib.ZSTD_isError(size) or not 0 < size <= capacity:
+            raise ValueError("NX fixture Zstandard encoding failed")
+        result = dst.raw[:size]
+        if not result.startswith(b"\x28\xb5\x2f\xfd"):
+            raise ValueError("NX encoder did not produce a Zstandard frame")
+        return result
+
+
+def nx_fixture(main, npdm, root, *, compress=False):
+    """Use the pinned upstream writer with RAW or independent Zstandard blocks."""
     revision = "5945353a297884108240dd496ad00462961942a4"
     expected_blob = "233281ea756c6fac67bcb22be1bd305a666ef28f"
     url = ("https://raw.githubusercontent.com/fab918/nxformat/" + revision
@@ -381,17 +409,16 @@ def nx_fixture(main, npdm, root):
     blob = hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source).hexdigest()
     if blob != expected_blob:
         raise ValueError("Pinned upstream NX fixture generator mismatch")
-    # Python 3.12 has no compression.zstd module. The upstream writer only
-    # uses it for compressed blocks; disable that optional import explicitly
-    # and request RAW blocks. No decoder or verification code is replaced.
+    # Python 3.12 has no compression.zstd module. Supply only the encoder
+    # dependency via system libzstd; the pinned archive writer is unchanged.
     text = source.decode("utf-8")
     dependency = "from compression import zstd\n"
     if text.count(dependency) != 1:
         raise ValueError("Unexpected upstream NX writer import")
     producer = root / "nx-conformance-writer.py"
-    producer.write_text(text.replace(dependency, "zstd = None  # RAW fixture only\n"),
+    producer.write_text(text.replace(dependency, ""),
                         encoding="utf-8")
-    assemble = runpy.run_path(str(producer))["assemble"]
+    assemble = runpy.run_path(str(producer), init_globals={"zstd": ZstdFixtureCodec})["assemble"]
     title, = struct.unpack_from("<Q", npdm, 0x90)
     image = assemble(app_id=title, platform=2, program_ids=[title],
                      directories=[[("exefs", 1, 1), ("romfs", 1, 2)],
@@ -399,7 +426,7 @@ def nx_fixture(main, npdm, root):
                                   [("fixture.txt", 2, 2)]],
                      file_bytes=[main, npdm, b"Encore public guest fixture"],
                      snapshots=[{"program": 0, "type": 0, "version": 1, "root": 0}],
-                     title="Encore public fixture", publisher=None, compress=False)
+                     title="Encore public fixture", publisher=None, compress=compress)
     if not image.startswith(b"NXAR") or image[4096:4100] != b"NXAR":
         raise ValueError("Expected upstream NX archive with two header slots")
     return image
@@ -518,6 +545,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                 failures.append("lz4-nup preparation: " + str(exc)[:500])
             for label, filename, prepare in (
                 ("lz4-nx-tree", "public.nx", lambda: nx_fixture(compressed, npdm, root)),
+                ("zstd-nx-tree", "public-zstd.nx", lambda: nx_fixture(compressed, npdm, root, compress=True)),
                 ("plain-kip", "public.kip", lambda: kip_fixture(original)),
                 ("blz-kip", "public-blz.kip", lambda: kip_fixture(original, blz=True)),
             ):
@@ -539,6 +567,17 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             except (OSError, ValueError, struct.error) as exc:
                 case["variants"]["ns2-lz4-services"] = {"status": "FAIL", "reason": str(exc)[:500]}
                 failures.append("ns2-lz4-services preparation: " + str(exc)[:500])
+            try:
+                integration_image, integration_meta = services_exefs(
+                    (engine/"build/fixture/core-integration.nro").read_bytes(), npdm, integration=True)
+                integration_dir = root / "ns2-integration-exefs"
+                integration_dir.mkdir()
+                (integration_dir/"main").write_bytes(lz4_nso(integration_image))
+                (integration_dir/"main.npdm").write_bytes(integration_meta)
+                variants.append(("ns2-lz4-integration", integration_dir/"main"))
+            except (OSError, ValueError, struct.error) as exc:
+                case["variants"]["ns2-lz4-integration"] = {"status": "FAIL", "reason": str(exc)[:500]}
+                failures.append("ns2-lz4-integration preparation: " + str(exc)[:500])
             for label, path in variants:
                 work = root / label
                 work.mkdir()
@@ -561,9 +600,18 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                         diagnose_sigsegv(args, log, exc)
                         raise
                     stderr_text = stderr.read_text()
-                    validate_exefs_receipt(result.read_text(), stderr_text, guest_log.read_text(),
+                    guest_text = guest_log.read_text()
+                    validate_exefs_receipt(result.read_text(), stderr_text, guest_text,
                                            standalone=label in ("lz4-standalone-nso", "plain-kip", "blz-kip"),
-                                           services=label == "ns2-lz4-services")
+                                           services=label in ("ns2-lz4-services", "ns2-lz4-integration"))
+                    if label == "ns2-lz4-integration":
+                        # Reuse the engine's exact behavioural oracle, not merely
+                        # marker presence. A failed assertion stays a failed variant.
+                        validate = runpy.run_path(str(engine/"headless/check.py"))["integration"]
+                        try:
+                            validate(guest_text, 1)
+                        except AssertionError as exc:
+                            raise ValueError("NS2 integration oracle failed: " + str(exc)) from exc
                     expected_route = {
                         "lz4-standalone-nso": "kind=nso manual_nca=not_applicable",
                         "lz4-nup": "kind=nup manual_nca=not_applicable romfs=loader_owned",
@@ -576,7 +624,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                                   if "EDEN_CONTENT_PATH " in line]
                         if routes != [expected_route]:
                             raise ValueError("Unexpected content-provider route: " + repr(routes))
-                    if label == "lz4-nx-tree":
+                    if label in ("lz4-nx-tree", "zstd-nx-tree"):
                         title, = struct.unpack_from("<Q", npdm, 0x90)
                         if not any(f"EDEN_EXEFS_GENERATION title={title:016x} " in line
                                    for line in guest_log.read_text().splitlines()):
@@ -602,7 +650,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             raise ValueError("source pair or runtime changed during ExeFS test")
         if failures:
             raise ValueError("; ".join(failures))
-        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree, standalone KIP and KIP with BLZ RO section, and NS2 LZ4 ExeFS timer/sync/SM/FS fixture (10/10); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
+        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO, ZBIC ExeFS, LZ4 NUP, NX extracted tree, standalone KIP and KIP with BLZ RO section, NS2 LZ4 ExeFS timer/sync/SM/FS fixture, Zstandard NX and NS2 memory/FP/multicore integration (12/12); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
