@@ -212,7 +212,7 @@ def qualify(engine, out, host_report, data):
     qualify_exefs(engine, out, data, binary, receipt, exefs)
 
 
-def validate_exefs_receipt(result, stderr, guest_log):
+def validate_exefs_receipt(result, stderr, guest_log, *, standalone=False):
     expected = ["session_start", "core_constructed", "core_initialized",
                 "game_loaded", "cpu_manager_ready", "guest_exit_callback",
                 "core_shutdown", "core_destroyed", "HEADLESS_COMPLETE"]
@@ -220,41 +220,89 @@ def validate_exefs_receipt(result, stderr, guest_log):
         raise ValueError("ExeFS lifecycle did not reach clean guest exit")
     generations = [line for line in stderr.splitlines()
                    if line.startswith("EDEN_HOST_PROCESS_GENERATION ")]
-    if generations != ["EDEN_HOST_PROCESS_GENERATION switch2=1"]:
-        raise ValueError("Real KProcess did not confirm Switch 2 generation")
+    expected_generation = 0 if standalone else 1
+    if generations != [f"EDEN_HOST_PROCESS_GENERATION switch2={expected_generation}"]:
+        raise ValueError("Real KProcess did not confirm expected generation")
     if guest_log.count("hello from HOS") != 1 or "<Critical>" in guest_log:
         raise ValueError("Missing or invalid guest OutputDebugString receipt")
-    if not any("EDEN_EXEFS_GENERATION" in line and "switch2=1" in line
+    if not standalone and not any("EDEN_EXEFS_GENERATION" in line and "switch2=1" in line
                and "extended_acid=1" in line for line in guest_log.splitlines()):
         raise ValueError("Effective ExeFS loader did not confirm extended NPDM")
 
-def lz4_nso(image):
-    """Repackage the verified public NSO; use the installed independent liblz4 encoder."""
+def compressed_nso(image, encode, flags):
+    """Repackage the verified public NSO with the selected real compressor."""
     if len(image) < 0x100 or image[:4] != b"NSO0" or struct.unpack_from("<I", image, 0xC)[0]:
         raise ValueError("Expected the original uncompressed public NSO")
-    lib = ctypes.CDLL("liblz4.so.1")
-    lib.LZ4_compressBound.argtypes = [ctypes.c_int]
-    lib.LZ4_compressBound.restype = ctypes.c_int
-    lib.LZ4_compress_default.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
-    lib.LZ4_compress_default.restype = ctypes.c_int
     packed = bytearray(image[:0x100])
-    struct.pack_into("<I", packed, 0xC, 7)
+    struct.pack_into("<I", packed, 0xC, flags)
     for i in range(3):
         slot = 0x10 + i * 0x10
         off, _, size = struct.unpack_from("<III", image, slot)
         stored, = struct.unpack_from("<I", image, 0x60 + 4*i)
         if not 0 < size <= 0x100000 or stored != size or off < 0x100 or off+size > len(image):
             raise ValueError("Unexpected public NSO segment layout")
-        src = ctypes.create_string_buffer(image[off:off+size])
+        encoded = encode(image[off:off+size])
+        if not encoded:
+            raise ValueError("Empty compressed NSO segment")
+        struct.pack_into("<I", packed, slot, len(packed))
+        struct.pack_into("<I", packed, 0x60 + 4*i, len(encoded))
+        packed.extend(encoded)
+    return bytes(packed)
+
+
+def lz4_nso(image):
+    lib = ctypes.CDLL("liblz4.so.1")
+    lib.LZ4_compressBound.argtypes = [ctypes.c_int]
+    lib.LZ4_compressBound.restype = ctypes.c_int
+    lib.LZ4_compress_default.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    lib.LZ4_compress_default.restype = ctypes.c_int
+    def encode(data):
+        size = len(data)
+        src = ctypes.create_string_buffer(data)
         bound = lib.LZ4_compressBound(size)
         dst = ctypes.create_string_buffer(bound)
         count = lib.LZ4_compress_default(src, dst, size, bound)
         if count <= 0:
             raise ValueError("Independent LZ4 encoding failed")
-        struct.pack_into("<I", packed, slot, len(packed))
-        struct.pack_into("<I", packed, 0x60 + 4*i, count)
-        packed.extend(dst.raw[:count])
-    return bytes(packed)
+        return dst.raw[:count]
+    return compressed_nso(image, encode, 7)
+
+
+def zbic_nso(image, engine, work, log):
+    # Reuse the already materialized, pinned upstream codec sources; compile
+    # only the fixture encoder, not another runtime. Kinnay setup.py uses
+    # the same ZSTD_ZBIC_SUPPORT macro and ZSTD_compress API.
+    source = engine / ".deps/zbic-11b08f27/src"
+    for filename, expected in (
+        ("zstd.c", "72ea32f002daaf267429604d9d2d137a93668666"),
+        ("zstd.h", "75d55829e7adc0d8d38819fe6641cd8d87096cf2"),
+        ("zstd_errors.h", "f29c87e14bd693bfd01fbf5a3eabf95042743735"),
+    ):
+        data = (source/filename).read_bytes()
+        blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+        if blob != expected:
+            raise ValueError("Pinned ZBIC encoder source mismatch: " + filename)
+    shared = work / "fixture-zbic.so"
+    run_logged(["cc", "-O1", "-fPIC", "-shared", "-DZSTD_ZBIC_SUPPORT=1",
+                str(source/"zstd.c"), "-o", str(shared)], work, log, log, 120)
+    lib = ctypes.CDLL(str(shared))
+    lib.ZSTD_compressBound.argtypes = [ctypes.c_size_t]
+    lib.ZSTD_compressBound.restype = ctypes.c_size_t
+    lib.ZSTD_compress.argtypes = [ctypes.c_void_p, ctypes.c_size_t,
+                                 ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+    lib.ZSTD_compress.restype = ctypes.c_size_t
+    lib.ZSTD_isError.argtypes = [ctypes.c_size_t]
+    lib.ZSTD_isError.restype = ctypes.c_uint
+    def encode(data):
+        size = len(data)
+        src = ctypes.create_string_buffer(data)
+        bound = lib.ZSTD_compressBound(size)
+        dst = ctypes.create_string_buffer(bound)
+        count = lib.ZSTD_compress(dst, bound, src, size, 3)
+        if lib.ZSTD_isError(count) or not 0 < count <= bound:
+            raise ValueError("Pinned ZBIC encoding failed")
+        return dst.raw[:count]
+    return compressed_nso(image, encode, 0x87)
 
 
 def extracted_nsp(main, npdm):
@@ -291,9 +339,21 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             nsp.write_bytes(extracted_nsp(compressed, npdm))
             case["fixture_sha256"] = digest(exefs/"main")
             failures = []
-            for label, path in (("plain-exefs", exefs/"main"),
-                                ("lz4-exefs", compressed_dir/"main"),
-                                ("lz4-nsp", nsp)):
+            standalone = root / "standalone.nso"
+            standalone.write_bytes(compressed)
+            variants = [("plain-exefs", exefs/"main"), ("lz4-exefs", compressed_dir/"main"),
+                        ("lz4-nsp", nsp), ("lz4-standalone-nso", standalone)]
+            try:
+                zbic = zbic_nso(original, engine, root, log)
+                zbic_dir = root / "zbic-exefs-input"
+                zbic_dir.mkdir()
+                (zbic_dir/"main").write_bytes(zbic)
+                (zbic_dir/"main.npdm").write_bytes(npdm)
+                variants.append(("zbic-exefs", zbic_dir/"main"))
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                case["variants"]["zbic-exefs"] = {"status": "FAIL", "reason": str(exc)[:500]}
+                failures.append("zbic-exefs preparation: " + str(exc)[:500])
+            for label, path in variants:
                 work = root / label
                 work.mkdir()
                 (work/"user").mkdir()
@@ -313,7 +373,8 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
                     except subprocess.CalledProcessError as exc:
                         diagnose_sigsegv(args, log, exc)
                         raise
-                    validate_exefs_receipt(result.read_text(), stderr.read_text(), guest_log.read_text())
+                    validate_exefs_receipt(result.read_text(), stderr.read_text(), guest_log.read_text(),
+                                           standalone=label == "lz4-standalone-nso")
                     item["status"] = "PASS"
                 except (OSError, ValueError, subprocess.SubprocessError) as exc:
                     item["status"] = "TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL"
@@ -330,7 +391,7 @@ def qualify_exefs(engine, out, data, binary, receipt, case):
             raise ValueError("source pair or runtime changed during ExeFS test")
         if failures:
             raise ValueError("; ".join(failures))
-        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS and LZ4 NSP/PFS0 (3/3); Switch 2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
+        case.update(status="PASS", reason="Public NSO executed via real plain ExeFS, LZ4 ExeFS, LZ4 NSP/PFS0, standalone LZ4 NSO and ZBIC ExeFS (5/5); expected NS1/NS2 KProcess classification, guest debug output and clean exit verified; no GPU or retail game proof",
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",
