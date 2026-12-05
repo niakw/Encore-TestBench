@@ -65,6 +65,7 @@ def replay_timeout_backtrace(args, work, log, timeout):
 
 
 def _replay_timeout_mi(command, work, log, timeout, master, tty):
+    (work / "spirv").mkdir()
     with log.open("wb") as dst, log.open("rb") as src, (work/"inferior.log").open("wb") as guest:
         proc = subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE,
                                 stdout=dst, stderr=subprocess.STDOUT,
@@ -76,7 +77,9 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                                      "VK_INSTANCE_LAYERS":"VK_LAYER_KHRONOS_validation",
                                      "VK_LOADER_DEBUG":"error,warn,layer",
                                      # Mesa already exposes command execution receipts; no new runtime hooks.
-                                     "LVP_CMD_DEBUG":"1"})
+                                     "LVP_CMD_DEBUG":"1",
+                                     "MESA_SPIRV_DUMP_PATH":str(work / "spirv"),
+                                     "MESA_SHADER_CACHE_DISABLE":"1"})
         pending = b""
         inferior_fd = None
         inferior_pid = None
@@ -242,6 +245,56 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
             drain_guest()
 
 
+def summarize_replay_spirv(work):
+    """Validate actual driver-received modules; publish metadata, not binaries."""
+    directory = work / "spirv"
+    receipt = work / "spirv-validation.txt"
+    deadline = time.monotonic() + 12
+    with receipt.open("w") as out:
+        if not directory.is_dir() or directory.is_symlink():
+            print("SPIRV_CAPTURE_UNAVAILABLE", file=out)
+            return
+        modules = sorted((p for p in directory.iterdir()
+                          if p.is_file() and not p.is_symlink()
+                          and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{8,128}\.(?:vert|frag|geom|tesc|tese|comp|mesh|task|spv)", p.name)
+                          and 20 <= p.stat().st_size <= 1024*1024),
+                         key=lambda p: (p.stat().st_mtime_ns, p.name))
+        print(f"SPIRV_CAPTURE_COUNT {len(modules)} (includes driver/internal shaders)", file=out)
+        if not modules:
+            print("SPIRV_CAPTURE_UNAVAILABLE", file=out)
+        for module in modules[-32:]:
+            if time.monotonic() >= deadline:
+                print("SPIRV_VALIDATION_BUDGET_EXHAUSTED", file=out)
+                break
+            with module.open("rb") as stream:
+                if stream.read(4) != bytes.fromhex("03022307"):
+                    print(f"SPIRV_CAPTURE_INVALID_MAGIC {module.name}", file=out)
+                    continue
+            print(f"MODULE {module.name} bytes={module.stat().st_size} sha256={digest(module)}", file=out)
+            for tool in (("spirv-val", "--target-env", "vulkan1.3"),
+                         ("spirv-dis", "--no-color")):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    print("SPIRV_VALIDATION_BUDGET_EXHAUSTED", file=out)
+                    break
+                try:
+                    result = subprocess.run([*tool, str(module)], capture_output=True,
+                                            text=True, errors="replace", timeout=min(2, remaining))
+                except (OSError, subprocess.SubprocessError) as error:
+                    print(f"{tool[0]} unavailable: {str(error)[:300]}", file=out)
+                    continue
+                print(f"{tool[0]} exit={result.returncode}", file=out)
+                if tool[0] == "spirv-val":
+                    print((result.stderr + result.stdout)[:2000], file=out)
+                elif result.returncode == 0:
+                    # Only interface/descriptor/type metadata, not shader bodies.
+                    metadata = [line.strip() for line in result.stdout.splitlines()
+                                if re.search(r"\bOp(?:EntryPoint|ExecutionMode|Capability|Extension|Decorate|MemberDecorate|TypePointer|TypeArray|TypeRuntimeArray|TypeStruct|TypeImage|TypeSampledImage|Variable)\b", line)]
+                    print("\n".join(metadata[:256])[:20000], file=out)
+                else:
+                    print(result.stderr[:1000], file=out)
+
+
 def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
     """Replay only after the normal NS2 Vulkan observation timed out."""
     try:
@@ -261,10 +314,12 @@ def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
                     dst.write(("GDB timeout replay unavailable: " + str(error)[:500] + "\n").encode())
             finally:
                 if trace_dir is not None:
+                    summarize_replay_spirv(work)
                     return archive_runtime_streams(trace_dir, {
                         "debugger.log": log,
                         "inferior.log": work/"inferior.log",
                         "thread-waits.txt": work/"thread-waits.txt",
+                        "spirv-validation.txt": work/"spirv-validation.txt",
                         "eden_log.txt": work/"user/log/eden_log.txt",
                         "eden_log.txt.old": work/"user/log/eden_log.txt.old",
                     }, phase="separate-timeout-replay")
