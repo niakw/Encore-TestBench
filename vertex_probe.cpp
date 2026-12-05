@@ -41,7 +41,7 @@ int main(int argc, char** argv) try {
 
     VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     app.pApplicationName = "Encore vertex-only witness";
-    app.apiVersion = VK_API_VERSION_1_2;
+    app.apiVersion = VK_API_VERSION_1_3;
     VkInstanceCreateInfo ici{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
     ici.pApplicationInfo = &app;
     VkInstance instance{};
@@ -59,7 +59,7 @@ int main(int argc, char** argv) try {
     std::printf("VERTEX_PROBE_DEVICE %s driver=%u api=%u\n",
                 props.properties.deviceName, props.properties.driverVersion,
                 props.properties.apiVersion);
-    if (props.properties.apiVersion < VK_API_VERSION_1_2 ||
+    if (props.properties.apiVersion < VK_API_VERSION_1_3 ||
         props.properties.limits.maxUniformBufferRange < 65536 ||
         !float_controls.shaderSignedZeroInfNanPreserveFloat32)
         return skip("shader device contract");

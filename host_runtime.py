@@ -270,10 +270,11 @@ def probe_captured_vertex(module, work):
     try:
         # Validate the precise module with the feature the witness enables.
         validated = subprocess.run(
-            ["spirv-val", "--target-env", "vulkan1.2", "--uniform-buffer-standard-layout", str(module)],
+            ["spirv-val", "--target-env", "vulkan1.3", "--uniform-buffer-standard-layout", str(module)],
             capture_output=True, text=True, errors="replace", timeout=2)
         if validated.returncode != 0:
-            return "VERTEX_PROBE_UNAVAILABLE validation_failed\n"
+            return ("VERTEX_PROBE_UNAVAILABLE validation_failed target=vulkan1.3\n"
+                    + (validated.stderr + validated.stdout)[:3000])
         build = subprocess.run(["c++", "-std=c++20", "-O2", str(source),
                                 "-lvulkan", "-o", str(executable)],
                                capture_output=True, text=True, errors="replace", timeout=12)
