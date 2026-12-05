@@ -303,7 +303,28 @@ def summarize_replay_spirv(work):
                     continue
                 print(f"{tool[0]} exit={result.returncode}", file=out)
                 if tool[0] == "spirv-val":
-                    print((result.stderr + result.stdout)[:2000], file=out)
+                    diagnostic = result.stderr + result.stdout
+                    print(diagnostic[:2000], file=out)
+                    # Preserve the baseline result. A second validation can
+                    # distinguish a feature-dependent layout from other errors;
+                    # it does not establish that the device enabled the feature.
+                    if (result.returncode != 0 and
+                        "uniform buffer" in diagnostic.lower() and
+                        ("stride" in diagnostic.lower() or "layout" in diagnostic.lower())):
+                        remaining = deadline - time.monotonic()
+                        if remaining > 0:
+                            try:
+                                alternate = subprocess.run(
+                                    [*tool, "--uniform-buffer-standard-layout", str(module)],
+                                    capture_output=True, text=True, errors="replace",
+                                    timeout=min(2, remaining))
+                                print("spirv-val uniform-buffer-standard-layout "
+                                      f"exit={alternate.returncode} (conditional feature check)",
+                                      file=out)
+                                print((alternate.stderr + alternate.stdout)[:2000], file=out)
+                            except (OSError, subprocess.SubprocessError) as error:
+                                print("spirv-val conditional check unavailable: "
+                                      + str(error)[:300], file=out)
                 elif result.returncode == 0:
                     # Only interface/descriptor/type metadata, not shader bodies.
                     metadata = [line.strip() for line in result.stdout.splitlines()
