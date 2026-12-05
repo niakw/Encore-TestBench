@@ -79,6 +79,7 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                                      # Mesa already exposes command execution receipts; no new runtime hooks.
                                      "LVP_CMD_DEBUG":"1",
                                      "MESA_SPIRV_DUMP_PATH":str(work / "spirv"),
+                                     "EDEN_HOST_SPIRV_DUMP":"1",
                                      "MESA_SHADER_CACHE_DISABLE":"1"})
         pending = b""
         inferior_fd = None
@@ -175,7 +176,16 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                 dst.write(b"ENCORE_GDB_FIRST_CHANCE " + stopped + b"\n")
                 dst.flush()
                 send(f"8-stack-list-frames --thread {tid} 0 23")
-                wait_for((b"8^done", b"8^error"), 2)
+                stack = wait_for((b"8^done", b"8^error"), 2)
+                # This same driver SIGSEGV has already been confirmed fatal
+                # by core-dump evidence in both guests. Preserve its stack,
+                # do not spend the remaining replay budget in the core pipe.
+                if (b'signal-name="SIGSEGV"' in stopped and
+                    re.search(rb'from="[^"]*/libvulkan_lvp\.so"', stopped) and
+                    stack.startswith(b"8^done")):
+                    dst.write(b"ENCORE_GDB_DRIVER_FAULT_CAPTURED\n")
+                    dst.flush()
+                    return
                 if faults >= 64:
                     raise ValueError("GDB first-chance limit reached; no fatal attribution inferred")
                 # Continue only the reported stopped thread. The configured
@@ -247,22 +257,30 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
 
 def summarize_replay_spirv(work):
     """Validate actual driver-received modules; publish metadata, not binaries."""
-    directory = work / "spirv"
     receipt = work / "spirv-validation.txt"
     deadline = time.monotonic() + 12
     with receipt.open("w") as out:
-        if not directory.is_dir() or directory.is_symlink():
-            print("SPIRV_CAPTURE_UNAVAILABLE", file=out)
-            return
-        modules = sorted((p for p in directory.iterdir()
-                          if p.is_file() and not p.is_symlink()
-                          and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{8,128}\.(?:vert|frag|geom|tesc|tese|comp|mesh|task|spv)", p.name)
-                          and 20 <= p.stat().st_size <= 1024*1024),
-                         key=lambda p: (p.stat().st_mtime_ns, p.name))
+        modules = []
+        for source, directory, pattern in (
+            ("Encore", work / "user" / "dump", r"[0-9a-fA-F]{16}_[0-9a-fA-F]{16}\.spv"),
+            ("Mesa", work / "spirv", r"(?:0x)?[0-9a-fA-F]{8,128}\.(?:vert|frag|geom|tesc|tese|comp|mesh|task|spv)"),
+        ):
+            found = []
+            if directory.is_dir() and not directory.is_symlink() and not directory.parent.is_symlink():
+                for p in directory.iterdir():
+                    if (p.is_file() and not p.is_symlink()
+                        and re.fullmatch(pattern, p.name)
+                        and 20 <= p.stat().st_size <= 1024*1024):
+                        found.append(p)
+                found.sort(key=lambda p: (p.stat().st_mtime_ns, p.name))
+            print(f"SPIRV_CAPTURE_SOURCE {source} count={len(found)}", file=out)
+            # Prefer real Encore shader modules if Mesa produced many
+            # internal modules. The budget remains bounded across both.
+            modules.extend((source, p) for p in found[-32:])
         print(f"SPIRV_CAPTURE_COUNT {len(modules)} (includes driver/internal shaders)", file=out)
         if not modules:
             print("SPIRV_CAPTURE_UNAVAILABLE", file=out)
-        for module in modules[-32:]:
+        for source, module in modules[:32]:
             if time.monotonic() >= deadline:
                 print("SPIRV_VALIDATION_BUDGET_EXHAUSTED", file=out)
                 break
@@ -270,7 +288,7 @@ def summarize_replay_spirv(work):
                 if stream.read(4) != bytes.fromhex("03022307"):
                     print(f"SPIRV_CAPTURE_INVALID_MAGIC {module.name}", file=out)
                     continue
-            print(f"MODULE {module.name} bytes={module.stat().st_size} sha256={digest(module)}", file=out)
+            print(f"MODULE {source} {module.name} bytes={module.stat().st_size} sha256={digest(module)}", file=out)
             for tool in (("spirv-val", "--target-env", "vulkan1.3"),
                          ("spirv-dis", "--no-color")):
                 remaining = deadline - time.monotonic()
