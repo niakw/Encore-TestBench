@@ -4,6 +4,7 @@ import ctypes
 import hashlib
 import json
 import os
+import pty
 import re
 import runpy
 import shlex
@@ -52,23 +53,57 @@ def replay_timeout_backtrace(args, work, log, timeout):
     command = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
                "gdb", "-nx", "-nh", "-iex", "set auto-load off",
                "--interpreter=mi2", "--args", *args]
-    with log.open("wb") as dst, log.open("rb") as src:
+    # Keep guest output out of the MI protocol. In particular a guest cannot
+    # fabricate a thread-group-started record or hide a real stop notification.
+    master, slave = pty.openpty()
+    os.set_blocking(master, False)
+    try:
+        _replay_timeout_mi(command, work, log, timeout, master, os.ttyname(slave))
+    finally:
+        os.close(slave)
+        os.close(master)
+
+
+def _replay_timeout_mi(command, work, log, timeout, master, tty):
+    with log.open("wb") as dst, log.open("rb") as src, (work/"inferior.log").open("wb") as guest:
         proc = subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE,
                                 stdout=dst, stderr=subprocess.STDOUT,
                                 start_new_session=True,
                                 env={**os.environ, "PROSPEROEDEN_DEPS_OFFLINE":"1",
                                      "PYTHONDONTWRITEBYTECODE":"1"})
         pending = b""
+        inferior_fd = None
         def send(command):
             proc.stdin.write((command + "\n").encode())
             proc.stdin.flush()
+        def drain_guest():
+            # A bounded nonblocking drain keeps the inferior's PTY writable
+            # while the debugger and the original timeout retain their bounds.
+            for _ in range(32):
+                try:
+                    chunk = os.read(master, 16384)
+                except BlockingIOError:
+                    break
+                if not chunk:
+                    break
+                guest.write(chunk)
+            guest.flush()
         def wait_for(prefixes, seconds):
-            nonlocal pending
+            nonlocal pending, inferior_fd
             deadline = time.monotonic() + seconds
             while time.monotonic() < deadline:
+                drain_guest()
                 pending += src.read(65536)
                 while b"\n" in pending:
                     line, pending = pending.split(b"\n", 1)
+                    # Hold a Linux pidfd for the inferior launched by THIS
+                    # debugger, never resolve a process name or reuse a PID.
+                    started = re.fullmatch(rb'=thread-group-started,id="i1",pid="([1-9][0-9]*)"', line)
+                    if started and inferior_fd is None:
+                        try:
+                            inferior_fd = os.pidfd_open(int(started[1]))
+                        except OSError:
+                            pass  # The ordinary MI interrupt remains available.
                     if line.startswith(prefixes):
                         return line
                 if len(pending) > 65536:
@@ -89,6 +124,12 @@ def replay_timeout_backtrace(args, work, log, timeout):
             send('2-interpreter-exec console "handle SIGSEGV nostop noprint pass"')
             if not wait_for((b"2^done", b"2^error"), 5).startswith(b"2^done"):
                 raise ValueError("GDB signal configuration failed")
+            send('2-interpreter-exec console "handle SIGSTOP stop print nopass"')
+            if not wait_for((b"2^done", b"2^error"), 5).startswith(b"2^done"):
+                raise ValueError("GDB SIGSTOP configuration failed")
+            send("2-inferior-tty-set " + tty)
+            if not wait_for((b"2^done", b"2^error"), 5).startswith(b"2^done"):
+                raise ValueError("GDB could not isolate inferior output")
             # Preserve the exact NRO path and --game/--vulkan from --args.
             # A CLI run containing redirections replaces the inferior arguments.
             send("3-exec-run")
@@ -97,7 +138,18 @@ def replay_timeout_backtrace(args, work, log, timeout):
             stopped = wait_for((b"*stopped,",), timeout)
             if not stopped and proc.poll() is None:
                 send("4-exec-interrupt --all")
-                stopped = wait_for((b"*stopped,", b"4^error"), 6)
+                stopped = wait_for((b"*stopped,", b"4^error"), 3)
+                # Repeated real replays accepted the MI interrupt but never
+                # reported a stop. A blocked SIGINT must not cost another
+                # full replay: SIGSTOP is unmaskable and the pidfd prevents
+                # signalling a recycled PID. GDB consumes it, not the guest.
+                if not stopped.startswith(b"*stopped,") and inferior_fd is not None:
+                    try:
+                        signal.pidfd_send_signal(inferior_fd, signal.SIGSTOP)
+                    except OSError:
+                        pass
+                    else:
+                        stopped = wait_for((b"*stopped,",), 3)
             if not stopped.startswith(b"*stopped,") or b'reason="exited' in stopped:
                 raise ValueError("GDB replay did not yield a stopped live inferior")
             send('5-interpreter-exec console "thread apply all bt 16"')
@@ -106,12 +158,22 @@ def replay_timeout_backtrace(args, work, log, timeout):
             send("6-gdb-exit")
             proc.wait(timeout=3)
         finally:
+            if inferior_fd is not None:
+                try:
+                    # An inferior with its own PTY may have a different
+                    # process group. Reap only our pinned replay process.
+                    signal.pidfd_send_signal(inferior_fd, signal.SIGKILL)
+                except OSError:
+                    pass
+                finally:
+                    os.close(inferior_fd)
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
             proc.wait()
             proc.stdin.close()
+            drain_guest()
 
 
 def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
@@ -135,6 +197,7 @@ def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
                 if trace_dir is not None:
                     return archive_runtime_streams(trace_dir, {
                         "debugger.log": log,
+                        "inferior.log": work/"inferior.log",
                         "eden_log.txt": work/"user/log/eden_log.txt",
                         "eden_log.txt.old": work/"user/log/eden_log.txt.old",
                     }, phase="separate-timeout-replay")
