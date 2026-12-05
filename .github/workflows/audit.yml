@@ -144,14 +144,16 @@ jobs:
           if ! curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --max-filesize 268435456 "https://debuginfod.ubuntu.com/buildid/$build_id/debuginfo" -o "$symbols" || ! matches "$symbols"; then
             # Use Ubuntu's signed debug archive, exact installed package version,
             # and extract symbols only. Never replace or upgrade the Vulkan driver.
+            # The official ddeb archive advertises HTTP; APT authenticates the
+            # signed index and package digest with the Ubuntu debug keyring.
             keyring=/usr/share/keyrings/ubuntu-dbgsym-keyring.gpg
             if [[ ! -r "$keyring" ]]; then
               timeout 30 sudo apt-get -y --no-install-recommends install ubuntu-dbgsym-keyring || true
             fi
             if [[ -r "$keyring" ]]; then
               mkdir -p "$work/lists/partial"
-              printf 'deb [signed-by=%s] https://ddebs.ubuntu.com noble main universe\ndeb [signed-by=%s] https://ddebs.ubuntu.com noble-updates main universe\n' "$keyring" "$keyring" > "$work/debug.list"
-              apt_opts=(-o "Dir::Etc::sourcelist=$work/debug.list" -o "Dir::Etc::sourceparts=-" -o "Dir::State::lists=$work/lists" -o "Dir::Cache::pkgcache=" -o "Dir::Cache::srcpkgcache=" -o Acquire::Retries=0 -o Acquire::https::Timeout=15 -o APT::Update::Error-Mode=any)
+              printf 'deb [signed-by=%s] http://ddebs.ubuntu.com noble main universe\ndeb [signed-by=%s] http://ddebs.ubuntu.com noble-updates main universe\n' "$keyring" "$keyring" > "$work/debug.list"
+              apt_opts=(-o "Dir::Etc::sourcelist=$work/debug.list" -o "Dir::Etc::sourceparts=-" -o "Dir::State::lists=$work/lists" -o "Dir::Cache::pkgcache=" -o "Dir::Cache::srcpkgcache=" -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false -o APT::Update::Error-Mode=any)
               if timeout 60 apt-get "${apt_opts[@]}" update && (cd "$work" && timeout 60 apt-get "${apt_opts[@]}" download "mesa-vulkan-drivers-dbgsym=$version"); then
                 shopt -s nullglob
                 packages=("$work"/mesa-vulkan-drivers-dbgsym_*)
