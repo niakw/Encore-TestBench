@@ -122,23 +122,47 @@ jobs:
           python3 -B radv.py --source-only --engine engine --output audit-data/radv 2>&1 | tee audit-data/radv/suite.log
       - name: Preload matching Lavapipe debug symbols (bounded host-only lookup)
         if: ${{ steps.setup.outcome == 'success' && env.AUDIT_SCOPE == 'ns2-graphics' }}
+        timeout-minutes: 5
+        continue-on-error: true
         run: |
           set -euo pipefail
           export LC_ALL=C
           driver="/usr/lib/x86_64-linux-gnu/libvulkan_lvp.so"
           build_id="$(readelf -n "$driver" | awk '/Build ID:/ {print $3; exit}')"
-          dpkg-query -W mesa-vulkan-drivers
+          version="$(dpkg-query -W -f='${Version}' mesa-vulkan-drivers)"
           [[ "$build_id" =~ ^[0-9a-f]{40}$ ]]
-          printf 'Lavapipe ELF build ID: %s\n' "$build_id"
-          symbols="$(mktemp)"
-          trap 'rm -f "$symbols"' EXIT
-          if ! curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 75 --max-filesize 268435456 "https://debuginfod.ubuntu.com/buildid/$build_id/debuginfo" -o "$symbols"; then
-            echo '::warning::Exact Lavapipe symbols unavailable; replay remains unsymbolized'
-            exit 0
+          printf 'Lavapipe version: %s; ELF build ID: %s\n' "$version" "$build_id"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          symbols="$work/debuginfo"
+          matches() {
+            local id
+            [[ -f "$1" ]] || return 1
+            id="$(readelf -n "$1" | awk '/Build ID:/ {print $3; exit}')" || return 1
+            [[ "$id" == "$build_id" ]]
+          }
+          if ! curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --max-filesize 268435456 "https://debuginfod.ubuntu.com/buildid/$build_id/debuginfo" -o "$symbols" || ! matches "$symbols"; then
+            # Use Ubuntu's signed debug archive, exact installed package version,
+            # and extract symbols only. Never replace or upgrade the Vulkan driver.
+            keyring=/usr/share/keyrings/ubuntu-dbgsym-keyring.gpg
+            if [[ ! -r "$keyring" ]]; then
+              timeout 30 sudo apt-get -y --no-install-recommends install ubuntu-dbgsym-keyring || true
+            fi
+            if [[ -r "$keyring" ]]; then
+              mkdir -p "$work/lists/partial"
+              printf 'deb [signed-by=%s] https://ddebs.ubuntu.com noble main universe\ndeb [signed-by=%s] https://ddebs.ubuntu.com noble-updates main universe\n' "$keyring" "$keyring" > "$work/debug.list"
+              apt_opts=(-o "Dir::Etc::sourcelist=$work/debug.list" -o "Dir::Etc::sourceparts=-" -o "Dir::State::lists=$work/lists" -o "Dir::Cache::pkgcache=" -o "Dir::Cache::srcpkgcache=" -o Acquire::Retries=0 -o Acquire::https::Timeout=15 -o APT::Update::Error-Mode=any)
+              if timeout 60 apt-get "${apt_opts[@]}" update && (cd "$work" && timeout 60 apt-get "${apt_opts[@]}" download "mesa-vulkan-drivers-dbgsym=$version"); then
+                shopt -s nullglob
+                packages=("$work"/mesa-vulkan-drivers-dbgsym_*)
+                if [[ "${#packages[@]}" == 1 ]] && timeout 35 dpkg-deb -x "${packages[0]}" "$work/extracted"; then
+                  symbols="$work/extracted/usr/lib/debug/.build-id/${build_id:0:2}/${build_id:2}.debug"
+                fi
+              fi
+            fi
           fi
-          symbol_id="$(readelf -n "$symbols" | awk '/Build ID:/ {print $3; exit}')"
-          if [[ "$symbol_id" != "$build_id" ]]; then
-            echo '::warning::Rejected mismatched Lavapipe debug symbols'
+          if ! matches "$symbols"; then
+            echo '::warning::Exact Lavapipe symbols unavailable; replay remains unsymbolized'
             exit 0
           fi
           sudo install -D -m 0644 "$symbols" "/usr/lib/debug/.build-id/${build_id:0:2}/${build_id:2}.debug"
