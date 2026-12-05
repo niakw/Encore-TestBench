@@ -255,10 +255,48 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
             drain_guest()
 
 
+# Exact shared vertex module observed in the public NS2 homebrew captures.
+# This is a fixed diagnostic input identity, not a title/runtime workaround.
+VERTEX_PROBE_SHA256 = "58647c499e3a08e3d9c4afe52bd229a647cd777cee9cb6550b87b04a5e4a171c"
+_vertex_probe_result = None
+
+def probe_captured_vertex(module, work):
+    global _vertex_probe_result
+    if _vertex_probe_result is not None:
+        return "VERTEX_PROBE_REUSED identical_sha256\n" + _vertex_probe_result
+    source = Path(__file__).resolve().with_name("vertex_probe.cpp")
+    executable = work / "vertex-probe"
+    result = ""
+    try:
+        # Validate the precise module with the feature the witness enables.
+        validated = subprocess.run(
+            ["spirv-val", "--target-env", "vulkan1.2", "--uniform-buffer-standard-layout", str(module)],
+            capture_output=True, text=True, errors="replace", timeout=2)
+        if validated.returncode != 0:
+            return "VERTEX_PROBE_UNAVAILABLE validation_failed\n"
+        build = subprocess.run(["c++", "-std=c++20", "-O2", str(source),
+                                "-lvulkan", "-o", str(executable)],
+                               capture_output=True, text=True, errors="replace", timeout=12)
+        if build.returncode != 0:
+            return "VERTEX_PROBE_UNAVAILABLE compile_failed\n" + build.stderr[:3000]
+        run = subprocess.run([str(executable), str(module)], cwd=work,
+                             capture_output=True, text=True, errors="replace", timeout=12)
+        result = f"VERTEX_PROBE_EXIT {run.returncode}\n" + (run.stdout + run.stderr)[:6000]
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or b""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        result = "VERTEX_PROBE_TIMEOUT\n" + output[:6000]
+    except OSError as error:
+        result = "VERTEX_PROBE_UNAVAILABLE " + str(error)[:300]
+    _vertex_probe_result = result
+    return result
+
 def summarize_replay_spirv(work):
     """Validate actual driver-received modules; publish metadata, not binaries."""
     receipt = work / "spirv-validation.txt"
     deadline = time.monotonic() + 12
+    vertex_candidate = None
     with receipt.open("w") as out:
         modules = []
         for source, directory, pattern in (
@@ -288,7 +326,10 @@ def summarize_replay_spirv(work):
                 if stream.read(4) != bytes.fromhex("03022307"):
                     print(f"SPIRV_CAPTURE_INVALID_MAGIC {module.name}", file=out)
                     continue
-            print(f"MODULE {source} {module.name} bytes={module.stat().st_size} sha256={digest(module)}", file=out)
+            module_digest = digest(module)
+            print(f"MODULE {source} {module.name} bytes={module.stat().st_size} sha256={module_digest}", file=out)
+            if source == "Encore" and module_digest == VERTEX_PROBE_SHA256:
+                vertex_candidate = module
             for tool in (("spirv-val", "--target-env", "vulkan1.3"),
                          ("spirv-dis", "--no-color")):
                 remaining = deadline - time.monotonic()
@@ -332,6 +373,11 @@ def summarize_replay_spirv(work):
                     print("\n".join(metadata[:256])[:20000], file=out)
                 else:
                     print(result.stderr[:1000], file=out)
+
+        if vertex_candidate is None:
+            print("VERTEX_PROBE_NOT_TESTED exact observed module absent", file=out)
+        else:
+            print(probe_captured_vertex(vertex_candidate, work), file=out)
 
 
 def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
