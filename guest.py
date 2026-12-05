@@ -68,8 +68,9 @@ def main():
     focused = args.scope == "ns2-graphics"
     games = json.loads((ROOT / "games.json").read_text())
     if focused:
-        games = [game for game in games if game["id"] in {"ns1-2048", "ns2-nces"}]
-        if {game["id"] for game in games} != {"ns1-2048", "ns2-nces"}:
+        focused_ids = {"ns1-2048", "ns2-nces", "ns2-cavestory"}
+        games = [game for game in games if game["id"] in focused_ids]
+        if {game["id"] for game in games} != focused_ids:
             p.error("focused reference inputs missing from game manifest")
     engine, out = args.engine.resolve(), args.output.resolve()
     if out.is_relative_to(engine):
@@ -202,7 +203,7 @@ def main():
     passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
     failed = any(c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
     required = expected | {BUILD_ID, FIXTURE_ID, FRAME_ID}
-    required |= {"ns2-nces"} if focused else {EXEFS_ID}
+    required |= {"ns2-nces", "ns2-cavestory"} if focused else {EXEFS_ID}
     return 0 if expected and required <= passed and data["source_pair"] and not data.get("error") and not failed else 1
 
 if __name__ == "__main__":

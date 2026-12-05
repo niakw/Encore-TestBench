@@ -181,7 +181,8 @@ def main():
         "host": {"boot-canonical-host-configure", "ns2-ampere-vulkan-semaphore",
                  "ns2-gpfifo-coherent-resume", "gpu-vulkan-present-handoff", "ns2-vi2-present-order"},
         "guest": {"host-runtime-link", "host-runtime-ipc-fixture", "host-runtime-vulkan-frame",
-                  "ns1-2048-input", "ns2-nces", "ns2-nces-input"},
+                  "ns1-2048-input", "ns2-nces", "ns2-nces-input",
+                  "ns2-cavestory", "ns2-cavestory-input"},
         "radv": set(),
     } if focused else expected
     if focused:
@@ -199,7 +200,7 @@ def main():
          "> [!IMPORTANT]", "> Un test de source ou un témoin compilé ne valide pas l'exécution d'un jeu. Les résultats NS1, NS2 et GPU matériel restent distincts.", "",
          "## 1. Synthèse", "", "| Périmètre | Résultat | Réussis | Échecs | Bloqués / autres |", "|---|---|---:|---:|---:|"]
     if focused:
-        out[2] += " — qualification graphique ciblée (30 s/capture, NS1 témoin + NCES NS2)"
+        out[2] += " — qualification graphique ciblée (30 s/capture, NS1 témoin + NCES et Cave Story NS2)"
         out[8:8] = ["> Les contrôles hors périmètre sont NON TESTÉS pour ce SHA ; aucun ancien PASS n’est réutilisé. Un résultat ciblé ne valide pas l’audit intégral."]
     for k,s in suites.items():
         n=Counter(c["status"] for c in s["cases"])
