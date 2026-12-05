@@ -74,7 +74,9 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                                      # Only the separate replay enables validation; the ordinary
                                      # frame observation retains its original driver configuration.
                                      "VK_INSTANCE_LAYERS":"VK_LAYER_KHRONOS_validation",
-                                     "VK_LOADER_DEBUG":"error,warn,layer"})
+                                     "VK_LOADER_DEBUG":"error,warn,layer",
+                                     # Mesa already exposes command execution receipts; no new runtime hooks.
+                                     "LVP_CMD_DEBUG":"1"})
         pending = b""
         inferior_fd = None
         inferior_pid = None
