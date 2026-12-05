@@ -74,6 +74,7 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
         pending = b""
         inferior_fd = None
         inferior_pid = None
+        deferred_stops = []
         def send(command):
             proc.stdin.write((command + "\n").encode())
             proc.stdin.flush()
@@ -91,6 +92,8 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
             guest.flush()
         def wait_for(prefixes, seconds):
             nonlocal pending, inferior_fd, inferior_pid
+            if b"*stopped," in prefixes and deferred_stops:
+                return deferred_stops.pop(0)
             deadline = time.monotonic() + seconds
             while time.monotonic() < deadline:
                 drain_guest()
@@ -108,6 +111,10 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                             pass  # The ordinary MI interrupt remains available.
                     if line.startswith(prefixes):
                         return line
+                    if line.startswith(b"*stopped,"):
+                        # A non-stop signal can arrive during an unrelated MI
+                        # command. Do not lose the event before its stack query.
+                        deferred_stops.append(line)
                 if len(pending) > 65536:
                     pending = b""  # An unbounded inferior output line is not MI evidence.
                 if proc.poll() is not None:
@@ -121,11 +128,14 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                 send("1-gdb-set " + setting)
                 if not wait_for((b"1^done", b"1^error"), 5).startswith(b"1^done"):
                     raise ValueError("GDB MI setup failed: " + setting)
-            # JIT/fastmem handlers may consume SIGSEGV. The ordinary run retains
-            # its real status; this separate replay observes the blocked threads.
-            send('2-interpreter-exec console "handle SIGSEGV nostop noprint pass"')
-            if not wait_for((b"2^done", b"2^error"), 5).startswith(b"2^done"):
-                raise ValueError("GDB signal configuration failed")
+            # Stop BEFORE delivering a potentially fatal signal. The previous
+            # runs showed group exit plus a thread in anon_pipe_write, consistent
+            # with (but not proof of) a core dump. A legitimate JIT fault can
+            # still be handled: capture the first-chance stack and pass it on.
+            for sig in ("SIGSEGV", "SIGBUS", "SIGILL", "SIGABRT", "SIGFPE", "SIGSYS"):
+                send(f'2-interpreter-exec console "handle {sig} stop print pass"')
+                if not wait_for((b"2^done", b"2^error"), 5).startswith(b"2^done"):
+                    raise ValueError("GDB signal configuration failed: " + sig)
             send('2-interpreter-exec console "handle SIGSTOP stop print nopass"')
             if not wait_for((b"2^done", b"2^error"), 5).startswith(b"2^done"):
                 raise ValueError("GDB SIGSTOP configuration failed")
@@ -137,8 +147,34 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
             send("3-exec-run")
             if not wait_for((b"3^running", b"3^done", b"3^error"), 5).startswith((b"3^running", b"3^done")):
                 raise ValueError("GDB could not launch the test ELF")
-            stopped = wait_for((b"*stopped,",), timeout)
-            if b'reason="exited' in stopped or proc.poll() is not None:
+            deadline = time.monotonic() + timeout
+            faults = 0
+            while time.monotonic() < deadline:
+                stopped = wait_for((b"*stopped,", b"=thread-group-exited,"),
+                                   max(0, deadline - time.monotonic()))
+                if not stopped:
+                    break
+                if b'reason="exited' in stopped or stopped.startswith(b"=thread-group-exited,"):
+                    raise ValueError("GDB replay exited; first-chance signal records retained")
+                if b'reason="signal-received"' not in stopped:
+                    break
+                thread = re.search(rb'(?:^|,)thread-id="([1-9][0-9]*)"', stopped)
+                if not thread:
+                    raise ValueError("GDB signal stop lacks an exact thread id")
+                tid = thread[1].decode("ascii")
+                faults += 1
+                dst.write(b"ENCORE_GDB_FIRST_CHANCE " + stopped + b"\n")
+                dst.flush()
+                send(f"8-stack-list-frames --thread {tid} 0 23")
+                wait_for((b"8^done", b"8^error"), 2)
+                if faults >= 64:
+                    raise ValueError("GDB first-chance limit reached; no fatal attribution inferred")
+                # Continue only the reported stopped thread. The configured
+                # pass policy preserves the inferior's real signal handling.
+                send(f"9-exec-continue --thread {tid}")
+                if not wait_for((b"9^running", b"9^error"), 2).startswith(b"9^running"):
+                    raise ValueError("GDB could not continue the first-chance thread")
+            if proc.poll() is not None:
                 raise ValueError("GDB replay exited before collecting live threads")
             # Sample only the debugger-created inferior before interruption.
             # Kernel wait channels are useful even when GDB cannot unwind
@@ -148,6 +184,11 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                     signal.pidfd_send_signal(inferior_fd, 0)
                     tasks = Path(f"/proc/{inferior_pid}/task")
                     with (work/"thread-waits.txt").open("w") as waits:
+                        status = tasks.parent/"status"
+                        for line in status.read_text().splitlines():
+                            if line.startswith(("State:", "CoreDumping:", "Threads:",
+                                                "SigPnd:", "ShdPnd:", "SigBlk:", "SigCgt:")):
+                                print(line, file=waits)
                         for task in sorted(tasks.iterdir(), key=lambda p: int(p.name))[:256]:
                             try:
                                 comm = (task/"comm").read_text().strip()
