@@ -31,8 +31,10 @@ struct Buffer {
 };
 int main(int argc, char** argv) try {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    if (argc != 2 && argc != 3) return 2;
-    const bool fragment = argc == 3;
+    if (argc != 2 && argc != 3 && argc != 4) return 2;
+    const bool fragment = argc >= 3;
+    const bool push = argc == 4;
+    if (push && std::strcmp(argv[3], "push") != 0) return 2;
     std::ifstream in(argv[1], std::ios::binary | std::ios::ate);
     if (!in) return 2;
     const auto length = in.tellg();
@@ -54,11 +56,29 @@ int main(int argc, char** argv) try {
     if (count != 1) return skip("expected one explicitly selected host ICD device");
     VkPhysicalDevice physical{};
     check(vkEnumeratePhysicalDevices(instance, &count, &physical), "enumerate");
+    const char* push_extension = VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME;
+    if (push) {
+        uint32_t extension_count{};
+        check(vkEnumerateDeviceExtensionProperties(physical, nullptr, &extension_count, nullptr),
+              "device-extension-count");
+        std::vector<VkExtensionProperties> extensions(extension_count);
+        check(vkEnumerateDeviceExtensionProperties(physical, nullptr, &extension_count, extensions.data()),
+              "device-extensions");
+        bool found{};
+        for (const auto& extension : extensions)
+            found |= std::strcmp(extension.extensionName, push_extension) == 0;
+        if (!found) return skip("push descriptor extension unavailable");
+    }
+    VkPhysicalDevicePushDescriptorPropertiesKHR push_properties{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PUSH_DESCRIPTOR_PROPERTIES_KHR};
     VkPhysicalDeviceFloatControlsProperties float_controls{
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FLOAT_CONTROLS_PROPERTIES};
     VkPhysicalDeviceProperties2 props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
     props.pNext = &float_controls;
+    if (push) float_controls.pNext = &push_properties;
     vkGetPhysicalDeviceProperties2(physical, &props);
+    if (push && push_properties.maxPushDescriptors < 2)
+        return skip("push descriptor capacity");
     std::printf("VERTEX_PROBE_DEVICE %s driver=%u api=%u\n",
                 props.properties.deviceName, props.properties.driverVersion,
                 props.properties.apiVersion);
@@ -100,6 +120,10 @@ int main(int argc, char** argv) try {
     dci.queueCreateInfoCount = 1;
     dci.pQueueCreateInfos = &qci;
     dci.pEnabledFeatures = &enabled;
+    if (push) {
+        dci.enabledExtensionCount = 1;
+        dci.ppEnabledExtensionNames = &push_extension;
+    }
     VkDevice device{};
     check(vkCreateDevice(physical, &dci, nullptr, &device), "device");
     VkQueue queue{};
@@ -196,47 +220,78 @@ int main(int argc, char** argv) try {
         {0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, VK_SHADER_STAGE_VERTEX_BIT, nullptr},
         {1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr}}};
     VkDescriptorSetLayoutCreateInfo dlci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+    if (push) dlci.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR;
     dlci.bindingCount = fragment ? 2 : 1;
     dlci.pBindings = descriptor_bindings.data();
     VkDescriptorSetLayout dsl{};
     check(vkCreateDescriptorSetLayout(device, &dlci, nullptr, &dsl), "descriptor-layout");
-    const std::array<VkDescriptorPoolSize, 2> ps{{
-        {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1},
-        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1}}};
-    VkDescriptorPoolCreateInfo dpci{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-    dpci.maxSets = 1;
-    dpci.poolSizeCount = fragment ? 2 : 1;
-    dpci.pPoolSizes = ps.data();
     VkDescriptorPool pool{};
-    check(vkCreateDescriptorPool(device, &dpci, nullptr, &pool), "descriptor-pool");
-    VkDescriptorSetAllocateInfo dsai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-    dsai.descriptorPool = pool;
-    dsai.descriptorSetCount = 1;
-    dsai.pSetLayouts = &dsl;
     VkDescriptorSet set{};
-    check(vkAllocateDescriptorSets(device, &dsai, &set), "descriptor-set");
-    VkDescriptorBufferInfo bi{ubo.buffer, 0, sizeof(uniforms)};
-    VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-    write.dstSet = set;
-    write.descriptorCount = 1;
-    write.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    write.pBufferInfo = &bi;
-    vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
-    if (fragment) {
-        const VkDescriptorImageInfo ii{sampler, texture.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        VkWriteDescriptorSet image_write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-        image_write.dstSet = set;
-        image_write.dstBinding = 1;
-        image_write.descriptorCount = 1;
-        image_write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        image_write.pImageInfo = &ii;
-        vkUpdateDescriptorSets(device, 1, &image_write, 0, nullptr);
+    const VkDescriptorBufferInfo bi{ubo.buffer, 0, sizeof(uniforms)};
+    const VkDescriptorImageInfo ii{sampler, texture.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    if (!push) {
+        const std::array<VkDescriptorPoolSize, 2> ps{{
+            {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1},
+            {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1}}};
+        VkDescriptorPoolCreateInfo dpci{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
+        dpci.maxSets = 1;
+        dpci.poolSizeCount = fragment ? 2 : 1;
+        dpci.pPoolSizes = ps.data();
+        check(vkCreateDescriptorPool(device, &dpci, nullptr, &pool), "descriptor-pool");
+        VkDescriptorSetAllocateInfo dsai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+        dsai.descriptorPool = pool;
+        dsai.descriptorSetCount = 1;
+        dsai.pSetLayouts = &dsl;
+        check(vkAllocateDescriptorSets(device, &dsai, &set), "descriptor-set");
+        VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+        write.dstSet = set;
+        write.descriptorCount = 1;
+        write.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+        write.pBufferInfo = &bi;
+        vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+        if (fragment) {
+            VkWriteDescriptorSet image_write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+            image_write.dstSet = set;
+            image_write.dstBinding = 1;
+            image_write.descriptorCount = 1;
+            image_write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            image_write.pImageInfo = &ii;
+            vkUpdateDescriptorSets(device, 1, &image_write, 0, nullptr);
+        }
     }
     VkPipelineLayoutCreateInfo plci{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     plci.setLayoutCount = 1;
     plci.pSetLayouts = &dsl;
     VkPipelineLayout layout{};
     check(vkCreatePipelineLayout(device, &plci, nullptr, &layout), "pipeline-layout");
+    union ProbeDescriptorEntry {
+        VkDescriptorBufferInfo buffer;
+        VkDescriptorImageInfo image;
+    };
+    std::array<ProbeDescriptorEntry, 2> payload{};
+    payload[0].buffer = bi;
+    payload[1].image = ii;
+    VkDescriptorUpdateTemplate update_template{};
+    PFN_vkCmdPushDescriptorSetWithTemplateKHR push_template{};
+    if (push) {
+        push_template = reinterpret_cast<PFN_vkCmdPushDescriptorSetWithTemplateKHR>(
+            vkGetDeviceProcAddr(device, "vkCmdPushDescriptorSetWithTemplateKHR"));
+        if (!push_template) return skip("push template entry point unavailable");
+        const std::array<VkDescriptorUpdateTemplateEntry, 2> entries{{
+            {0, 0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 0, sizeof(ProbeDescriptorEntry)},
+            {1, 0, 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+             sizeof(ProbeDescriptorEntry), sizeof(ProbeDescriptorEntry)}}};
+        VkDescriptorUpdateTemplateCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_UPDATE_TEMPLATE_CREATE_INFO};
+        info.descriptorUpdateEntryCount = static_cast<uint32_t>(entries.size());
+        info.pDescriptorUpdateEntries = entries.data();
+        info.templateType = VK_DESCRIPTOR_UPDATE_TEMPLATE_TYPE_PUSH_DESCRIPTORS_KHR;
+        info.descriptorSetLayout = dsl;
+        info.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+        info.pipelineLayout = layout;
+        info.set = 0;
+        check(vkCreateDescriptorUpdateTemplate(device, &info, nullptr, &update_template),
+              "push-descriptor-template");
+    }
     VkShaderModuleCreateInfo smci{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
     smci.codeSize = words.size()*sizeof(uint32_t);
     smci.pCode = words.data();
@@ -397,7 +452,12 @@ int main(int argc, char** argv) try {
     rpbegin.renderArea = scissor;
     vkCmdBeginRenderPass(cmd, &rpbegin, VK_SUBPASS_CONTENTS_INLINE);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0, nullptr);
+    if (push) {
+        phase("push-descriptor-template");
+        push_template(cmd, update_template, layout, 0, payload.data());
+    } else {
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0, nullptr);
+    }
     const VkDeviceSize offset = 0;
     vkCmdBindVertexBuffers(cmd, 0, 1, &vbo.buffer, &offset);
     vkCmdBeginQuery(cmd, queries, 0, 0);
@@ -428,8 +488,9 @@ int main(int argc, char** argv) try {
     vkDestroyRenderPass(device, pass, nullptr);
     vkDestroyShaderModule(device, module, nullptr);
     if (fragment) vkDestroyShaderModule(device, fs_module, nullptr);
+    if (update_template) vkDestroyDescriptorUpdateTemplate(device, update_template, nullptr);
     vkDestroyPipelineLayout(device, layout, nullptr);
-    vkDestroyDescriptorPool(device, pool, nullptr);
+    if (pool) vkDestroyDescriptorPool(device, pool, nullptr);
     vkDestroyDescriptorSetLayout(device, dsl, nullptr);
     if (fragment) {
         vkDestroySampler(device, sampler, nullptr);

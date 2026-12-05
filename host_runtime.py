@@ -329,23 +329,28 @@ def probe_captured_fragment(module, work):
         return "FRAGMENT_PROBE_UNAVAILABLE " + str(error)[:300]
 
 
-def probe_captured_pair(vertex, fragment, work):
+def probe_captured_pair(vertex, fragment, work, push=False):
     """Run both exact captured modules in the already built witness.
 
     Synthetic buffers, texture and static pipeline state are unchanged.
     Zero fragment invocations after a completed fence are inconclusive:
     the synthetic uniforms/vertices need not produce visible geometry.
     """
+    prefix = "PUSH_PAIR_PROBE" if push else "PAIRED_PROBE"
     executable = work / "vertex-probe"
     if not executable.is_file():
-        return "PAIRED_PROBE_UNAVAILABLE executable_missing"
+        return f"{prefix}_UNAVAILABLE executable_missing"
     try:
-        run = subprocess.run([str(executable), str(vertex), str(fragment)], cwd=work,
+        command = [str(executable), str(vertex), str(fragment)]
+        if push:
+            command.append("push")
+        run = subprocess.run(command, cwd=work,
                              capture_output=True, text=True, errors="replace", timeout=12)
         output = (run.stdout + run.stderr)[:6000]
         if (run.returncode == 0 and
                 "VERTEX_PROBE_PHASE fence-complete" in output and
-                "FRAGMENT_PROBE_PASS" in output):
+                "FRAGMENT_PROBE_PASS" in output and
+                (not push or "VERTEX_PROBE_PHASE push-descriptor-template" in output)):
             status = "PASS"
         elif run.returncode == 77:
             status = "UNAVAILABLE"
@@ -354,17 +359,17 @@ def probe_captured_pair(vertex, fragment, work):
             status = "INCONCLUSIVE no_fragment_coverage"
         else:
             status = "FAIL"
-        output = output.replace("FRAGMENT_PROBE_INVOCATIONS", "PAIRED_PROBE_FRAGMENT_INVOCATIONS")
+        output = output.replace("FRAGMENT_PROBE_INVOCATIONS", f"{prefix}_FRAGMENT_INVOCATIONS")
         output = output.replace("FRAGMENT_PROBE_PASS synthetic_vertex_texture static_state",
-                                "PAIRED_PROBE_EXECUTION captured_modules synthetic_resources static_state")
-        return f"PAIRED_PROBE_{status} exit={run.returncode}\n" + output
+                                f"{prefix}_EXECUTION captured_modules synthetic_resources static_state")
+        return f"{prefix}_{status} exit={run.returncode}\n" + output
     except subprocess.TimeoutExpired as error:
         output = error.stdout or b""
         if isinstance(output, bytes):
             output = output.decode(errors="replace")
-        return "PAIRED_PROBE_TIMEOUT\n" + output[:6000]
+        return f"{prefix}_TIMEOUT\n" + output[:6000]
     except OSError as error:
-        return "PAIRED_PROBE_UNAVAILABLE " + str(error)[:300]
+        return f"{prefix}_UNAVAILABLE " + str(error)[:300]
 
 
 def summarize_replay_spirv(work):
@@ -469,9 +474,15 @@ def summarize_replay_spirv(work):
                 "VERTEX_PROBE_PASS" in vertex_result and
                 "FRAGMENT_PROBE_EXIT 0\n" in fragment_result and
                 "FRAGMENT_PROBE_PASS" in fragment_result):
-            print(probe_captured_pair(vertex_candidate, fragment_candidate, work), file=out)
+            pair_result = probe_captured_pair(vertex_candidate, fragment_candidate, work)
+            print(pair_result, file=out)
+            if "PAIRED_PROBE_PASS exit=0\n" in pair_result:
+                print(probe_captured_pair(vertex_candidate, fragment_candidate, work, push=True), file=out)
+            else:
+                print("PUSH_PAIR_PROBE_NOT_TESTED classic pair PASS missing", file=out)
         else:
             print("PAIRED_PROBE_NOT_TESTED exact pair or independent PASS missing", file=out)
+            print("PUSH_PAIR_PROBE_NOT_TESTED exact pair or independent PASS missing", file=out)
 
 
 def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
