@@ -259,6 +259,8 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
 # This is a fixed diagnostic input identity, not a title/runtime workaround.
 VERTEX_PROBE_SHA256 = "58647c499e3a08e3d9c4afe52bd229a647cd777cee9cb6550b87b04a5e4a171c"
 _vertex_probe_result = None
+# Exact NCES fragment module, separately qualified from the vertex control.
+FRAGMENT_PROBE_SHA256 = "b608f2fd954e2d4c8782990ddc4832024aaaadf489b50ff7a2db32bf9648ff00"
 
 def probe_captured_vertex(module, work):
     global _vertex_probe_result
@@ -293,11 +295,46 @@ def probe_captured_vertex(module, work):
     _vertex_probe_result = result
     return result
 
+def probe_captured_fragment(module, work):
+    source = Path(__file__).resolve().with_name("vertex_probe.cpp")
+    assembly = source.with_name("fragment_probe_vertex.spvasm")
+    executable = work / "vertex-probe"
+    vertex = work / "fragment-probe-vertex.spv"
+    try:
+        # Keep the original module unchanged. The synthetic vertex input has
+        # only the position and two varyings required by this fragment module.
+        commands = [
+            ("assemble", ["spirv-as", "--target-env", "vulkan1.3", str(assembly), "-o", str(vertex)]),
+            ("validate-control", ["spirv-val", "--target-env", "vulkan1.3", str(vertex)]),
+            ("validate-capture", ["spirv-val", "--target-env", "vulkan1.3", str(module)]),
+        ]
+        if not executable.is_file():
+            commands.append(("compile", ["c++", "-std=c++20", "-O2", str(source),
+                                         "-lvulkan", "-o", str(executable)]))
+        for phase, command in commands:
+            checked = subprocess.run(command, capture_output=True, text=True,
+                                     errors="replace", timeout=12 if phase == "compile" else 2)
+            if checked.returncode != 0:
+                return (f"FRAGMENT_PROBE_UNAVAILABLE {phase} exit={checked.returncode}\n"
+                        + (checked.stdout + checked.stderr)[:3000])
+        run = subprocess.run([str(executable), str(vertex), str(module)], cwd=work,
+                             capture_output=True, text=True, errors="replace", timeout=12)
+        return f"FRAGMENT_PROBE_EXIT {run.returncode}\n" + (run.stdout + run.stderr)[:6000]
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or b""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        return "FRAGMENT_PROBE_TIMEOUT\n" + output[:6000]
+    except OSError as error:
+        return "FRAGMENT_PROBE_UNAVAILABLE " + str(error)[:300]
+
+
 def summarize_replay_spirv(work):
     """Validate actual driver-received modules; publish metadata, not binaries."""
     receipt = work / "spirv-validation.txt"
     deadline = time.monotonic() + 12
     vertex_candidate = None
+    fragment_candidate = None
     with receipt.open("w") as out:
         modules = []
         for source, directory, pattern in (
@@ -331,6 +368,8 @@ def summarize_replay_spirv(work):
             print(f"MODULE {source} {module.name} bytes={module.stat().st_size} sha256={module_digest}", file=out)
             if source == "Encore" and module_digest == VERTEX_PROBE_SHA256:
                 vertex_candidate = module
+            if source == "Encore" and module_digest == FRAGMENT_PROBE_SHA256:
+                fragment_candidate = module
             for tool in (("spirv-val", "--target-env", "vulkan1.3"),
                          ("spirv-dis", "--no-color")):
                 remaining = deadline - time.monotonic()
@@ -379,6 +418,10 @@ def summarize_replay_spirv(work):
             print("VERTEX_PROBE_NOT_TESTED exact observed module absent", file=out)
         else:
             print(probe_captured_vertex(vertex_candidate, work), file=out)
+        if fragment_candidate is None:
+            print("FRAGMENT_PROBE_NOT_TESTED exact observed NCES module absent", file=out)
+        else:
+            print(probe_captured_fragment(fragment_candidate, work), file=out)
 
 
 def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):

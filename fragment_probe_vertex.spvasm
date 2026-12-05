@@ -1,0 +1,33 @@
+; SPIR-V
+; Synthetic vertex control: pass known positions and two vec4 varyings.
+               OpCapability Shader
+               OpMemoryModel Logical GLSL450
+               OpEntryPoint Vertex %main "main" %pos %a %b %out_pos %out_a %out_b
+               OpDecorate %pos Location 0
+               OpDecorate %a Location 1
+               OpDecorate %b Location 2
+               OpDecorate %out_pos BuiltIn Position
+               OpDecorate %out_a Location 0
+               OpDecorate %out_b Location 1
+       %void = OpTypeVoid
+         %fn = OpTypeFunction %void
+        %f32 = OpTypeFloat 32
+        %vec = OpTypeVector %f32 4
+        %pin = OpTypePointer Input %vec
+       %pout = OpTypePointer Output %vec
+        %pos = OpVariable %pin Input
+          %a = OpVariable %pin Input
+          %b = OpVariable %pin Input
+    %out_pos = OpVariable %pout Output
+      %out_a = OpVariable %pout Output
+      %out_b = OpVariable %pout Output
+       %main = OpFunction %void None %fn
+      %entry = OpLabel
+         %p0 = OpLoad %vec %pos
+         %a0 = OpLoad %vec %a
+         %b0 = OpLoad %vec %b
+               OpStore %out_pos %p0
+               OpStore %out_a %a0
+               OpStore %out_b %b0
+               OpReturn
+               OpFunctionEnd
