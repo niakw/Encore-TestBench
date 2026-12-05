@@ -73,6 +73,7 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                                      "PYTHONDONTWRITEBYTECODE":"1"})
         pending = b""
         inferior_fd = None
+        inferior_pid = None
         def send(command):
             proc.stdin.write((command + "\n").encode())
             proc.stdin.flush()
@@ -89,7 +90,7 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                 guest.write(chunk)
             guest.flush()
         def wait_for(prefixes, seconds):
-            nonlocal pending, inferior_fd
+            nonlocal pending, inferior_fd, inferior_pid
             deadline = time.monotonic() + seconds
             while time.monotonic() < deadline:
                 drain_guest()
@@ -101,7 +102,8 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                     started = re.fullmatch(rb'=thread-group-started,id="i1",pid="([1-9][0-9]*)"', line)
                     if started and inferior_fd is None:
                         try:
-                            inferior_fd = os.pidfd_open(int(started[1]))
+                            inferior_pid = int(started[1])
+                            inferior_fd = os.pidfd_open(inferior_pid)
                         except OSError:
                             pass  # The ordinary MI interrupt remains available.
                     if line.startswith(prefixes):
@@ -113,7 +115,7 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                 time.sleep(0.05)
             return b""
         try:
-            for setting in ("mi-async on", "confirm off", "pagination off",
+            for setting in ("mi-async on", "non-stop on", "confirm off", "pagination off",
                             "debuginfod enabled off", "disable-randomization off",
                             "print frame-arguments none"):
                 send("1-gdb-set " + setting)
@@ -136,25 +138,42 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
             if not wait_for((b"3^running", b"3^done", b"3^error"), 5).startswith((b"3^running", b"3^done")):
                 raise ValueError("GDB could not launch the test ELF")
             stopped = wait_for((b"*stopped,",), timeout)
-            if not stopped and proc.poll() is None:
-                send("4-exec-interrupt --all")
-                stopped = wait_for((b"*stopped,", b"4^error"), 3)
-                # Repeated real replays accepted the MI interrupt but never
-                # reported a stop. A blocked SIGINT must not cost another
-                # full replay: SIGSTOP is unmaskable and the pidfd prevents
-                # signalling a recycled PID. GDB consumes it, not the guest.
-                if not stopped.startswith(b"*stopped,") and inferior_fd is not None:
-                    try:
-                        signal.pidfd_send_signal(inferior_fd, signal.SIGSTOP)
-                    except OSError:
-                        pass
-                    else:
-                        stopped = wait_for((b"*stopped,",), 3)
-            if not stopped.startswith(b"*stopped,") or b'reason="exited' in stopped:
-                raise ValueError("GDB replay did not yield a stopped live inferior")
-            send('5-interpreter-exec console "thread apply all bt 16"')
-            if not wait_for((b"5^done", b"5^error"), 6).startswith(b"5^done"):
-                raise ValueError("GDB backtrace unavailable")
+            if b'reason="exited' in stopped or proc.poll() is not None:
+                raise ValueError("GDB replay exited before collecting live threads")
+            # Sample only the debugger-created inferior before interruption.
+            # Kernel wait channels are useful even when GDB cannot unwind
+            # one of the threads. No extra runtime replay or guest logging.
+            if inferior_fd is not None:
+                try:
+                    signal.pidfd_send_signal(inferior_fd, 0)
+                    tasks = Path(f"/proc/{inferior_pid}/task")
+                    with (work/"thread-waits.txt").open("w") as waits:
+                        for task in sorted(tasks.iterdir(), key=lambda p: int(p.name))[:256]:
+                            try:
+                                comm = (task/"comm").read_text().strip()
+                                wchan = (task/"wchan").read_text().strip()
+                                stat = (task/"stat").read_text().rsplit(")",1)[1].split()
+                                print(task.name, comm, stat[0], stat[11], stat[12],
+                                      wchan, sep="\t", file=waits)
+                            except (OSError, ValueError, IndexError):
+                                continue
+                except OSError:
+                    pass
+            # All-stop mode repeatedly acknowledged the interrupt without
+            # reporting any stopped inferior. Non-stop mode can expose stacks
+            # for individual threads even if another cannot be interrupted.
+            send("4-exec-interrupt --all")
+            wait_for((b"4^done", b"4^error"), 3)
+            wait_for((b"*stopped,",), 3)
+            send("5-thread-info")
+            info = wait_for((b"5^done", b"5^error"), 3)
+            if not info.startswith(b"5^done"):
+                raise ValueError("GDB thread inventory unavailable")
+            # GDB's -s flag skips running/unavailable threads. Keep partial
+            # stacks; do not require a global stop or report a false PASS.
+            send('7-interpreter-exec console "thread apply all -s bt 16"')
+            if not wait_for((b"7^done", b"7^error"), 3).startswith(b"7^done"):
+                raise ValueError("GDB partial backtrace unavailable")
             send("6-gdb-exit")
             proc.wait(timeout=3)
         finally:
@@ -198,6 +217,7 @@ def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
                     return archive_runtime_streams(trace_dir, {
                         "debugger.log": log,
                         "inferior.log": work/"inferior.log",
+                        "thread-waits.txt": work/"thread-waits.txt",
                         "eden_log.txt": work/"user/log/eden_log.txt",
                         "eden_log.txt.old": work/"user/log/eden_log.txt.old",
                     }, phase="separate-timeout-replay")
