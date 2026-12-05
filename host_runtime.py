@@ -329,6 +329,44 @@ def probe_captured_fragment(module, work):
         return "FRAGMENT_PROBE_UNAVAILABLE " + str(error)[:300]
 
 
+def probe_captured_pair(vertex, fragment, work):
+    """Run both exact captured modules in the already built witness.
+
+    Synthetic buffers, texture and static pipeline state are unchanged.
+    Zero fragment invocations after a completed fence are inconclusive:
+    the synthetic uniforms/vertices need not produce visible geometry.
+    """
+    executable = work / "vertex-probe"
+    if not executable.is_file():
+        return "PAIRED_PROBE_UNAVAILABLE executable_missing"
+    try:
+        run = subprocess.run([str(executable), str(vertex), str(fragment)], cwd=work,
+                             capture_output=True, text=True, errors="replace", timeout=12)
+        output = (run.stdout + run.stderr)[:6000]
+        if (run.returncode == 0 and
+                "VERTEX_PROBE_PHASE fence-complete" in output and
+                "FRAGMENT_PROBE_PASS" in output):
+            status = "PASS"
+        elif run.returncode == 77:
+            status = "UNAVAILABLE"
+        elif ("VERTEX_PROBE_PHASE fence-complete" in output and
+              re.search(r"^FRAGMENT_PROBE_INVOCATIONS 0$", output, re.MULTILINE)):
+            status = "INCONCLUSIVE no_fragment_coverage"
+        else:
+            status = "FAIL"
+        output = output.replace("FRAGMENT_PROBE_INVOCATIONS", "PAIRED_PROBE_FRAGMENT_INVOCATIONS")
+        output = output.replace("FRAGMENT_PROBE_PASS synthetic_vertex_texture static_state",
+                                "PAIRED_PROBE_EXECUTION captured_modules synthetic_resources static_state")
+        return f"PAIRED_PROBE_{status} exit={run.returncode}\n" + output
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or b""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        return "PAIRED_PROBE_TIMEOUT\n" + output[:6000]
+    except OSError as error:
+        return "PAIRED_PROBE_UNAVAILABLE " + str(error)[:300]
+
+
 def summarize_replay_spirv(work):
     """Validate actual driver-received modules; publish metadata, not binaries."""
     receipt = work / "spirv-validation.txt"
@@ -414,14 +452,26 @@ def summarize_replay_spirv(work):
                 else:
                     print(result.stderr[:1000], file=out)
 
+        vertex_result = ""
+        fragment_result = ""
         if vertex_candidate is None:
             print("VERTEX_PROBE_NOT_TESTED exact observed module absent", file=out)
         else:
-            print(probe_captured_vertex(vertex_candidate, work), file=out)
+            vertex_result = probe_captured_vertex(vertex_candidate, work)
+            print(vertex_result, file=out)
         if fragment_candidate is None:
             print("FRAGMENT_PROBE_NOT_TESTED exact observed NCES module absent", file=out)
         else:
-            print(probe_captured_fragment(fragment_candidate, work), file=out)
+            fragment_result = probe_captured_fragment(fragment_candidate, work)
+            print(fragment_result, file=out)
+        if (vertex_candidate is not None and fragment_candidate is not None and
+                "VERTEX_PROBE_EXIT 0\n" in vertex_result and
+                "VERTEX_PROBE_PASS" in vertex_result and
+                "FRAGMENT_PROBE_EXIT 0\n" in fragment_result and
+                "FRAGMENT_PROBE_PASS" in fragment_result):
+            print(probe_captured_pair(vertex_candidate, fragment_candidate, work), file=out)
+        else:
+            print("PAIRED_PROBE_NOT_TESTED exact pair or independent PASS missing", file=out)
 
 
 def diagnose_timeout(args, log, timeout, setup=None, trace_dir=None):
