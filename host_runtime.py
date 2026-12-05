@@ -70,7 +70,11 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                                 stdout=dst, stderr=subprocess.STDOUT,
                                 start_new_session=True,
                                 env={**os.environ, "PROSPEROEDEN_DEPS_OFFLINE":"1",
-                                     "PYTHONDONTWRITEBYTECODE":"1"})
+                                     "PYTHONDONTWRITEBYTECODE":"1",
+                                     # Only the separate replay enables validation; the ordinary
+                                     # frame observation retains its original driver configuration.
+                                     "VK_INSTANCE_LAYERS":"VK_LAYER_KHRONOS_validation",
+                                     "VK_LOADER_DEBUG":"error,warn,layer"})
         pending = b""
         inferior_fd = None
         inferior_pid = None

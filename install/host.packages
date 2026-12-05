@@ -11,6 +11,7 @@ llvm-18
 libvulkan-dev
 mesa-vulkan-drivers
 vulkan-tools
+vulkan-validationlayers
 spirv-tools
 ninja-build
 gcc-aarch64-linux-gnu
