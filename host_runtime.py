@@ -1344,6 +1344,29 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 f"runtime exit={exc.returncode}") from exc
                     raise
                 finally:
+                    # Keep completed raw NS2 pixels even when the guest hangs
+                    # after a Vulkan readback. This is diagnostic evidence,
+                    # NEVER a qualified screenshot or a PASS receipt.
+                    if expected_generation == "NS2":
+                        image = work/"host-frame.ppm"
+                        expected_header = b"P6\\n1280 720\\n255\\n"
+                        expected_bytes = len(expected_header) + 1280 * 720 * 3
+                        try:
+                            if (image.is_file() and not image.is_symlink() and
+                                    image.stat().st_size == expected_bytes):
+                                raw_pixels = image.read_bytes()
+                                if raw_pixels.startswith(expected_header):
+                                    name = f"{case['id']}-unverified-frame-{sample}.ppm"
+                                    (out/name).write_bytes(raw_pixels)
+                                    pixels = raw_pixels[len(expected_header):]
+                                    case.setdefault("unverified_frame_artifacts", []).append({
+                                        "file": name,
+                                        "sha256": hashlib.sha256(raw_pixels).hexdigest(),
+                                        "nonuniform": pixels != pixels[:3] * (1280 * 720),
+                                        "qualification": "UNVERIFIED; guest lifecycle not established",
+                                    })
+                        except OSError as error:
+                            case.setdefault("diagnostic_capture_errors", []).append(str(error)[:250])
                     # Summarize the real streams BEFORE the per-stream artifact
                     # cap and TemporaryDirectory cleanup can discard evidence.
                     case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
