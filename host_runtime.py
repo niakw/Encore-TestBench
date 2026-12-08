@@ -1349,7 +1349,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # NEVER a qualified screenshot or a PASS receipt.
                     if expected_generation == "NS2":
                         image = work/"host-frame.ppm"
-                        expected_header = b"P6\\n1280 720\\n255\\n"
+                        expected_header = b"P6\n1280 720\n255\n"
                         expected_bytes = len(expected_header) + 1280 * 720 * 3
                         try:
                             if (image.is_file() and not image.is_symlink() and
