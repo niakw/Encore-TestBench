@@ -653,6 +653,14 @@ def diagnose_sigsegv(args, log, exc, *, xvfb=False, setup=None):
                         raise ValueError("GDB replay staged executable differs")
                     args = [args[0], str(staged), *args[2:]]
             script = work / "capture.gdb"
+            # A/B: retain the ordinary multi-worker guest execution, but make
+            # NCES's bounded diagnostic replay use one Lavapipe rendering worker.
+            # This distinguishes a driver worker race from a data/command fault
+            # without changing production, shaders, game settings or PASS rules.
+            single_worker = log.name.startswith("ns2-nces")
+            if single_worker:
+                with log.open("ab") as dst:
+                    dst.write(b"ENCORE_LVP_AB_REPLAY LP_NUM_THREADS=1 (diagnostic only)\n")
             script.write_text("""set pagination off
 set confirm off
 set debuginfod enabled off
@@ -660,7 +668,7 @@ set disable-randomization off
 set print thread-events off
 set print frame-arguments none
 set environment VK_INSTANCE_LAYERS VK_LAYER_KHRONOS_validation
-set $encore_faults = 0
+""" + ("set environment LP_NUM_THREADS 1\n" if single_worker else "") + """set $encore_faults = 0
 handle SIGSEGV stop print pass
 catch signal SIGSEGV
 commands
@@ -669,6 +677,8 @@ commands
   printf "ENCORE_GDB_SIGSEGV stop=%d pc=%p\\n", $encore_faults, $pc
   bt 24
   if $encore_faults == 1
+    info registers rip rax rbx rcx rdx rsi rdi rbp rsp r8 r9 r10 r11 r12 r13 r14 r15
+    x/i $pc
     thread apply all bt 8
   end
   if $encore_faults >= 8
