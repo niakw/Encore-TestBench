@@ -168,6 +168,45 @@ jobs:
             echo '::warning::Exact Lavapipe symbols unavailable; replay remains unsymbolized'
             exit 0
           fi
+          # Ubuntu's split DWARF can reference a shared .dwz object via
+          # .gnu_debugaltlink. Installing only the primary Build ID causes
+          # GDB itself to abort (before any actionable native backtrace).
+          # Resolve the exact secondary Build ID, never a version guess.
+          alt_section="$work/altlink.bin"
+          if objcopy --dump-section ".gnu_debugaltlink=$alt_section" "$symbols" 2>/dev/null &&
+             [[ -s "$alt_section" ]]; then
+            alt_id="$(python3 - "$alt_section" <<'PY'
+import pathlib, sys
+data = pathlib.Path(sys.argv[1]).read_bytes()
+name, sep, build_id = data.partition(b'\x00')
+print(build_id.hex() if sep and name and len(build_id) == 20 else '')
+PY
+)"
+            if [[ ! "$alt_id" =~ ^[0-9a-f]{40}$ ]]; then
+              echo '::warning::Cannot validate Lavapipe DWZ link; keeping GDB unsymbolized'
+              exit 0
+            fi
+            secondary="$work/alt-debuginfo"
+            # Prefer the same signed ddeb already unpacked, when available.
+            extracted_alt="$work/extracted/usr/lib/debug/.build-id/${alt_id:0:2}/${alt_id:2}.debug"
+            if [[ -f "$extracted_alt" ]]; then
+              secondary="$extracted_alt"
+            else
+              curl --fail --silent --show-error --location \
+                --proto '=https' --proto-redir '=https' --connect-timeout 10 \
+                --max-time 45 --max-filesize 268435456 \
+                "https://debuginfod.ubuntu.com/buildid/$alt_id/debuginfo" \
+                -o "$secondary" || true
+            fi
+            secondary_id="$(readelf -n "$secondary" 2>/dev/null | awk '/Build ID:/ {print $3; exit}' || true)"
+            if [[ "$secondary_id" != "$alt_id" ]]; then
+              echo '::warning::Exact Lavapipe DWZ object unavailable; keeping GDB unsymbolized'
+              exit 0
+            fi
+            sudo install -D -m 0644 "$secondary" \
+              "/usr/lib/debug/.build-id/${alt_id:0:2}/${alt_id:2}.debug"
+            printf 'Matching Lavapipe supplementary DWZ: %s\n' "$alt_id"
+          fi
           sudo install -D -m 0644 "$symbols" "/usr/lib/debug/.build-id/${build_id:0:2}/${build_id:2}.debug"
           printf 'Matching Lavapipe symbols installed: %s\n' "$build_id"
       - name: NS1 NS2 input readiness and conditional Linux runtime
