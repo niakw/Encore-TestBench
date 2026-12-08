@@ -1406,11 +1406,33 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                 trace = {"capture": sample, "directory": str(trace_dir.relative_to(out))}
                 case.setdefault("trace_inventory", []).append(trace)
                 try:
-                    # The Xvfb wrapper can combine the child streams. Redirect
-                    # inside the wrapper to preserve the strict lifecycle receipt.
+                    # A Linux runner can pipe enormous NS2 core dumps to a
+                    # stalled helper: all threads enter do_exit and the dumper
+                    # remains in anon_pipe_write, masking SIGSEGV as TIMEOUT.
+                    # RLIMIT_CORE is ignored for piped core dumps. Disable
+                    # dumpability inside the ORIGINAL graphical guest after
+                    # execve (an execve resets PR_SET_DUMPABLE). Unlike a
+                    # different-process GDB replay, this retains the real
+                    # crash exit status; it never qualifies a frame.
+                    command = 'exec "$@" >result.tsv 2>stderr.log'
+                    if expected_generation == "NS2":
+                        helper = work/"no-core.so"
+                        build = subprocess.run(
+                            ["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                             "-shared", "-fPIC",
+                             str(Path(__file__).with_name("host_no_core.c")),
+                             "-o", str(helper)],
+                            capture_output=True, timeout=20)
+                        if build.returncode != 0 or not helper.is_file():
+                            raise RuntimeError(
+                                "Cannot enforce NS2 original-process crash visibility: " +
+                                build.stderr.decode(errors="replace")[:200])
+                        command = ('export LD_PRELOAD="$PWD/no-core.so"; '
+                                   'exec "$@" >result.tsv 2>stderr.log')
+                    # The Xvfb wrapper can combine child streams. Redirect
+                    # inside that wrapper to preserve strict lifecycle receipts.
                     run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
-                                "sh", "-c", 'exec "$@" >result.tsv 2>stderr.log', "encore-frame",
-                                *args],
+                                "sh", "-c", command, "encore-frame", *args],
                                work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout)
                     image = work/"host-frame.ppm"
                     if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
