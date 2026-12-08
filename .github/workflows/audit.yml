@@ -185,7 +185,19 @@ jobs:
             extracted_alt="$work/extracted/usr/lib/debug/.build-id/${alt_id:0:2}/${alt_id:2}.debug"
             if [[ -f "$extracted_alt" ]]; then
               secondary="$extracted_alt"
-            else
+            elif [[ -d "$work/extracted/usr/lib/debug/.dwz" ]]; then
+              # Signed mesa-vulkan-drivers-dbgsym bundles shared DWZ under
+              # .dwz/, not necessarily a .build-id alias. Match the embedded
+              # Build ID instead of installing an arbitrary supplementary file.
+              while IFS= read -r -d '' candidate; do
+                candidate_id="$(readelf -n "$candidate" 2>/dev/null | awk '/Build ID:/ {print $3; exit}' || true)"
+                if [[ "$candidate_id" == "$alt_id" ]]; then
+                  secondary="$candidate"
+                  break
+                fi
+              done < <(find "$work/extracted/usr/lib/debug/.dwz" -type f -print0)
+            fi
+            if [[ ! -f "$secondary" ]]; then
               curl --fail --silent --show-error --location \
                 --proto '=https' --proto-redir '=https' --connect-timeout 10 \
                 --max-time 45 --max-filesize 268435456 \
