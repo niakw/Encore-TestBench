@@ -65,17 +65,17 @@ def replay_timeout_backtrace(args, work, log, timeout):
 
 
 def _replay_timeout_mi(command, work, log, timeout, master, tty):
-    # For first-cause attribution, retain the exact Vulkan environment
-    # of run_logged(). Debug flags (LVP_CMD_DEBUG, SPIR-V dumps and disabled
-    # shader cache) can change Mesa's compiler and worker scheduling.
-    # Previous captures already preserve the SPIR-V module evidence; an
-    # unavailable dump here must not change the guest-frame verdict.
+    # This one bounded GDB replay is diagnostic, never a graphical PASS.
+    # Unlike the ordinary Vulkan qualification, enable the installed Khronos
+    # validation layer to distinguish VUID-reported invalid image views from
+    # a driver fault. Do not alter shader caches, SPIR-V or driver debug flags.
     with log.open("wb") as dst, log.open("rb") as src, (work/"inferior.log").open("wb") as guest:
         proc = subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE,
                                 stdout=dst, stderr=subprocess.STDOUT,
                                 start_new_session=True,
                                 env={**os.environ, "PROSPEROEDEN_DEPS_OFFLINE":"1",
-                                     "PYTHONDONTWRITEBYTECODE":"1"})
+                                     "PYTHONDONTWRITEBYTECODE":"1",
+                                     "VK_INSTANCE_LAYERS":"VK_LAYER_KHRONOS_validation"})
         pending = b""
         inferior_fd = None
         inferior_pid = None
