@@ -153,7 +153,7 @@ jobs:
             fi
             if [[ -r "$keyring" ]]; then
               mkdir -p "$work/lists/partial"
-              printf 'deb [signed-by=%s] http://ddebs.ubuntu.com noble main universe\ndeb [signed-by=%s] http://ddebs.ubuntu.com noble-updates main universe\n' "$keyring" "$keyring" > "$work/debug.list"
+              printf 'deb [signed-by=%s] http://ddebs.ubuntu.com noble main universe\ndeb [signed-by=%s] http://ddebs.ubuntu.com noble-updates main universe\ndeb [signed-by=%s] http://ddebs.ubuntu.com noble-proposed main universe\n' "$keyring" "$keyring" "$keyring" > "$work/debug.list"
               apt_opts=(-o "Dir::Etc::sourcelist=$work/debug.list" -o "Dir::Etc::sourceparts=-" -o "Dir::State::lists=$work/lists" -o "Dir::Cache::pkgcache=" -o "Dir::Cache::srcpkgcache=" -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false -o APT::Update::Error-Mode=any)
               if timeout 60 apt-get "${apt_opts[@]}" update && (cd "$work" && timeout 60 apt-get "${apt_opts[@]}" download "mesa-vulkan-drivers-dbgsym=$version"); then
                 shopt -s nullglob
