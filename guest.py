@@ -66,6 +66,10 @@ def main():
     p.add_argument("--scope", choices=("full", "ns2-graphics"), default="full")
     args = p.parse_args()
     focused = args.scope == "ns2-graphics"
+    # The prior 30-second NS2 witness reached QueueBuffer only at its deadline.
+    # Observe the first compositor transition within one bounded, uniform window.
+    # Keep the independent NS1 control at 30 seconds; never relax the frame oracle.
+    ns2_capture_timeout = 60 if focused else 90
     games = json.loads((ROOT / "games.json").read_text())
     if focused:
         focused_ids = {"ns1-2048", "ns2-nces", "ns2-cavestory", "ns2-doom"}
@@ -169,7 +173,7 @@ def main():
                                      guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
                                                 "-config sdmc:/switch/doom/default.cfg "
                                                 "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg",
-                                     timeout=30 if focused else 90)
+                                     timeout=ns2_capture_timeout)
             elif game["id"] in ("ns2-nces", "ns2-cavestory"):
                 # Qualify both existing NS2 binaries with the same strict
                 # graphical oracle. A clean Null exit proves lifecycle only.
@@ -178,7 +182,7 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=title,
-                                     expected_generation="NS2", timeout=30 if focused else 90)
+                                     expected_generation="NS2", timeout=ns2_capture_timeout)
             elif game["id"] == "ns1-clanbomber":
                 # Interactive SDL workload: an exit-only Null observation cannot
                 # establish useful execution. Require a real NS1 Vulkan frame and
