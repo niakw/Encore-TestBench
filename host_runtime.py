@@ -29,6 +29,55 @@ def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
+def snapshot_original_timeout(pgid, work):
+    """Bounded /proc observation of the ORIGINAL timed-out Vulkan game.
+
+    The debug replay starts a different process and can crash Lavapipe, so
+    replay stacks cannot establish why the original guest stopped. Inspect
+    only tasks in the exact process group we launched; never resolve a name
+    to a PID or signal another process. This observation is NOT a frame PASS.
+    """
+    if os.name != "posix" or not isinstance(pgid, int) or pgid <= 0:
+        return
+    records = []
+    try:
+        pids = sorted((p for p in Path("/proc").iterdir() if p.name.isdecimal()),
+                      key=lambda p: int(p.name))
+        for proc_dir in pids:
+            try:
+                pid = int(proc_dir.name)
+                if os.getpgid(pid) != pgid:
+                    continue
+                tasks = sorted((proc_dir / "task").iterdir(),
+                               key=lambda t: int(t.name))
+                for task in tasks:
+                    if len(records) >= 192:
+                        break
+                    try:
+                        name = (task / "comm").read_text().strip()[:24]
+                        wchan = (task / "wchan").read_text().strip()[:96]
+                        status = (task / "status").read_text()
+                        state = next((line[6:].strip() for line in status.splitlines()
+                                      if line.startswith("State:")), "unknown")
+                        records.append(f"pid={pid} tid={task.name} comm={name} "
+                                       f"state={state} wchan={wchan}")
+                    except (OSError, UnicodeError, ValueError):
+                        continue
+            except (OSError, ValueError):
+                continue
+            if len(records) >= 192:
+                break
+        if records:
+            destination = Path(work) / "original-timeout-threads.txt"
+            destination.write_text(
+                "scope=original-execution-only evidence=procfs-wchan "
+                "not_user_backtrace not_gpu_scanout\n" +
+                "\n".join(records) + "\n")
+    except (OSError, ValueError):
+        # A denied procfs lookup must never mask the original game timeout.
+        return
+
+
 def run_logged(args, cwd, out, err, timeout):
     with out.open("ab") as stdout, err.open("ab") as stderr:
         proc = subprocess.Popen(args, cwd=cwd, stdout=stdout, stderr=stderr,
@@ -38,6 +87,10 @@ def run_logged(args, cwd, out, err, timeout):
         try:
             rc = proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
+            # One passive snapshot, before termination, of this process
+            # group's REAL guest threads. No ptrace and no replayed executable.
+            if args and args[0] == "xvfb-run" and "encore-frame" in args:
+                snapshot_original_timeout(proc.pid, cwd)
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
             except ProcessLookupError:
@@ -1370,7 +1423,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     if digest(launch_path) != before:
                         raise ValueError("Guest executable changed during Vulkan observation")
                 except subprocess.TimeoutExpired:
-                    if expected_generation == "NS2":
+                    # Prefer the untouched original runtime's task states to
+                    # another replay that changes Vulkan/driver scheduling.
+                    if expected_generation == "NS2" and not (
+                            work / "original-timeout-threads.txt").is_file():
                         trace["replay"] = diagnose_timeout(
                             args, work/"timeout-gdb.log", timeout, setup=setup,
                             trace_dir=trace_dir/"replay")
@@ -1422,6 +1478,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     try:
                         trace["normal"] = archive_runtime_streams(trace_dir/"normal", {
                             "result.tsv": result, "stderr.log": stderr,
+                            "original-timeout-threads.txt": work/"original-timeout-threads.txt",
                             "eden_log.txt": guest_log,
                             "eden_log.txt.old": guest_log.with_name("eden_log.txt.old"),
                             "xvfb-stdout.log": work/"xvfb-stdout.log",
