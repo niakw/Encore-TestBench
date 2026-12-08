@@ -211,8 +211,20 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                     dst.flush()
                     # A core dump may take time. Observe a bounded post-signal
                     # window, but never classify a mere GDB stop as a crash.
-                    observation = wait_for((b"*stopped,", b"=thread-group-exited,"),
-                                           min(5, max(0, deadline - time.monotonic())))
+                    # -exec-interrupt --all produces synthetic first-chance
+                    # signal-name="0" notifications for every interrupted owner.
+                    # They are not new faults and must not hide a fatal exit.
+                    post_deadline = min(deadline, time.monotonic() + 5)
+                    observation = b""
+                    while time.monotonic() < post_deadline:
+                        event = wait_for((b"*stopped,", b"=thread-group-exited,"),
+                                         max(0, post_deadline - time.monotonic()))
+                        if not event:
+                            break
+                        if b'signal-name="0"' in event:
+                            continue
+                        observation = event
+                        break
                     if b'reason="exited-signalled"' in observation:
                         dst.write(b"ENCORE_GDB_DRIVER_FATAL_SIGNAL " + observation + b"\n")
                     elif observation.startswith(b"=thread-group-exited,"):
