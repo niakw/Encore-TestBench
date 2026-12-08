@@ -183,6 +183,24 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                 if (b'signal-name="SIGSEGV"' in stopped and
                     re.search(rb'from="[^"]*/libvulkan_lvp\.so"', stopped) and
                     stack.startswith(b"8^done")):
+                    # The driver is already stopped at first-chance SIGSEGV.
+                    # Capture the other threads once, before releasing the
+                    # inferior: the rendering owner's stack can name the
+                    # Vulkan resource call responsible for this crash.
+                    # This is bounded and best-effort; unavailable stacks
+                    # must never turn a failed guest frame into PASS.
+                    send("10-exec-interrupt --all")
+                    wait_for((b"10^done", b"10^error"), 2)
+                    send("11-thread-info")
+                    inventory = wait_for((b"11^done", b"11^error"), 2)
+                    if inventory.startswith(b"11^done"):
+                        dst.write(b"ENCORE_GDB_FIRST_CHANCE_THREADS " + inventory + b"\n")
+                        dst.flush()
+                        send('12-interpreter-exec console "thread apply all -s bt 12"')
+                        stacks = wait_for((b"12^done", b"12^error"), 3)
+                        if stacks.startswith(b"12^done"):
+                            dst.write(b"ENCORE_GDB_FIRST_CHANCE_OWNER_STACKS_CAPTURED\n")
+                            dst.flush()
                     dst.write(b"ENCORE_GDB_DRIVER_FAULT_CAPTURED\n")
                     dst.flush()
                     return
