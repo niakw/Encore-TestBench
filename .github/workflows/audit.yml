@@ -175,13 +175,7 @@ jobs:
           alt_section="$work/altlink.bin"
           if objcopy --dump-section ".gnu_debugaltlink=$alt_section" "$symbols" 2>/dev/null &&
              [[ -s "$alt_section" ]]; then
-            alt_id="$(python3 - "$alt_section" <<'PY'
-import pathlib, sys
-data = pathlib.Path(sys.argv[1]).read_bytes()
-name, sep, build_id = data.partition(b'\x00')
-print(build_id.hex() if sep and name and len(build_id) == 20 else '')
-PY
-)"
+            alt_id="$(python3 -c 'from pathlib import Path; import sys; raw = Path(sys.argv[1]).read_bytes(); name, sep, key = raw.partition(bytes([0])); print(key.hex() if sep and name and len(key) == 20 else "")' "$alt_section")"
             if [[ ! "$alt_id" =~ ^[0-9a-f]{40}$ ]]; then
               echo '::warning::Cannot validate Lavapipe DWZ link; keeping GDB unsymbolized'
               exit 0
