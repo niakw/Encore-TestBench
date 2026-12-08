@@ -659,6 +659,7 @@ set debuginfod enabled off
 set disable-randomization off
 set print thread-events off
 set print frame-arguments none
+set environment VK_INSTANCE_LAYERS VK_LAYER_KHRONOS_validation
 set $encore_faults = 0
 handle SIGSEGV stop print pass
 catch signal SIGSEGV
