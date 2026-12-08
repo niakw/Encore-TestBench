@@ -863,6 +863,10 @@
       [
         "python",
         "tools/ns2/check_native_vi2_output_ipc_host.py"
+      ],
+      [
+        "python",
+        "vendor/tests/ns2_vsync_nonblocking_composite_host.py"
       ]
     ],
     "timeout": 240,
@@ -871,6 +875,11 @@
         "vendor",
         "encore-active/eden/src/core/hle/service/am/service/graphics_supervisor.cpp",
         "Present"
+      ],
+      [
+        "vendor",
+        "encore-active/eden/src/video_core/gpu_vulkan.cpp",
+        "pending_composite_completion = submitted;"
       ]
     ]
   },
