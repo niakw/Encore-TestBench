@@ -65,24 +65,17 @@ def replay_timeout_backtrace(args, work, log, timeout):
 
 
 def _replay_timeout_mi(command, work, log, timeout, master, tty):
-    (work / "spirv").mkdir()
+    # For first-cause attribution, retain the exact Vulkan environment
+    # of run_logged(). Debug flags (LVP_CMD_DEBUG, SPIR-V dumps and disabled
+    # shader cache) can change Mesa's compiler and worker scheduling.
+    # Previous captures already preserve the SPIR-V module evidence; an
+    # unavailable dump here must not change the guest-frame verdict.
     with log.open("wb") as dst, log.open("rb") as src, (work/"inferior.log").open("wb") as guest:
         proc = subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE,
                                 stdout=dst, stderr=subprocess.STDOUT,
                                 start_new_session=True,
                                 env={**os.environ, "PROSPEROEDEN_DEPS_OFFLINE":"1",
-                                     "PYTHONDONTWRITEBYTECODE":"1",
-                                     # Match the ordinary-run Vulkan layer configuration.
-                                     # The runner's older validation layer rejects the current
-                                     # shader-quad-control feature pNext and contaminates GDB
-                                     # evidence, so explicitly suppress forced instance layers.
-                                     "VK_INSTANCE_LAYERS":"",
-                                     "VK_LOADER_DEBUG":"error,warn",
-                                     # Mesa already exposes command execution receipts; no new runtime hooks.
-                                     "LVP_CMD_DEBUG":"1",
-                                     "MESA_SPIRV_DUMP_PATH":str(work / "spirv"),
-                                     "EDEN_HOST_SPIRV_DUMP":"1",
-                                     "MESA_SHADER_CACHE_DISABLE":"1"})
+                                     "PYTHONDONTWRITEBYTECODE":"1"})
         pending = b""
         inferior_fd = None
         inferior_pid = None
