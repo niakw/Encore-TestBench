@@ -172,9 +172,9 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                 dst.flush()
                 send(f"8-stack-list-frames --thread {tid} 0 23")
                 stack = wait_for((b"8^done", b"8^error"), 2)
-                # This same driver SIGSEGV has already been confirmed fatal
-                # by core-dump evidence in both guests. Preserve its stack,
-                # do not spend the remaining replay budget in the core pipe.
+                # A driver SIGSEGV is a first-chance stop, not proof of a
+                # fatal crash: the guest may have registered a signal handler.
+                # Preserve the frame and owners once, then deliver the signal.
                 if (b'signal-name="SIGSEGV"' in stopped and
                     re.search(rb'from="[^"]*/libvulkan_lvp\.so"', stopped) and
                     stack.startswith(b"8^done")):
@@ -196,7 +196,31 @@ def _replay_timeout_mi(command, work, log, timeout, master, tty):
                         if stacks.startswith(b"12^done"):
                             dst.write(b"ENCORE_GDB_FIRST_CHANCE_OWNER_STACKS_CAPTURED\n")
                             dst.flush()
-                    dst.write(b"ENCORE_GDB_DRIVER_FAULT_CAPTURED\n")
+                    dst.write(b"ENCORE_GDB_DRIVER_FIRST_CHANCE_STACKS_CAPTURED\n")
+                    dst.flush()
+                    # Other owners were stopped to unwind their frames. Resume
+                    # ALL of them, including the thread with the pending
+                    # SIGSEGV. GDB is configured with "handle ... pass".
+                    send("13-exec-continue --all")
+                    resumed = wait_for((b"13^running", b"13^error"), 3)
+                    if not resumed.startswith(b"13^running"):
+                        dst.write(b"ENCORE_GDB_DRIVER_SIGNAL_RESUME_UNCONFIRMED\n")
+                        dst.flush()
+                        return
+                    dst.write(b"ENCORE_GDB_DRIVER_SIGNAL_DELIVERED\n")
+                    dst.flush()
+                    # A core dump may take time. Observe a bounded post-signal
+                    # window, but never classify a mere GDB stop as a crash.
+                    observation = wait_for((b"*stopped,", b"=thread-group-exited,"),
+                                           min(5, max(0, deadline - time.monotonic())))
+                    if b'reason="exited-signalled"' in observation:
+                        dst.write(b"ENCORE_GDB_DRIVER_FATAL_SIGNAL " + observation + b"\n")
+                    elif observation.startswith(b"=thread-group-exited,"):
+                        dst.write(b"ENCORE_GDB_DRIVER_GROUP_EXIT " + observation + b"\n")
+                    elif b'reason="signal-received"' in observation:
+                        dst.write(b"ENCORE_GDB_DRIVER_SUBSEQUENT_SIGNAL " + observation + b"\n")
+                    else:
+                        dst.write(b"ENCORE_GDB_DRIVER_POST_SIGNAL_UNCONFIRMED\n")
                     dst.flush()
                     return
                 if faults >= 64:
