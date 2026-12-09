@@ -41,6 +41,9 @@ jobs:
                       files=archive.infolist()
                       if len(files)>4096 or sum(x.file_size for x in files)>512*1024*1024:
                           raise ValueError("unbounded archive")
+                      if any(x.filename.startswith("/") or "\\\\" in x.filename or
+                             ".." in x.filename.split("/") for x in files):
+                          raise ValueError("unsafe publisher ZIP layout")
                       nros=[x for x in files if not x.is_dir() and x.filename.lower().endswith(".nro")]
                       if len(nros)!=1:
                           raise ValueError(f"expected exactly one NRO: {len(nros)}")
