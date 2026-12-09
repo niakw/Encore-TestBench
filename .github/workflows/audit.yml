@@ -36,7 +36,10 @@ env:
 permissions:
   contents: read
 concurrency:
-  group: encore-unified-audit
+  # GitHub keeps only one pending run per group, even when cancel-in-progress
+  # is false. Separate the already bounded P0 scopes so an NS2 follow-up
+  # cannot silently cancel a queued SwitchGDX qualification (or vice versa).
+  group: encore-unified-audit-${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2') || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
   cancel-in-progress: false
 jobs:
   audit:
