@@ -326,5 +326,44 @@
     "sha256": null,
     "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; runtime validates NRO digest before execution. Not a gameplay claim.",
     "diagnostic_priority": false
+  },
+  {
+    "id": "ns1-mazenx",
+    "repo": "simontime/MazeNX",
+    "name": "MazeNX",
+    "generation": "NS1",
+    "license": "MIT",
+    "asset_id": 10676624,
+    "size": 485476,
+    "url": "https://github.com/simontime/MazeNX/releases/download/v1.2.0/MazeNX.nro",
+    "sha256": null,
+    "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-drdriller",
+    "repo": "llakssz/Dr-Driller",
+    "name": "Dr. Driller",
+    "generation": "NS1",
+    "license": "Not declared in publisher repository",
+    "asset_id": 18398390,
+    "size": 22659912,
+    "url": "https://github.com/llakssz/Dr-Driller/releases/download/0.6/DrDriller.nro",
+    "sha256": null,
+    "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-2planes",
+    "repo": "mactec0/2Planes_SWITCH",
+    "name": "2Planes",
+    "generation": "NS1",
+    "license": "Not declared in publisher repository",
+    "asset_id": 8371918,
+    "size": 7336992,
+    "url": "https://github.com/mactec0/2Planes_SWITCH/releases/download/1.0.1/2PlanesSwitch.nro",
+    "sha256": null,
+    "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
+    "diagnostic_priority": true
   }
 ]

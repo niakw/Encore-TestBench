@@ -1067,7 +1067,8 @@
       "generation": "NS1",
       "repo": "simontime/MazeNX",
       "url": "https://github.com/simontime/MazeNX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-mazenx"
     },
     {
       "number": 49,
@@ -1097,7 +1098,8 @@
       "generation": "NS1",
       "repo": "llakssz/Dr-Driller",
       "url": "https://github.com/llakssz/Dr-Driller",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-drdriller"
     },
     {
       "number": 52,
@@ -1147,7 +1149,8 @@
       "generation": "NS1",
       "repo": "mactec0/2Planes_SWITCH",
       "url": "https://github.com/mactec0/2Planes_SWITCH",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-2planes"
     },
     {
       "number": 57,
