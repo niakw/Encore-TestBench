@@ -138,21 +138,28 @@ class Gate(unittest.TestCase):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
                      if e.get("witness_id")}
-        expected = {"ns1-sudokul", "ns1-simon", "ns1-opensupaplex",
-                    "ns1-mcosu", "ns1-stepmania", "ns2-supermariowar",
-                    "ns2-yataidon"}
+        next_batch = {"ns1-sdl-pong", "ns1-sdl-lopan", "ns1-tetrisnx",
+                      "ns1-bombermannx", "ns1-slitherlinknx",
+                      "ns1-tilesnx", "ns1-broguece", "ns1-triplane"}
+        first_framed = {"ns1-sudokul", "ns1-simon",
+                        "ns1-opensupaplex", "ns1-mcosu", "ns1-stepmania"}
         selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
-        self.assertTrue(expected.intersection({g["id"] for g in selected}))
-        self.assertTrue(expected & {g["id"] for g in
-                        select_scope_games(ROOT, manifest, scope="ns2-graphics")})
-        self.assertFalse(any(g["id"] in {"ns1-drdriller", "ns1-2planes"}
-                             for g in selected))
+        self.assertTrue({g["id"] for g in selected} <= next_batch)
+        self.assertFalse({g["id"] for g in selected} & first_framed)
         for game in manifest:
-            if game["id"] in expected:
+            if game["id"] in next_batch:
                 self.assertEqual(game["archive"], "zip")
                 self.assertEqual(len(game["sha256"]), 64)
                 self.assertEqual(catalogue[game["id"]]["state"], "active")
+                self.assertTrue(game["diagnostic_priority"])
+            elif game["id"] in first_framed:
+                self.assertEqual(catalogue[game["id"]]["state"], "validated")
+                self.assertEqual(catalogue[game["id"]]["validation"]["run_id"],
+                                 48410502375)
+                self.assertNotEqual(catalogue[game["id"]]["validation"]["guest_sha256"],
+                                    game["sha256"])
+                self.assertTrue(catalogue[game["id"]]["post_input_pending"])
 
     def test_guest_suite_status_matches_exact_executed_receipts(self):
         # Before the fix a successful 3-game run returned exit code 0 but
@@ -191,13 +198,20 @@ class Gate(unittest.TestCase):
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
         selected = select_scope_games(ROOT, manifest, scope="ns1-after-splash")
         expected = {id_ for id_, e in catalogue.items()
-                    if e["state"] == "active"
-                    and e.get("splash_only_observation") is not None}
-        self.assertEqual({g["id"] for g in selected}, expected)
-        self.assertEqual(len(selected), 4)
+                    if ((e["state"] == "active"
+                         and e.get("splash_only_observation") is not None)
+                        or (e["state"] == "validated"
+                            and e.get("post_input_pending") is True))
+                    and e["generation"] == "NS1"}
+        self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
+        self.assertTrue({g["id"] for g in selected} <= expected)
         self.assertTrue(all(g["generation"] == "NS1" for g in selected))
-        self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
         self.assertNotIn("ns1-shiromino", expected)
+        # Rotation must eventually cover all title/splash receipts without
+        # confusing first-frame clearance with guest gameplay completion.
+        rounds = [select_scope_games(ROOT, manifest, scope="ns1-after-splash",
+                                     rotation=i) for i in range(len(expected))]
+        self.assertEqual({g["id"] for row in rounds for g in row}, expected)
 
     def test_first_frame_scope_prioritizes_authenticated_new_witnesses(self):
         manifest = json.loads((ROOT / "games.json").read_text())
@@ -208,7 +222,10 @@ class Gate(unittest.TestCase):
                     and g["generation"] == "NS1"
                     and catalogue[g["id"]]["state"] == "active"}
         if expected:
-            self.assertTrue(expected <= {g["id"] for g in selected})
+            if len(expected) >= FOCUSED_GAME_LIMIT:
+                self.assertTrue({g["id"] for g in selected} <= expected)
+            else:
+                self.assertTrue(expected <= {g["id"] for g in selected})
         self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
         self.assertFalse(any(g.get("diagnostic_hold") for g in selected))
         self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
@@ -227,15 +244,14 @@ class Gate(unittest.TestCase):
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
         self.assertEqual(catalogue["ns2-izdoom"]["state"], "validated")
         chosen = select_scope_games(ROOT, manifest, scope="ns2-graphics")
-        self.assertEqual({g["id"] for g in chosen},
-                         {"ns2-doom", "ns2-cavestory",
-                          "ns2-supermariowar", "ns2-yataidon"})
+        active_ns2 = {g["id"] for g in manifest
+                      if g["generation"] == "NS2"
+                      and catalogue[g["id"]]["state"] == "active"}
+        self.assertEqual({g["id"] for g in chosen}, active_ns2)
         self.assertTrue(all(g["generation"] == "NS2" for g in chosen))
         without_priority = [dict(g, diagnostic_priority=False) for g in manifest]
         baseline = select_scope_games(ROOT, without_priority, scope="ns2-graphics")
-        self.assertEqual({g["id"] for g in baseline},
-                         {"ns2-doom", "ns2-cavestory",
-                          "ns2-supermariowar", "ns2-yataidon"})
+        self.assertEqual({g["id"] for g in baseline}, active_ns2)
         self.assertNotIn("ns2-nces", {g["id"] for g in baseline})
         self.assertNotIn("ns2-izdoom", {g["id"] for g in baseline})
         # Priority changes order but the remaining available slots are filled
@@ -244,9 +260,7 @@ class Gate(unittest.TestCase):
         prioritized_ids = [g["id"] for g in select_scope_games(
             ROOT, prioritized, scope="ns2-graphics")]
         self.assertEqual(prioritized_ids[0], "ns2-doom")
-        self.assertEqual(set(prioritized_ids),
-                         {"ns2-doom", "ns2-cavestory",
-                          "ns2-supermariowar", "ns2-yataidon"})
+        self.assertEqual(set(prioritized_ids), active_ns2)
 
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())

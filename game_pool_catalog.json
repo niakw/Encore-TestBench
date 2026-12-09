@@ -48,7 +48,7 @@
     {
       "number": 3,
       "id": "g003",
-      "name": "Cave Story \u2014 Ounce NXEngine",
+      "name": "Cave Story — Ounce NXEngine",
       "kind": "game",
       "generation": "NS2",
       "repo": "ya-v-ia/ounce-nxengine-evo",
@@ -70,7 +70,7 @@
     {
       "number": 5,
       "id": "g005",
-      "name": "Sonic Robo Blast 2 \u2014 Ounce",
+      "name": "Sonic Robo Blast 2 — Ounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "misshexa66/SRB2-Ounce",
@@ -135,7 +135,7 @@
     {
       "number": 9,
       "id": "g009",
-      "name": "ounsu! \u2014 osu!lazer NS2",
+      "name": "ounsu! — osu!lazer NS2",
       "kind": "game",
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
@@ -158,7 +158,7 @@
     {
       "number": 11,
       "id": "g011",
-      "name": "Tower of Slop \u2014 Tower of Heaven",
+      "name": "Tower of Slop — Tower of Heaven",
       "kind": "game",
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
@@ -287,7 +287,9 @@
       "generation": "NS1",
       "repo": "sergiou87/triplane-turmoil",
       "url": "https://github.com/sergiou87/triplane-turmoil",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-triplane",
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 5064775 bytes, SHA-256 71bd1f8999f8e7bbd40b9ac2d6f4cc7444c880b99c33eb38f3c643bb98aeb049, unique NRO switch/triplane-turmoil/triplane-turmoil.nro; not yet executed in guest."
     },
     {
       "number": 18,
@@ -302,7 +304,7 @@
     {
       "number": 19,
       "id": "g019",
-      "name": "2048 \u2014 TooTallNate",
+      "name": "2048 — TooTallNate",
       "kind": "game",
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
@@ -338,7 +340,9 @@
       "generation": "NS1",
       "repo": "capsterx-switch/BrogueCE",
       "url": "https://github.com/capsterx-switch/BrogueCE",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-broguece",
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 4425335 bytes, SHA-256 dc087224346dc18fcb4c83db4e518cb930f2b75be27182bcd26696bb6ff6ee24, unique NRO switch/brogue/brogue.nro; not yet executed in guest."
     },
     {
       "number": 21,
@@ -487,7 +491,7 @@
     {
       "number": 27,
       "id": "g027",
-      "name": "Flare \u2014 Empyrean Campaign",
+      "name": "Flare — Empyrean Campaign",
       "kind": "game",
       "generation": "NS1",
       "repo": "Riviera71/Flare-Switch",
@@ -497,7 +501,7 @@
     {
       "number": 28,
       "id": "g028",
-      "name": "2048 \u2014 Bernardo Giordano",
+      "name": "2048 — Bernardo Giordano",
       "kind": "game",
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
@@ -559,14 +563,24 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
           "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
         },
-        "guest_sha256": "21bfb387d328eb17960b7d982178ac3b939bfcd1b6ae4ed2b088bb0f5fb1f0bf",
+        "guest_sha256": "e02a43720751dadde37710625561abbdc39a1fa5dd91f39dbfa1e5c35edaa3c3",
         "frame_sha256": "ea1bf6c67d42c42808587e49c26ce59dcb9bdd5cfd63a205cdbc2fb3b4aa22b9",
         "status": "PASS",
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
-        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "scope": "Linux Vulkan screenshot and lifecycle from SHA-256-pinned publisher ZIP with separately verified extracted NRO; title/loading alone is not gameplay or PS5 proof.",
         "full_gameplay": false,
-        "ps5_validated": false
-      }
+        "ps5_validated": false,
+        "publisher_archive_sha256": "21bfb387d328eb17960b7d982178ac3b939bfcd1b6ae4ed2b088bb0f5fb1f0bf",
+        "publisher_archive_size": 5424660
+      },
+      "scene_observation": {
+        "run_id": 48410502375,
+        "artifact_id": 16335934642,
+        "frame_sha256": "ea1bf6c67d42c42808587e49c26ce59dcb9bdd5cfd63a205cdbc2fb3b4aa22b9",
+        "scene": "SuDokuL title with Press A prompt (no gameplay)",
+        "qualification": "First frame only; further host-pad-to-gameplay observation required"
+      },
+      "post_input_pending": true
     },
     {
       "number": 31,
@@ -587,7 +601,9 @@
       "generation": "NS1",
       "repo": "KranKRival/TetrisNX",
       "url": "https://github.com/KranKRival/TetrisNX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-tetrisnx",
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 6777536 bytes, SHA-256 733dce4ded4baa1c756a3fe704394057a8ee78d3ed60a7877afc74678063f2dc, unique NRO TetrisNX/TetrisNX.nro; not yet executed in guest."
     },
     {
       "number": 33,
@@ -680,7 +696,9 @@
       "generation": "NS1",
       "repo": "I-EAT-CHEEZE-YO/switch_sdl_pong",
       "url": "https://github.com/I-EAT-CHEEZE-YO/switch_sdl_pong",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-sdl-pong",
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 1198548 bytes, SHA-256 e6cd8792f00097dc77dfdb602205ee5374c1315162d37f3f2955b038dbc4b8fe, unique NRO switch_sdl_pong/switch_sdl_pong.nro; not yet executed in guest."
     },
     {
       "number": 38,
@@ -807,7 +825,9 @@
       "generation": "NS1",
       "repo": "Tardigrade-nx/SlitherlinkNX",
       "url": "https://github.com/Tardigrade-nx/SlitherlinkNX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-slitherlinknx",
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 6050086 bytes, SHA-256 a77643864b54176bc825ae0e224ffc7ac56b8651aac3879c7024dc44e2dcd280, unique NRO SlitherlinkNX/SlitherlinkNX.nro; not yet executed in guest."
     },
     {
       "number": 41,
@@ -832,14 +852,24 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
           "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
         },
-        "guest_sha256": "1ced3026553f992813139f95d439e4cb1d93c5ab09511506b545e505b4b86633",
+        "guest_sha256": "b236a027ba623603d48301a3369445744f8113e80b5fecbd93798af77cb9f1e1",
         "frame_sha256": "09d6aadcb222903ef08e735650e2f5d8160401c26e2b810d845b208a534ccfce",
         "status": "PASS",
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
-        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "scope": "Linux Vulkan screenshot and lifecycle from SHA-256-pinned publisher ZIP with separately verified extracted NRO; title/loading alone is not gameplay or PS5 proof.",
         "full_gameplay": false,
-        "ps5_validated": false
-      }
+        "ps5_validated": false,
+        "publisher_archive_sha256": "1ced3026553f992813139f95d439e4cb1d93c5ab09511506b545e505b4b86633",
+        "publisher_archive_size": 7810100
+      },
+      "scene_observation": {
+        "run_id": 48410502375,
+        "artifact_id": 16335934642,
+        "frame_sha256": "09d6aadcb222903ef08e735650e2f5d8160401c26e2b810d845b208a534ccfce",
+        "scene": "Simon circular Play/Scores/Credits/Exit menu (no level gameplay)",
+        "qualification": "First frame only; further host-pad-to-gameplay observation required"
+      },
+      "post_input_pending": true
     },
     {
       "number": 42,
@@ -869,7 +899,9 @@
       "generation": "NS1",
       "repo": "Cid2mizard/Tiles_NX",
       "url": "https://github.com/Cid2mizard/Tiles_NX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-tilesnx",
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 9295807 bytes, SHA-256 8ba505652fa2bc2eb8799634c9f8a57d4df70cb24b819639fa193b8f039ab13c, unique NRO switch/Tiles_NX/Tiles_NX.nro; not yet executed in guest."
     },
     {
       "number": 45,
@@ -993,7 +1025,7 @@
       "post_input_observation": {
         "tier": "post_input_scene_snapshot",
         "classification": "LOADING_SCREEN",
-        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affich\u00e9",
+        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affiché",
         "source_pair": {
           "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
           "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
@@ -1152,7 +1184,9 @@
       "generation": "NS1",
       "repo": "Nop90-Switch/SDLLopan-SWITCH",
       "url": "https://github.com/Nop90-Switch/SDLLopan-SWITCH",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-sdl-lopan",
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 518183 bytes, SHA-256 9fa6e79e80a92baee628b30642b449ebe17699fdaaec63706d19bc2f15fa01ba, unique NRO switch/SDLlopan/SDLLopan.nro; not yet executed in guest."
     },
     {
       "number": 50,
@@ -1199,7 +1233,9 @@
       "generation": "NS1",
       "repo": "KranKRival/BomberManNX",
       "url": "https://github.com/KranKRival/BomberManNX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-bombermannx",
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 6032065 bytes, SHA-256 7221fde305b6254e5607b12c9c55a05ce46b1e8eb135a6ecbd0676a75ccf95d3, unique NRO BomberManNX/BomberManNX.nro; not yet executed in guest."
     },
     {
       "number": 53,
@@ -1314,14 +1350,24 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
           "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
         },
-        "guest_sha256": "99cfe769408961a7485639a869337c9bdb7e1d01d28e5c2d4a2edd80a8a80404",
+        "guest_sha256": "009c441bf9fdced10de5cf7ca9f1c6691910014e2ae6a5db3b2caa9a56b0e819",
         "frame_sha256": "c9a0390e377b21d29537fccf088d83c5a3d5ffa532d27a1b818b63f1f0f16403",
         "status": "PASS",
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
-        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "scope": "Linux Vulkan screenshot and lifecycle from SHA-256-pinned publisher ZIP with separately verified extracted NRO; title/loading alone is not gameplay or PS5 proof.",
         "full_gameplay": false,
-        "ps5_validated": false
-      }
+        "ps5_validated": false,
+        "publisher_archive_sha256": "99cfe769408961a7485639a869337c9bdb7e1d01d28e5c2d4a2edd80a8a80404",
+        "publisher_archive_size": 7243227
+      },
+      "scene_observation": {
+        "run_id": 48410502375,
+        "artifact_id": 16335934642,
+        "frame_sha256": "c9a0390e377b21d29537fccf088d83c5a3d5ffa532d27a1b818b63f1f0f16403",
+        "scene": "SUPAPLEX version 7.2.2 title scene (no gameplay)",
+        "qualification": "First frame only; further host-pad-to-gameplay observation required"
+      },
+      "post_input_pending": true
     },
     {
       "number": 59,
@@ -1367,7 +1413,7 @@
     {
       "number": 63,
       "id": "g063",
-      "name": "Cave Story \u2014 NXEngine-evo (NS1)",
+      "name": "Cave Story — NXEngine-evo (NS1)",
       "kind": "game",
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
@@ -1428,7 +1474,7 @@
     {
       "number": 69,
       "id": "g069",
-      "name": "NZ:P \u2014 Zombies Portable",
+      "name": "NZ:P — Zombies Portable",
       "kind": "game",
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
@@ -1500,7 +1546,7 @@
     {
       "number": 74,
       "id": "g074",
-      "name": "FNF \u2014 Switch Funkin'",
+      "name": "FNF — Switch Funkin'",
       "kind": "game",
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
@@ -1530,14 +1576,24 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
           "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
         },
-        "guest_sha256": "04c5730d37c1ff4a663a1aabbbd9fae535328e9d7edd550f43099253da7b6c9e",
+        "guest_sha256": "ef7ded93194eb505bef1f7f1607cfe84fe3061201b971961e5ac4087572452b8",
         "frame_sha256": "524f6ee39dd4c71f119c50d3fede53e034f5eb8887788f1c146f852de4ca7fbf",
         "status": "PASS",
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
-        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "scope": "Linux Vulkan screenshot and lifecycle from SHA-256-pinned publisher ZIP with separately verified extracted NRO; title/loading alone is not gameplay or PS5 proof.",
         "full_gameplay": false,
-        "ps5_validated": false
-      }
+        "ps5_validated": false,
+        "publisher_archive_sha256": "04c5730d37c1ff4a663a1aabbbd9fae535328e9d7edd550f43099253da7b6c9e",
+        "publisher_archive_size": 60668200
+      },
+      "scene_observation": {
+        "run_id": 48410502375,
+        "artifact_id": 16335934642,
+        "frame_sha256": "524f6ee39dd4c71f119c50d3fede53e034f5eb8887788f1c146f852de4ca7fbf",
+        "scene": "McOsu near-black initial UI and Steam Workshop/footer text (no gameplay)",
+        "qualification": "First frame only; further host-pad-to-gameplay observation required"
+      },
+      "post_input_pending": true
     },
     {
       "number": 76,
@@ -1595,7 +1651,7 @@
     {
       "number": 79,
       "id": "g079",
-      "name": "QuakespasmNX \u2014 Quake Shareware",
+      "name": "QuakespasmNX — Quake Shareware",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
@@ -1606,7 +1662,7 @@
     {
       "number": 80,
       "id": "g080",
-      "name": "NXQuake2 \u2014 Quake II Demo",
+      "name": "NXQuake2 — Quake II Demo",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
@@ -1637,19 +1693,29 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
           "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
         },
-        "guest_sha256": "1b7e584825ac76cbd8dd41d377bcfe66f412630bf217b97c26c2aeefb3b58fb4",
+        "guest_sha256": "ac36476b82c6013a646ad23911a897389b725dc0fec6d7ffb7ea413c2ec05939",
         "frame_sha256": "37d6ff072e99d24c25405f20b021601259cfae9a76752129bbbfa629fb857665",
         "status": "PASS",
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
-        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "scope": "Linux Vulkan screenshot and lifecycle from SHA-256-pinned publisher ZIP with separately verified extracted NRO; title/loading alone is not gameplay or PS5 proof.",
         "full_gameplay": false,
-        "ps5_validated": false
-      }
+        "ps5_validated": false,
+        "publisher_archive_sha256": "1b7e584825ac76cbd8dd41d377bcfe66f412630bf217b97c26c2aeefb3b58fb4",
+        "publisher_archive_size": 66328026
+      },
+      "scene_observation": {
+        "run_id": 48410502375,
+        "artifact_id": 16335934642,
+        "frame_sha256": "37d6ff072e99d24c25405f20b021601259cfae9a76752129bbbfa629fb857665",
+        "scene": "StepMania 5.1 loading/logo screen (no gameplay)",
+        "qualification": "First frame only; further host-pad-to-gameplay observation required"
+      },
+      "post_input_pending": true
     },
     {
       "number": 82,
       "id": "g082",
-      "name": "IZDOOM \u2014 native Switch 2 libounce",
+      "name": "IZDOOM — native Switch 2 libounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "byizmysh/IZDOOM",
@@ -1709,7 +1775,7 @@
     {
       "number": 85,
       "id": "t085",
-      "name": "Ounce Devkit \u2014 Examples",
+      "name": "Ounce Devkit — Examples",
       "kind": "technical",
       "generation": "NS2",
       "repo": "ouncebrew/ounce-devkit",

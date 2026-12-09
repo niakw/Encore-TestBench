@@ -210,20 +210,25 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
                       "ns1-after-splash"):
         raise ValueError("Invalid TestBench scope")
     if scope == "ns1-after-splash":
-        # These exact NROs have a real captured frame, but that frame is
-        # only their shared publisher splash. The original source reports
-        # remain in the catalogue. Select all still-active such witnesses;
-        # no Title ID, game name or emulator-side special case.
+        # A first-frame screenshot is not game progression. Preserve the
+        # original active splash cases and reviewed first-frame title cases
+        # in a separate bounded post-input route, without reintroducing them
+        # into repetitive first-frame qualification.
         registered = {e["witness_id"]: e for e in load_catalog(root)
                       if e.get("witness_id")}
-        chosen = [g for g in runnable
-                  if g.get("generation") == "NS1"
-                  and (entry := registered.get(g.get("id"))) is not None
-                  and entry["state"] == "active"
-                  and entry.get("splash_only_observation") is not None]
-        if not chosen or len(chosen) > FOCUSED_GAME_LIMIT:
-            raise ValueError("Invalid bounded NS1 post-splash input cohort")
-        return chosen
+        candidates = [g for g in runnable
+                      if g.get("generation") == "NS1"
+                      and (entry := registered.get(g.get("id"))) is not None
+                      and ((entry["state"] == "active"
+                            and entry.get("splash_only_observation") is not None)
+                           or (entry["state"] == "validated"
+                               and entry.get("post_input_pending") is True))]
+        if not candidates:
+            raise ValueError("No unfinished NS1 post-splash witnesses")
+        if len(candidates) <= FOCUSED_GAME_LIMIT:
+            return candidates
+        return [candidates[(rotation + i) % len(candidates)]
+                for i in range(FOCUSED_GAME_LIMIT)]
     if scope == "ns1-gdx":
         # Explicit follow-up AFTER authenticated first-frame qualification.
         # These titles must leave normal first-frame rotation, but an
