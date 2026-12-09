@@ -114,7 +114,7 @@ jobs:
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD" ENCORE_TEST_VULKAN_BACKEND=Mesa-Lavapipe
           cases=()
-          if [ "$AUDIT_SCOPE" = ns2-graphics ]; then
+          if [ "$AUDIT_SCOPE" = ns2-graphics ] || [ "$AUDIT_SCOPE" = ns2-vi2 ]; then
             cases=(--case boot-canonical-host-configure --case ns2-ampere-vulkan-semaphore --case ns2-gpfifo-coherent-resume --case gpu-vulkan-present-handoff --case ns2-vi2-present-order)
           fi
           python3 -B bench.py --engine engine --report audit-data/host/report.json "${cases[@]}" 2>&1 | tee -a audit-data/host/suite.log
