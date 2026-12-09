@@ -372,7 +372,9 @@ class Gate(unittest.TestCase):
                             and e.get("post_input_pending") is True))
                     and e["generation"] == "NS1"
                     and e.get("post_input_observation") is None}
-        self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
+        self.assertEqual(len(selected), min(len(expected), FOCUSED_GAME_LIMIT))
+        if len(expected) <= FOCUSED_GAME_LIMIT:
+            self.assertEqual({g["id"] for g in selected}, expected)
         self.assertTrue({g["id"] for g in selected} <= expected)
         self.assertTrue(all(g["generation"] == "NS1" for g in selected))
         # Never replay a reviewed post-input UI scene inside a first-frame
