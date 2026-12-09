@@ -1,0 +1,84 @@
+name: One-shot official homebrew corpus verification batch B
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/qualify-more-homebrew-once.yml
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Verify publisher assets and identify original NRO and SD data structure
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, zipfile, urllib.request, concurrent.futures
+          from pathlib import Path
+          archives = [
+              ("ns1-dinorun","https://github.com/HarryPeach/DinoRunNX/releases/download/1.2/DinoRunNX12.zip",3837745,"zip"),
+              ("ns1-opentyrian","https://github.com/theflippedbit/opentyrian-nx/releases/download/v1.0.0/opentyrian-nx-v1.0.0.zip",7855344,"zip"),
+              ("ns1-supertux","https://github.com/headshot2017/supertux-switch/releases/download/v0.1.1b/supertux-switch.zip",11852443,"zip"),
+              ("ns1-supermariowar","https://github.com/p-sam/supermariowar-nx/releases/download/2.0.0-nx2/smw-2.0.0-nx2.zip",17162450,"zip"),
+              ("ns1-hurrican","https://github.com/rsn8887/Hurrican/releases/download/v1.04-Switch/Hurrican_1.04_switch.zip",42752036,"zip"),
+              ("ns1-openttd","https://github.com/rsn8887/OpenTTD/releases/download/v1.07-switch/openttd_1.07_switch.zip",75685473,"zip"),
+              ("ns1-enigma","https://github.com/rsn8887/Enigma/releases/download/1.16/enigma_1.16_switch.zip",76358156,"zip"),
+              ("ns1-flare","https://github.com/Riviera71/Flare-Switch/releases/download/1.11/flare-v1.11.zip",136242238,"zip"),
+              ("ns1-dungeonrush","https://github.com/abysphalt/nx-DungeonRush/releases/download/1.2.1/nx-DungeonRush.nro",19701805,"nro"),
+          ]
+          def check(row):
+              ident,url,size,kind=row
+              receipt={"id":ident,"url":url,"size":size,"kind":kind}
+              try:
+                  req=urllib.request.Request(url,headers={"User-Agent":"Encore-TestBench-Corpus"})
+                  with urllib.request.urlopen(req,timeout=100) as resp:
+                      payload=resp.read(size+1)
+                  if len(payload)!=size:
+                      raise ValueError(f"release size mismatch {len(payload)}")
+                  receipt["sha256"]=hashlib.sha256(payload).hexdigest()
+                  if kind == "zip":
+                      with zipfile.ZipFile(io.BytesIO(payload)) as arc:
+                          items=arc.infolist()
+                          if len(items)>4096 or sum(x.file_size for x in items)>768*1024*1024:
+                              raise ValueError("archive exceeds bounded size")
+                          if any(x.filename.startswith("/") or "\\" in x.filename or
+                                 ":" in x.filename or ".." in x.filename.split("/")
+                                 for x in items):
+                              raise ValueError("unsafe archive paths")
+                          nros=[x for x in items if not x.is_dir() and x.filename.lower().endswith(".nro")]
+                          if len(nros)!=1:
+                              raise ValueError(f"expected exactly one NRO: {len(nros)}")
+                          main=nros[0]
+                          receipt["nro_name"]=main.filename
+                          receipt["nro_size"]=main.file_size
+                          with arc.open(main) as stream:
+                              sha=hashlib.sha256()
+                              while chunk:=stream.read(2*1024*1024):
+                                  sha.update(chunk)
+                              receipt["nro_sha256"]=sha.hexdigest()
+                          receipt["members_count"]=len(items)
+                          receipt["examples"]=[x.filename for x in items if not x.is_dir()][:12]
+                          receipt["uncompressed_bytes"]=sum(x.file_size for x in items)
+                  else:
+                      receipt["nro_sha256"]=receipt["sha256"]
+                      receipt["nro_name"]=url.rsplit("/",1)[1]
+                      receipt["nro_size"]=size
+                      if payload[16:20]!=b"NRO0":
+                          raise ValueError("direct release is not an NRO")
+                  receipt["status"]="PASS"
+              except Exception as exc:
+                  receipt["status"]="BLOCKED"
+                  receipt["reason"]=str(exc)[:240]
+              print(json.dumps(receipt,sort_keys=True),flush=True)
+              return receipt
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+              outcomes=list(executor.map(check,archives))
+          Path("official-release-pins-b.json").write_text(json.dumps(outcomes,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: official-release-pins-b
+          path: official-release-pins-b.json
