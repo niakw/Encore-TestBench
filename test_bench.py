@@ -302,6 +302,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
         self.assertTrue({g["id"] for g in selected} <= expected)
         self.assertTrue(all(g["generation"] == "NS1" for g in selected))
+        # Never replay a reviewed post-input UI scene inside a first-frame
+        # continuation. A new menu/gameplay transition needs a different,
+        # explicit input witness and cannot reuse the same Plus/A/A case.
+        self.assertTrue(all(catalogue[g["id"]].get("post_input_observation") is None
+                            for g in selected))
+        self.assertTrue(all(catalogue[g["id"]].get("post_input_pending") is True
+                            or catalogue[g["id"]].get("splash_only_observation") is not None
+                            for g in selected))
         self.assertNotIn("ns1-shiromino", expected)
         self.assertFalse({"ns1-sudokul", "ns1-broguece",
                           "ns1-triplane", "ns1-arkanoidnx",
