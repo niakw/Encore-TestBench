@@ -57,6 +57,8 @@ jobs:
                       nros=[x for x in files if not x.is_dir() and x.filename.lower().endswith(".nro")]
                       if len(nros)!=1:
                           raise ValueError(f"expected exactly one NRO, got {len(nros)}")
+                      if any(x.file_size > 256*1024*1024 for x in files):
+                          raise ValueError("archive member oversized")
                       nro=nros[0]
                       row["nro_name"]=nro.filename
                       row["nro_size"]=nro.file_size
