@@ -72,8 +72,15 @@ def _has_visible_spatial_footprint(pixels):
         y, x = divmod(pos, width)
         min_x, max_x = min(min_x, x), max(max_x, x)
         min_y, max_y = min(min_y, y), max(max_y, y)
-    # A thin but real black/white playfield line can span hundreds of pixels,
-    # while a 17x24 corner indicator is not a guest scene. These bounds are
-    # generic spatial evidence, not a per-title graphics threshold.
+    # A tiny loader/progress bar that touches a screen edge is not a
+    # recognizable guest scene, even if its width and contrast exceed the
+    # normal spatial oracle. DDLC once rendered only a 256x10 bottom-left
+    # white strip and was incorrectly promoted to a qualified game frame.
+    # Preserve thin in-scene lines by limiting this rule to edge-only bands.
+    if max_y - min_y + 1 <= 16 and (min_y <= 4 or max_y >= height - 5):
+        return False
+    if max_x - min_x + 1 <= 16 and (min_x <= 4 or max_x >= width - 5):
+        return False
+    # Require spatially meaningful content without relying on title names.
     return (count >= 256 and
             max(max_x - min_x + 1, max_y - min_y + 1) >= 32)

@@ -1174,6 +1174,24 @@ class Gate(unittest.TestCase):
         self.assertFalse(qualifies_frame(dark_frame))
         with self.assertRaisesRegex(ValueError, "near-flat"):
             validate_vulkan_frame(receipt, stderr, log, dark_frame)
+        # DDLC displayed a 256x10 white bottom-edge bar on a black screen
+        # after its ACC crash was fixed. This is not a game image.
+        thin = bytearray(blank)
+        for y in range(710, 720):
+            for x in range(256):
+                at = 3 * (1280 * y + x)
+                thin[at:at + 3] = b"\xff\xff\xff"
+        self.assertFalse(qualifies_frame(header + bytes(thin)))
+        with self.assertRaisesRegex(ValueError, "near-flat"):
+            validate_vulkan_frame(receipt, stderr, log, header + bytes(thin))
+        # A thin line in the middle of a genuinely drawn scene must not be
+        # mistaken for an edge-only loading marker.
+        center = bytearray(blank)
+        for y in range(355, 365):
+            for x in range(100, 356):
+                at = 3 * (1280 * y + x)
+                center[at:at + 3] = b"\xff\xff\xff"
+        self.assertTrue(qualifies_frame(header + bytes(center)))
         self.assertTrue(qualifies_frame(frame))
         # The NS2 first-frame oracle now requires *real* sustained
         # compositor activity. Do not weaken the host validator to make this
