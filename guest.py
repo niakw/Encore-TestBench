@@ -279,6 +279,7 @@ def main():
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=game["name"],
                                      expected_generation="NS1",
+                                     host_players=game.get("host_players", 1),
                                      input_probe=(game["id"] == "ns1-buttonbreak" or post_input_probe),
                                      capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_probe),
                                      nxlink_capture=(args.scope == "ns1-gdx" or
