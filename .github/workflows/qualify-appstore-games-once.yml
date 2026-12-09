@@ -1,0 +1,85 @@
+name: One-shot verified homebrew appstore game archives
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/qualify-appstore-games-once.yml
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Verify distributor MD5, pin SHA-256, inspect complete Switch SD archives
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, zipfile, stat, urllib.request, concurrent.futures
+          from pathlib import Path
+          archives=[
+              ("ns1-quakespasmnx","QuakespasmNX","58ae34e5fbcced7abafeb132915a95c7"),
+              ("ns1-nxquake2","nxquake2","ab1380e6862a82dc4e970d311cf6b43c"),
+              ("ns1-hcl","HCL-switch","93f8e30720b40ee0376a317b5584ea25"),
+              ("ns1-memorygame","memory-game-NX","bcf99edc4e732e3cd9b9e2280afeabac"),
+              ("ns1-pickr","Pickr","3b7e068ea37f4896b132177a07461c73"),
+              ("ns1-nxengine","nxengine","00a1dca95755131d268db70a2abca2a0"),
+              ("ns1-methanebros","MethaneBros","534dcc3c8cc1c62541260bc3623fcbdb"),
+          ]
+          def check(item):
+              ident,slug,md5=item
+              url=f"https://switch.cdn.fortheusers.org/zips/{slug}.zip"
+              row={"id":ident,"store_page":f"https://hb-app.store/switch/{slug}",
+                   "url":url,"published_md5":md5}
+              try:
+                  request=urllib.request.Request(url,headers={"User-Agent":"Encore-TestBench-Official-HomebrewStore"})
+                  with urllib.request.urlopen(request,timeout=60) as response:
+                      payload=response.read(110*1024*1024)
+                  if not payload or len(payload)>=110*1024*1024:
+                      raise ValueError("archive download outside size bound")
+                  if hashlib.md5(payload).hexdigest()!=md5:
+                      raise ValueError("public homebrew store MD5 mismatch")
+                  row["size"]=len(payload)
+                  row["sha256"]=hashlib.sha256(payload).hexdigest()
+                  with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                      files=archive.infolist()
+                      if len(files)>8192 or sum(x.file_size for x in files)>512*1024*1024:
+                          raise ValueError("archive expansion too large")
+                      if any(x.filename.startswith("/") or "\\" in x.filename or
+                             ":" in x.filename or ".." in x.filename.split("/")
+                             or stat.S_IFMT(x.external_attr >> 16)
+                                not in (0,stat.S_IFREG,stat.S_IFDIR)
+                             for x in files):
+                          raise ValueError("unsafe archive member")
+                      paths=[x.filename.casefold() for x in files if not x.is_dir()]
+                      if len(paths)!=len(set(paths)):
+                          raise ValueError("duplicate casefold path")
+                      nros=[x for x in files if not x.is_dir() and x.filename.lower().endswith(".nro")]
+                      if len(nros)!=1:
+                          raise ValueError(f"expected exactly one NRO, got {len(nros)}")
+                      nro=nros[0]
+                      row["nro_name"]=nro.filename
+                      row["nro_size"]=nro.file_size
+                      row["member_count"]=len(files)
+                      row["uncompressed_bytes"]=sum(x.file_size for x in files)
+                      row["sample_paths"]=[x.filename for x in files if not x.is_dir()][:12]
+                      with archive.open(nro) as stream:
+                          h=hashlib.sha256()
+                          while chunk:=stream.read(2*1024*1024):
+                              h.update(chunk)
+                          row["nro_sha256"]=h.hexdigest()
+                  row["status"]="PASS"
+              except Exception as exc:
+                  row["status"]="BLOCKED"
+                  row["reason"]=str(exc)[:240]
+              print(json.dumps(row,sort_keys=True),flush=True)
+              return row
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+              data=list(executor.map(check,archives))
+          Path("verified-store-games.json").write_text(json.dumps(data,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: verified-store-games
+          path: verified-store-games.json
