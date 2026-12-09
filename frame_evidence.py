@@ -3,7 +3,7 @@
 
 A lightly dithered clear is not a game image. Two 2026-12-09
 NS1 captures and an older one had the same four off-white colors.
-Require real visible contrast after discounting tiny outlier noise.
+Require visible contrast and spatial extent after discounting tiny outlier noise.
 No per-title colors, hashes, game IDs or emulator instrumentation.
 """
 from collections import Counter
@@ -36,5 +36,40 @@ def qualifies_frame(image):
                 high = color
                 break
         if high - low >= 16:
-            return True
+            return _has_visible_spatial_footprint(pixels)
     return False
+
+
+def _has_visible_spatial_footprint(pixels):
+    """Reject tiny corner markers, not legitimate monochrome pixel art.
+
+    Pick the most frequent RGB triplet from a deterministic sparse grid:
+    unlike pixels[0:3], this cannot mistake a tiny corner marker for the
+    image background. Do not tie this oracle to specific games or colors.
+    """
+    width, height = 1280, 720
+    probes = Counter(
+        pixels[3 * (y * width + x):3 * (y * width + x) + 3]
+        for j in range(9)
+        for i in range(16)
+        for y in ((2 * j + 1) * height // 18,)
+        for x in ((2 * i + 1) * width // 32,)
+    )
+    background = probes.most_common(1)[0][0]
+    min_x, min_y, max_x, max_y = width, height, -1, -1
+    count = 0
+    for start in range(0, len(pixels), 3):
+        if (abs(pixels[start] - background[0]) < 16
+                and abs(pixels[start + 1] - background[1]) < 16
+                and abs(pixels[start + 2] - background[2]) < 16):
+            continue
+        count += 1
+        pos = start // 3
+        y, x = divmod(pos, width)
+        min_x, max_x = min(min_x, x), max(max_x, x)
+        min_y, max_y = min(min_y, y), max(max_y, y)
+    # A thin but real black/white playfield line can span hundreds of pixels,
+    # while a 17x24 corner indicator is not a guest scene. These bounds are
+    # generic spatial evidence, not a per-title graphics threshold.
+    return (count >= 256 and
+            max(max_x - min_x + 1, max_y - min_y + 1) >= 32)

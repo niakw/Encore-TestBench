@@ -663,7 +663,8 @@
     "url": "https://github.com/rsn8887/OpenTTD/releases/download/v1.07-switch/openttd_1.07_switch.zip",
     "archive": "zip",
     "candidate_asset_nro": "openttd/openttd.nro",
-    "diagnostic_priority": true
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-flare",

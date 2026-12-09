@@ -182,6 +182,11 @@ class Gate(unittest.TestCase):
                 self.assertEqual(len(game["sha256"]), 64)
                 self.assertIn(catalogue[game["id"]]["state"],
                               ("active", "validated"))
+        self.assertEqual(catalogue["ns1-openttd"]["state"], "active")
+        self.assertTrue(catalogue["ns1-openttd"]["rejected_first_frame"]
+                        ["qualifying_pixels"] is False)
+        self.assertTrue(next(g for g in manifest
+                             if g["id"] == "ns1-openttd")["diagnostic_hold"])
         self.assertTrue(fresh & {g["id"] for g in manifest})
 
     def test_guest_suite_status_matches_exact_executed_receipts(self):
@@ -939,6 +944,16 @@ class Gate(unittest.TestCase):
             validate_vulkan_frame(receipt, stderr, log, header + white)
         one_pixel = header + b"\xff\xff\xff" + blank[3:]
         self.assertFalse(qualifies_frame(one_pixel))
+        # A tiny high-contrast corner marker passed the old contrast-only
+        # oracle, despite no meaningful source image. Check spatial breadth.
+        corner = bytearray(blank)
+        for y in range(24):
+            for x in range(17):
+                at = 3 * (1280 * y + x)
+                corner[at:at + 3] = b"\xfc\x9c\x00"
+        self.assertFalse(qualifies_frame(header + bytes(corner)))
+        with self.assertRaisesRegex(ValueError, "near-flat"):
+            validate_vulkan_frame(receipt, stderr, log, header + bytes(corner))
         self.assertTrue(qualifies_frame(frame))
         # The NS2 first-frame oracle now requires *real* sustained
         # compositor activity. Do not weaken the host validator to make this
