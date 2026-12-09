@@ -1301,6 +1301,37 @@ def observed_process_generation(stderr):
 
 
 
+def ns2_first_low_guest_read(log_text):
+    """First unresolvable guest read, attributed to the executing A64 JIT PC.
+
+    Capture is bounded and does not qualify a screenshot or identify a
+    corrupted register's producer. The original guest runtime must supply it.
+    """
+    pattern = (r"EDEN_GUEST_FIRST_UNMAPPED_READ core=(\d+)"
+               r" pc=(0x[0-9a-f]+) lr=(0x[0-9a-f]+) sp=(0x[0-9a-f]+)"
+               r" address=(0x[0-9a-f]+) bytes=(\d+)")
+    rows = list(re.finditer(pattern, log_text))
+    if len(rows) > 1:
+        raise ValueError("Duplicated first low guest fault receipt")
+    if not rows:
+        return None
+    match = rows[0]
+    core = int(match[1])
+    address = int(match[5], 16)
+    width = int(match[6])
+    if core >= 6 or address >= 4096 or width != 8:
+        raise ValueError("Invalid first low guest fault receipt")
+    return {
+        "core": core,
+        "guest_pc": match[2],
+        "link_register": match[3],
+        "stack_pointer": match[4],
+        "fault_address": match[5],
+        "bytes": width,
+        "qualification": "FIRST CPU MEMORY FAULT ONLY; not the corrupt pointer's proven producer",
+    }
+
+
 def ns2_unverified_capture_history(stderr):
     """Report already completed screenshot writes, never infer guest gameplay."""
     writes = re.findall(
@@ -1671,6 +1702,16 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # Summarize the real streams BEFORE the per-stream artifact
                     # cap and TemporaryDirectory cleanup can discard evidence.
                     case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
+                    if expected_generation == "NS2" and guest_log.is_file():
+                        try:
+                            with guest_log.open("rb") as stream:
+                                first_window = stream.read(1_000_000)
+                            cpu_fault = ns2_first_low_guest_read(first_window.decode("utf-8", errors="replace"))
+                            if cpu_fault:
+                                case.setdefault("first_guest_cpu_fault", []).append(cpu_fault)
+                        except (OSError, ValueError) as error:
+                            case.setdefault("diagnostic_capture_errors", []).append(
+                                "First guest CPU fault: " + str(error)[:250])
                     if expected_generation == "NS2" and stderr.is_file():
                         try:
                             readbacks = ns2_gpu_image_boundary(stderr.read_text(errors="replace"))

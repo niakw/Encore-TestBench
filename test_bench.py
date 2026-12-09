@@ -10,11 +10,28 @@ from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
-from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_guest_first_low_read_records_real_pc_without_guest_success(self):
+        record = ("[  7.649990] Core.ARM <Error> "
+                  "EDEN_GUEST_FIRST_UNMAPPED_READ core=2"
+                  " pc=0x0000011122223333 lr=0x0000011122224444"
+                  " sp=0x0000002233334444 address=0x8 bytes=8")
+        fault = ns2_first_low_guest_read(record)
+        self.assertEqual(fault["core"], 2)
+        self.assertEqual(fault["guest_pc"], "0x0000011122223333")
+        self.assertEqual(fault["fault_address"], "0x8")
+        self.assertIn("not the corrupt pointer", fault["qualification"])
+        self.assertIsNone(ns2_first_low_guest_read(
+            "Unmapped Read64 @ 0x00000000000008"))
+        with self.assertRaisesRegex(ValueError, "Duplicated"):
+            ns2_first_low_guest_read(record + "\\n" + record)
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            ns2_first_low_guest_read(record.replace("address=0x8", "address=0x1000"))
+
     def test_native_late_rgb_screenshot_is_evidence_not_a_pass(self):
         first = "EDEN_HOST_FRAME stage=unverified_frame_saved success=1\n"
         callback = "EDEN_HOST_FRAME stage=capture_callback varied=0\n"
