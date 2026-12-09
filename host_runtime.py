@@ -1441,6 +1441,7 @@ NS2_GRAPH_OWNERS = (
     # Native Ampere shader translation must compile in the same Linux Vulkan
     # source graph WITH the host trace definition; otherwise all shader ids
     # silently disappear and a Maxwell fallback can escape attribution.
+    "video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
     "video_core/renderer_vulkan/vk_pipeline_cache.cpp",
     "video_core/renderer_vulkan/present/layer.cpp",
 )
@@ -1454,6 +1455,7 @@ NS2_GRAPH_REQUIRED_DEFINITIONS = {
     "core/hle/service/os/process.cpp": ("-DEDEN_NS2_PROCESS_RUN_GUARD=1",),
     "video_core/memory_manager.cpp": ("-DEDEN_NS2_GPU_RANGE_BATCH=1",),
     "video_core/gpu_vulkan.cpp": ("-DEDEN_NS2_GUEST_COUNTER=1",),
+    "video_core/renderer_vulkan/vk_graphics_pipeline.cpp": ("-DEDEN_HOST_FRAME_TRACE=1",),
     "video_core/renderer_vulkan/vk_pipeline_cache.cpp": (
         "-DEDEN_HOST_VULKAN=1", "-DEDEN_HOST_FRAME_TRACE=1"),
 }
