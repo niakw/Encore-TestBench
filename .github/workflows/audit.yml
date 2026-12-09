@@ -1,4 +1,8 @@
 name: Encore TestBench — audit consolidé
+# The run label must expose whether this is a full campaign or a targeted
+# GPU/VI2 check; a targeted PASS is not a full-game qualification.
+run-name: >-
+  Encore TestBench — ${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2') || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
 on:
   push:
     branches: [main]
