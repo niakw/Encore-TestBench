@@ -1308,8 +1308,8 @@ def ns2_gpu_image_boundary(stderr):
     reached the producer-image readback (e.g. deadlock or unsupported format).
     """
     pattern = (r"^EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=(1|30|120)"
-               r" width=(\\d+) height=(\\d+) pixels=(\\d+)"
-               r" different=(\\d+) first=([0-9a-f]{2}):([0-9a-f]{2}):"
+               r" width=(\d+) height=(\d+) pixels=(\d+)"
+               r" different=(\d+) first=([0-9a-f]{2}):([0-9a-f]{2}):"
                r"([0-9a-f]{2}):([0-9a-f]{2})$")
     # The source log never qualifies the guest's finished screenshot.
     result = []

@@ -18,9 +18,9 @@ class Gate(unittest.TestCase):
     def test_ns2_gpu_source_boundary_is_not_a_qualified_screenshot(self):
         log = (
             "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=1"
-            " width=2 height=2 pixels=4 different=0 first=ff:ff:ff:ff\\n"
+            " width=2 height=2 pixels=4 different=0 first=ff:ff:ff:ff\n"
             "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=30"
-            " width=2 height=2 pixels=4 different=2 first=00:00:00:ff\\n")
+            " width=2 height=2 pixels=4 different=2 first=00:00:00:ff\n")
         evidence = ns2_gpu_image_boundary(log)
         self.assertEqual([item["source_image"] for item in evidence],
                          ["UNIFORM", "NONUNIFORM"])
@@ -28,10 +28,10 @@ class Gate(unittest.TestCase):
         self.assertTrue(all("DIAGNOSTIC ONLY" in e["qualification"] for e in evidence))
         self.assertEqual(ns2_gpu_image_boundary("guest_shader_draw PASS"), [])
         with self.assertRaisesRegex(ValueError, "duplicate"):
-            ns2_gpu_image_boundary(log + log.splitlines()[0] + "\\n")
+            ns2_gpu_image_boundary(log + log.splitlines()[0] + "\n")
         with self.assertRaisesRegex(ValueError, "Invalid"):
             ns2_gpu_image_boundary(log + log.splitlines()[0].replace(
-                "pixels=4", "pixels=5").replace("visit=1", "visit=120") + "\\n")
+                "pixels=4", "pixels=5").replace("visit=1", "visit=120") + "\n")
 
     def test_trace_archive_is_separate_and_reports_incompleteness(self):
         with tempfile.TemporaryDirectory() as tmp:
