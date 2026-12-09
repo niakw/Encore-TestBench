@@ -336,7 +336,7 @@
     "asset_id": 10676624,
     "size": 485476,
     "url": "https://github.com/simontime/MazeNX/releases/download/v1.2.0/MazeNX.nro",
-    "sha256": null,
+    "sha256": "593871026a7a2891225d1c170938274c9188308cab649ef0fca261f5c936ee42",
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
     "diagnostic_priority": false
   },
@@ -349,7 +349,7 @@
     "asset_id": 18398390,
     "size": 22659912,
     "url": "https://github.com/llakssz/Dr-Driller/releases/download/0.6/DrDriller.nro",
-    "sha256": null,
+    "sha256": "bf7a9203068b66946fe333758de65e37080480e63f5f041bad17fff8cb55df4c",
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
     "diagnostic_priority": true,
     "capture_nxlink": true
@@ -363,8 +363,21 @@
     "asset_id": 8371918,
     "size": 7336992,
     "url": "https://github.com/mactec0/2Planes_SWITCH/releases/download/1.0.1/2PlanesSwitch.nro",
-    "sha256": null,
+    "sha256": "52e22ed7c8c07ae157576d436c35e897b9c62a4f08d9f32323912537020311cb",
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
     "diagnostic_priority": false
+  },
+  {
+    "id": "ns2-izdoom",
+    "repo": "byizmysh/IZDOOM",
+    "name": "IZDOOM — native Switch 2 libounce",
+    "generation": "NS2",
+    "license": "GPL-2.0 code; DOOM shareware data separate terms",
+    "asset_id": 825330166,
+    "size": 37316157,
+    "url": "https://github.com/byizmysh/IZDOOM/releases/download/v0.2.0/izdoom.nro",
+    "sha256": "c5daaeb73900dcef2ed0dc0f7750b22a917d5ad784e325e9de7934719ae8c156",
+    "note": "Publisher v0.2.0 standalone NS2 AArch64/libounce NRO with shareware episode bundled, released Dec 3 2026; digest from GitHub release asset. No first-frame or gameplay claim.",
+    "diagnostic_priority": true
   }
 ]

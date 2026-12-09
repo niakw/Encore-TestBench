@@ -149,10 +149,23 @@ class Gate(unittest.TestCase):
         self.assertNotIn("ns1-klooni", {g["id"] for g in ordinary})
         self.assertLessEqual(len(ordinary), FOCUSED_GAME_LIMIT)
 
+    def test_ns2_first_frame_scope_prioritizes_new_native_nro(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        chosen = select_scope_games(ROOT, manifest, scope="ns2-graphics")
+        self.assertEqual({g["id"] for g in chosen}, {"ns2-izdoom"})
+        self.assertTrue(all(g["generation"] == "NS2" for g in chosen))
+        without_priority = [dict(g, diagnostic_priority=False) for g in manifest]
+        baseline = select_scope_games(ROOT, without_priority, scope="ns2-graphics")
+        self.assertEqual(len(baseline), FOCUSED_GAME_LIMIT)
+        self.assertIn("ns2-doom", {g["id"] for g in baseline})
+        self.assertIn("ns2-cavestory", {g["id"] for g in baseline})
+        self.assertNotIn("ns2-nces", {g["id"] for g in baseline})
+
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
-        selected_games = select_games(ROOT, manifest, focused=True,
-                                      rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
+        selected_games = select_scope_games(
+            ROOT, manifest, scope="ns2-graphics",
+            rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
         expected = {"host-runtime-link", "host-runtime-ipc-fixture"}
         expected.update(game["id"] + "-input" for game in selected_games)
         expected.update(game["id"] for game in selected_games)
