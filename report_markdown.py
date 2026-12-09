@@ -34,7 +34,8 @@ def diagnostic_match(line, pattern):
 
 FRONTIER_KEYS = ("last_pass", "first_fail", "last_stage", "first_critical", "first_error",
                  "first_unmapped_write", "last_record", "last_ipc_reply",
-                 "last_syncpoint_target", "last_syncpoint_query")
+                 "last_syncpoint_target", "last_syncpoint_query",
+                 "pending_syncpoints")
 
 
 def scan_runtime_streams(result, stderr, guest_log):
@@ -57,8 +58,11 @@ def scan_runtime_streams(result, stderr, guest_log):
                         found.setdefault("first_fail", line[:1000])
                     else:
                         found["last_pass"] = line[:1000]
-                elif kind == "stderr" and re.fullmatch(r"EDEN_BOOT_STAGE stage=[A-Za-z0-9_]+", line):
-                    found["last_stage"] = line[:1000]
+                elif kind == "stderr":
+                    if re.fullmatch(r"EDEN_BOOT_STAGE stage=[A-Za-z0-9_]+", line):
+                        found["last_stage"] = line[:1000]
+                    elif re.fullmatch(r"EDEN_HOST_GUEST_WAIT_SYNCPT pending_ids=[0-9]+ captured=[0-9]+", line):
+                        found["pending_syncpoints"] = line[:1000]
                 elif kind == "guest":
                     record = RUNTIME_RECORD.match(line)
                     if not record:

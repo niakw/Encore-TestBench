@@ -307,6 +307,7 @@ def main():
                     ("last_ipc_reply", "Dernière réponse IPC NS2 observée"),
                     ("last_syncpoint_target", "Dernière réservation de syncpoint observée"),
                     ("last_syncpoint_query", "Dernière lecture de syncpoint observée"),
+                    ("pending_syncpoints", "Syncpoints GPU encore en attente au relevé des threads (à confirmer)"),
                     ("last_record", "Dernier événement C++ complet observé (pas nécessairement fautif)"),
                 ):
                     if frontier.get(key):

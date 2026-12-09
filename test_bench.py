@@ -288,6 +288,21 @@ class Gate(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid TestBench scope"):
             select_scope_games(ROOT, manifest, scope="invalid")
 
+    def test_guest_wait_snapshot_exposes_real_pending_syncpoint_count(self):
+        with tempfile.TemporaryDirectory(prefix="encore-syncpoint-snapshot-") as tmp:
+            root = Path(tmp)
+            for name in ("result.tsv", "eden_log.txt"):
+                (root / name).write_text("")
+            (root / "stderr.log").write_text(
+                "EDEN_BOOT_STAGE stage=guest_run_begin\n"
+                "EDEN_HOST_GUEST_WAIT_SYNCPT id=1 guest=14 retired=10 native_retired=14 outstanding=1\n"
+                "EDEN_HOST_GUEST_WAIT_SYNCPT pending_ids=1 captured=1\n")
+            frontier = scan_runtime_streams(
+                root / "result.tsv", root / "stderr.log", root / "eden_log.txt")
+            self.assertEqual(frontier["pending_syncpoints"],
+                             "EDEN_HOST_GUEST_WAIT_SYNCPT pending_ids=1 captured=1")
+            self.assertEqual(frontier["last_stage"], "EDEN_BOOT_STAGE stage=guest_run_begin")
+
     def test_guest_first_low_read_records_real_pc_without_guest_success(self):
         record = ("[  7.649990] Core.ARM <Error> "
                   "EDEN_GUEST_FIRST_UNMAPPED_READ core=2"
