@@ -30,20 +30,35 @@ class Gate(unittest.TestCase):
     def test_ns2_gpu_source_boundary_is_not_a_qualified_screenshot(self):
         log = (
             "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=1"
-            " width=2 height=2 pixels=4 different=0 first=ff:ff:ff:ff\n"
+            " width=2 height=2 pixels=4 different=0 first=ff:ff:ff:ff"
+            " format=1 rgb_valid=1 alpha_valid=1"
+            " rgb_diff=0 alpha_diff=0 rgb_nonzero=4 alpha_nonzero=4\n"
             "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=4"
-            " width=2 height=2 pixels=4 different=2 first=00:00:00:ff\n")
+            " width=2 height=2 pixels=4 different=2 first=00:00:00:ff"
+            " format=1 rgb_valid=1 alpha_valid=1"
+            " rgb_diff=2 alpha_diff=0 rgb_nonzero=2 alpha_nonzero=4\n"
+            "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=120"
+            " width=2 height=2 pixels=4 different=3 first=00:00:00:ff"
+            " format=1 rgb_valid=1 alpha_valid=1"
+            " rgb_diff=0 alpha_diff=3 rgb_nonzero=0 alpha_nonzero=1\n")
         evidence = ns2_gpu_image_boundary(log)
         self.assertEqual([item["source_image"] for item in evidence],
-                         ["UNIFORM", "NONUNIFORM"])
-        self.assertEqual([item["layer_visit"] for item in evidence], [1, 4])
+                         ["UNIFORM", "NONUNIFORM", "NONUNIFORM"])
+        self.assertEqual([item["rgb_image"] for item in evidence],
+                         ["UNIFORM", "NONUNIFORM", "UNIFORM"])
+        self.assertEqual([item["alpha_image"] for item in evidence],
+                         ["UNIFORM", "UNIFORM", "NONUNIFORM"])
+        self.assertEqual([item["layer_visit"] for item in evidence], [1, 4, 120])
+        self.assertEqual([item["rgb_nonzero_pixels"] for item in evidence], [4, 2, 0])
         self.assertTrue(all("DIAGNOSTIC ONLY" in e["qualification"] for e in evidence))
         self.assertEqual(ns2_gpu_image_boundary("guest_shader_draw PASS"), [])
         with self.assertRaisesRegex(ValueError, "duplicate"):
             ns2_gpu_image_boundary(log + log.splitlines()[0] + "\n")
         with self.assertRaisesRegex(ValueError, "Invalid"):
-            ns2_gpu_image_boundary(log + log.splitlines()[0].replace(
-                "pixels=4", "pixels=5").replace("visit=1", "visit=120") + "\n")
+            ns2_gpu_image_boundary(log.replace("rgb_diff=2", "rgb_diff=5"))
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            ns2_gpu_image_boundary(log.replace(
+                "pixels=4", "pixels=5", 1))
 
     def test_trace_archive_is_separate_and_reports_incompleteness(self):
         with tempfile.TemporaryDirectory() as tmp:
