@@ -963,9 +963,9 @@
     "archive": "zip",
     "source_distribution": "homebrew_appstore",
     "source_md5": "4cf7f18b2fb60d7fbf9f678ee0b425b5",
-    "diagnostic_priority": false,
+    "diagnostic_priority": true,
     "license": "Authentic public author release or verified homebrew appstore; original shareware or Freedoom independently pinned; binary not redistributed",
-    "diagnostic_hold": true
+    "diagnostic_hold": false
   },
   {
     "id": "ns1-quakespasmnx",
