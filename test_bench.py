@@ -442,6 +442,41 @@ class Gate(unittest.TestCase):
                 for c in report["cases"]])
             self.assertEqual(run(candidate, damaged), [])
 
+
+    def test_zip_first_frame_retirement_requires_independent_archive_and_nro_receipts(self):
+        from retire_passed import verified_nro_digest
+
+        games = json.loads((ROOT / "games.json").read_text())
+        zip_game = next(g for g in games if g["id"] == "ns1-sudokul")
+        nro_sha = "d" * 64
+        reason = (
+            "Actual NRO bytes recognized by Encore IdentifyType; two negative controls passed. "
+            f"Official ZIP {zip_game['size']} bytes SHA-256 {zip_game['sha256']}; "
+            "extracted NRO at switch/SuDokuL/SuDokuL.nro; "
+            f"34567 bytes; SHA-256 {nro_sha} (NRO from verified publisher ZIP); "
+            "declared NRO size 34000; ASET present=True; declared target=legacy-or-unknown. "
+            "No guest execution."
+        )
+        self.assertEqual(verified_nro_digest(zip_game, reason), nro_sha)
+        self.assertNotEqual(nro_sha, zip_game["sha256"])
+        self.assertIsNone(verified_nro_digest(
+            zip_game, reason.replace(zip_game["sha256"], "0" * 64)))
+        self.assertIsNone(verified_nro_digest(
+            zip_game, reason.replace(f"ZIP {zip_game['size']}", "ZIP 10")))
+        self.assertIsNone(verified_nro_digest(zip_game, reason.replace(
+            "(NRO from verified publisher ZIP)", "(unverified NRO)")))
+        self.assertIsNone(verified_nro_digest(zip_game, reason.replace(
+            "NRO at switch/", "NRO at ../")))
+        self.assertIsNone(verified_nro_digest(
+            zip_game, "NRO recognized; SHA-256 " + zip_game["sha256"]))
+        self.assertIsNone(verified_nro_digest(
+            dict(zip_game, archive="tar"), reason))
+        direct = next(g for g in games if g["id"] == "ns1-mazenx")
+        self.assertEqual(verified_nro_digest(
+            direct, f"NRO recognized; SHA-256 {direct['sha256']} (verified)"),
+            direct["sha256"])
+        self.assertIsNone(verified_nro_digest(direct, reason))
+
     def test_first_real_nvmap_failure_preserved_without_new_instrumentation(self):
         # Actual Space Game NX first fatal from Linux run 48365369256.
         # Keep the first ioctl mismatch even when the final process reason

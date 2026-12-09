@@ -14,6 +14,36 @@ from frame_evidence import qualifies_frame
 
 FRAME = re.compile(r"frame SHA-256=([0-9a-f]{64})(?:[;,]|$)")
 NRO = re.compile(r"\bSHA-256 ([0-9a-f]{64})\b")
+ZIP = re.compile(
+    r"\bOfficial ZIP ([0-9]+) bytes SHA-256 ([0-9a-f]{64}); "
+    r"extracted NRO at (switch/[A-Za-z0-9._/-]+); "
+    r"([0-9]+) bytes; SHA-256 ([0-9a-f]{64}) "
+    r"\(NRO from verified publisher ZIP\)"
+)
+
+def verified_nro_digest(game, reason):
+    """Distinguish the pinned publisher ZIP checksum from its executable.
+
+    A ZIP digest is the origin receipt, but must never become the guest image
+    digest on the permanent validation record.
+    """
+    if game.get("archive") == "zip":
+        m = ZIP.search(reason)
+        if not m or not game.get("sha256"):
+            return None
+        container_bytes, archive_hash, guest_path, nro_bytes, nro_hash = m.groups()
+        if (int(container_bytes) != game.get("size") or
+                archive_hash != game["sha256"] or int(nro_bytes) < 128 or
+                not guest_path.lower().endswith(".nro")):
+            return None
+        return nro_hash
+    if game.get("archive") is not None or "Official ZIP " in reason:
+        return None
+    m = NRO.search(reason)
+    guest_sha = m.group(1) if m else None
+    if game.get("sha256") and game["sha256"] != guest_sha:
+        return None
+    return guest_sha
 HEADER = b"P6\n1280 720\n255\n"
 FRAME_BYTES = len(HEADER) + 1280 * 720 * 3
 
@@ -75,12 +105,10 @@ def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
         if not isinstance(frame_reason, str) or not isinstance(nro_reason, str):
             continue
         frame = FRAME.search(frame_reason)
-        nro = NRO.search(nro_reason)
-        if not frame or not nro:
+        guest_sha = verified_nro_digest(game, nro_reason)
+        if not frame or not guest_sha:
             continue
-        frame_sha, guest_sha = frame.group(1), nro.group(1)
-        if game.get("sha256") and game["sha256"] != guest_sha:
-            continue
+        frame_sha = frame.group(1)
         image = archived / (str(gid) + ".ppm")
         if not image.is_file() or image.is_symlink() or image.stat().st_size != FRAME_BYTES:
             continue
