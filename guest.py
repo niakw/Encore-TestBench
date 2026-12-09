@@ -197,9 +197,30 @@ def main():
                 # graphical oracle. A clean Null exit proves lifecycle only.
                 # No additional or redistributed game assets are introduced.
                 title = "Nic Cage Eats Stuff" if game["id"] == "ns2-nces" else "Cave Story / NXEngine-evo"
+                executable = Path(retained.name)/(game["id"]+".nro")
+                stage_cave = None
+                if game["id"] == "ns2-cavestory":
+                    # The upstream Ounce release uses argv[0] to put
+                    # userdata/debug.log *next to its NRO*. The historical
+                    # /tmp corpus path is outside SDMC and causes Encore to
+                    # supply argv[0]="homebrew", hiding the game's earliest
+                    # initialization errors. Stage the identical verified
+                    # bytes in the real Switch SDMC hierarchy instead.
+                    def stage_cave(work):
+                        directory = work / "user/sdmc/switch/nxengine"
+                        directory.mkdir(parents=True, exist_ok=True)
+                        (directory / "userdata").mkdir()
+                        staged = directory / "Ounce-NXEngine-Evo-2.6.5.nro"
+                        shutil.copyfile(executable, staged)
+                        return staged
+
+                    item["stage_contract"] = (
+                        "Authenticated NRO staged at sdmc:/switch/nxengine/"
+                        "Ounce-NXEngine-Evo-2.6.5.nro; upstream relative "
+                        "userdata/debug.log captured; NRO and RomFS unchanged")
                 observe_vulkan_frame(engine, out, data,
-                                     Path(retained.name)/(game["id"]+".nro"), item,
-                                     samples=1, title=title,
+                                     executable, item,
+                                     samples=1, title=title, setup=stage_cave,
                                      expected_generation="NS2",
                                      # Exercise the existing universal Plus/A/A host HID path
                                      # during the Cave Story loading stall. A published edge
