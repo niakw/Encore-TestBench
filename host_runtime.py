@@ -1781,6 +1781,27 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         launch_path = staged
                         if digest(launch_path) != before:
                             raise ValueError("Staged guest executable differs from verified input")
+                elif path.suffix.lower() == ".nro":
+                    # Every NRO is a self-contained executable, but libnx's
+                    # romfsMountSelf() reopens the *NRO file* through argv[0].
+                    # Launching a verified release directly from /tmp makes
+                    # NroArgvZero fall back to "homebrew", and FSP then
+                    # returns ResultPathNotFound (0x202). Stage the exact
+                    # original bytes inside the emulated SDMC instead.
+                    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", case["id"]):
+                        raise ValueError("Unsafe game ID in SDMC staging")
+                    directory = work / "user/sdmc/switch" / case["id"]
+                    directory.mkdir(parents=True, exist_ok=True)
+                    launch_path = directory / path.name
+                    import shutil
+                    shutil.copyfile(path, launch_path)
+                    if digest(launch_path) != before:
+                        raise ValueError("SDMC-staged NRO differs from verified input")
+                    case["stage_contract"] = (
+                        f"Verified NRO staged at sdmc:/switch/{case['id']}/{path.name}; "
+                        "argv[0] resolves to its real guest-readable file; "
+                        "embedded RomFS remains unchanged"
+                    )
                 args = [str(binary), str(launch_path), "--game", "--vulkan"]
                 launch_guest_args = guest_args
                 if nxlink_capture:
