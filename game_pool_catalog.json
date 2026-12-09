@@ -63,7 +63,7 @@
     {
       "number": 3,
       "id": "g003",
-      "name": "Cave Story \u2014 Ounce NXEngine",
+      "name": "Cave Story — Ounce NXEngine",
       "kind": "game",
       "generation": "NS2",
       "repo": "ya-v-ia/ounce-nxengine-evo",
@@ -79,7 +79,7 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
         },
         "ppm_sha256": "516aae883660dd1e5920012c274fec48acd17e566a8de06f8db8c731beb9b0bb",
-        "scene": "Cave Story NS2 LOADING\u2026 in unverified host capture",
+        "scene": "Cave Story NS2 LOADING… in unverified host capture",
         "runtime_frontier": "VI2 session and syncpoint traffic, timeout after startup; no proven post-loading progression",
         "status": "DIAGNOSTIC_ONLY_TIMEOUT",
         "first_frame_qualified": false,
@@ -100,13 +100,14 @@
     {
       "number": 5,
       "id": "g005",
-      "name": "Sonic Robo Blast 2 \u2014 Ounce",
+      "name": "Sonic Robo Blast 2 — Ounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "misshexa66/SRB2-Ounce",
       "url": "https://github.com/misshexa66/SRB2-Ounce",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Official NS2 libounce v2.2.15 ZIP exactly 181,136,482 bytes and publisher SHA-256 verified. One native NRO (24,565,747 bytes) plus 388 original SD files (212,792,493 uncompressed bytes) qualified in input-only run #48423139109, artifact #16343762922; not yet guest graphics/gameplay proof.",
+      "witness_id": "ns2-srb2-ounce"
     },
     {
       "number": 6,
@@ -169,7 +170,7 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
         },
         "ppm_sha256": "d27a34e2b977bedaf933de68712266786ca97042cce1ba4257c91432775107c0",
-        "scene": "Super Mario War NS2 logo, credits and Loading\u2026 in unverified host capture",
+        "scene": "Super Mario War NS2 logo, credits and Loading… in unverified host capture",
         "runtime_frontier": "GPU syncpoint id1 last observed guest=56 retired=56, later target=64; no completed final frame or lifecycle",
         "status": "DIAGNOSTIC_ONLY_TIMEOUT",
         "first_frame_qualified": false,
@@ -180,7 +181,7 @@
     {
       "number": 9,
       "id": "g009",
-      "name": "ounsu! \u2014 osu!lazer NS2",
+      "name": "ounsu! — osu!lazer NS2",
       "kind": "game",
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
@@ -203,7 +204,7 @@
     {
       "number": 11,
       "id": "g011",
-      "name": "Tower of Slop \u2014 Tower of Heaven",
+      "name": "Tower of Slop — Tower of Heaven",
       "kind": "game",
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
@@ -482,7 +483,7 @@
         "run_id": 48414863188,
         "artifact_id": 16339649469,
         "frame_sha256": "e53042336ac622561a1fa69e576ee7e88da77494742d5d3c9daf9bab63b6635b",
-        "scene": "SuperTux black screen with centered Loading\u2026 text, not gameplay",
+        "scene": "SuperTux black screen with centered Loading… text, not gameplay",
         "qualification": "Real Linux/Vulkan first image only; no input-driven gameplay or PS5 proof"
       },
       "post_input_observation": {
@@ -512,7 +513,7 @@
     {
       "number": 19,
       "id": "g019",
-      "name": "2048 \u2014 TooTallNate",
+      "name": "2048 — TooTallNate",
       "kind": "game",
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
@@ -787,7 +788,7 @@
     {
       "number": 27,
       "id": "g027",
-      "name": "Flare \u2014 Empyrean Campaign",
+      "name": "Flare — Empyrean Campaign",
       "kind": "game",
       "generation": "NS1",
       "repo": "Riviera71/Flare-Switch",
@@ -806,7 +807,7 @@
     {
       "number": 28,
       "id": "g028",
-      "name": "2048 \u2014 Bernardo Giordano",
+      "name": "2048 — Bernardo Giordano",
       "kind": "game",
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
@@ -1219,7 +1220,7 @@
         "run_id": 48385801959,
         "artifact_id": 16325494024,
         "frame_sha256": "5f5c62b0baa3e69d0155108e455500dbf7839cf421d4329490b06749cf28ea1d",
-        "scene": "Rendu invit\u00e9 du terrain ArkanoidNX: briques multicolores, balle, raquette, score; preuve d'image de jeu isol\u00e9e, pas de gameplay soutenu.",
+        "scene": "Rendu invité du terrain ArkanoidNX: briques multicolores, balle, raquette, score; preuve d'image de jeu isolée, pas de gameplay soutenu.",
         "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
       }
     },
@@ -1561,7 +1562,7 @@
         "run_id": 48385801959,
         "artifact_id": 16325494024,
         "frame_sha256": "55dc68f574c12256290e75c3b6a9e91ab118aa12ca0294082ad9bbad205dec3e",
-        "scene": "Rendu invit\u00e9 du terrain TIL NX: cercle rouge, score et compteur de manches visibles; une seule image, pas de gameplay soutenu.",
+        "scene": "Rendu invité du terrain TIL NX: cercle rouge, score et compteur de manches visibles; une seule image, pas de gameplay soutenu.",
         "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
       }
     },
@@ -1624,7 +1625,7 @@
       "post_input_observation": {
         "tier": "post_input_scene_snapshot",
         "classification": "LOADING_SCREEN",
-        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affich\u00e9",
+        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affiché",
         "source_pair": {
           "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
           "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
@@ -1788,7 +1789,7 @@
         "run_id": 48385801959,
         "artifact_id": 16325494024,
         "frame_sha256": "7ddfb172a47485e6bffa058815d6b1a7a75a6b4639481fbb8199eeaec278764b",
-        "scene": "Rendu invit\u00e9 de la sc\u00e8ne What's in the Box: affichage Taps: 2 apr\u00e8s les entr\u00e9es, image isol\u00e9e sans validation de la s\u00e9quence de jeu.",
+        "scene": "Rendu invité de la scène What's in the Box: affichage Taps: 2 après les entrées, image isolée sans validation de la séquence de jeu.",
         "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
       }
     },
@@ -2315,7 +2316,7 @@
     {
       "number": 63,
       "id": "g063",
-      "name": "Cave Story \u2014 NXEngine-evo (NS1)",
+      "name": "Cave Story — NXEngine-evo (NS1)",
       "kind": "game",
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
@@ -2575,7 +2576,7 @@
     {
       "number": 69,
       "id": "g069",
-      "name": "NZ:P \u2014 Zombies Portable",
+      "name": "NZ:P — Zombies Portable",
       "kind": "game",
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
@@ -2750,7 +2751,7 @@
     {
       "number": 74,
       "id": "g074",
-      "name": "FNF \u2014 Switch Funkin'",
+      "name": "FNF — Switch Funkin'",
       "kind": "game",
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
@@ -2903,7 +2904,7 @@
     {
       "number": 79,
       "id": "g079",
-      "name": "QuakespasmNX \u2014 Quake Shareware",
+      "name": "QuakespasmNX — Quake Shareware",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
@@ -2938,7 +2939,7 @@
     {
       "number": 80,
       "id": "g080",
-      "name": "NXQuake2 \u2014 Quake II Demo",
+      "name": "NXQuake2 — Quake II Demo",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
@@ -3025,7 +3026,7 @@
     {
       "number": 82,
       "id": "g082",
-      "name": "IZDOOM \u2014 native Switch 2 libounce",
+      "name": "IZDOOM — native Switch 2 libounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "byizmysh/IZDOOM",
@@ -3085,7 +3086,7 @@
     {
       "number": 85,
       "id": "t085",
-      "name": "Ounce Devkit \u2014 Examples",
+      "name": "Ounce Devkit — Examples",
       "kind": "technical",
       "generation": "NS2",
       "repo": "ouncebrew/ounce-devkit",
