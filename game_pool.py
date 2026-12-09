@@ -249,13 +249,17 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         focused=scope not in ("full", "ns1-graphics"),
         rotation=rotation)
     if scope == "ns2-graphics":
-        # Newly authenticated native NS2 titles must not replay old, unchanged
-        # Doom/Cave Story timeouts just to establish their first image.
-        # This is selection only; no bypass of the original Vulkan or
-        # guest-lifecycle assertions. Clear priority after reviewing the run.
-        priority = [g for g in selected
-                    if g["generation"] == "NS2"
-                    and g.get("diagnostic_priority") is True]
+        # Keep the graphical NS2 scope strictly NS2, including after the last
+        # newly prioritized NRO has obtained its reviewed first-frame receipt.
+        # Otherwise select_games' mixed-generation rotation leaks unrelated
+        # NS1 witnesses into an NS2-only qualification.
+        selected = [g for g in selected if g["generation"] == "NS2"]
+        if not selected:
+            raise ValueError("No active NS2 graphics witnesses to execute")
+        # Newly authenticated native NS2 titles take priority over existing
+        # Doom/Cave Story timeouts. Neither priority nor a past validation
+        # bypasses the real Vulkan and guest-lifecycle assertions.
+        priority = [g for g in selected if g.get("diagnostic_priority") is True]
         if priority:
             selected = priority[:FOCUSED_GAME_LIMIT]
     if scope == "ns2-vi2":
