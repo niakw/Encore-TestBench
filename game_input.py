@@ -118,11 +118,16 @@ def unpack_official_archive(archive, game, retained_path):
                 raise ValueError("Unsafe ZIP member file type")
             if member.is_dir():
                 continue
-            # The Homebrew App Store adds two install-manifest records outside
-            # the Switch SD layout. Verify the archive hash in full, but do
-            # not pass storefront metadata into the emulated game's SD card.
+            # Store metadata is authenticated by the archive digest, but must
+            # not become guest SD content.
             if (game.get("source_distribution") == "homebrew_appstore"
                     and parts in (("manifest.install",), ("info.json",))):
+                continue
+            # A publisher SD-root package may include both switch/ and
+            # atmosphere/ HTML applet files; retain their exact SD locations.
+            if game.get("archive_sd_prefix") == "sd" and parts[0] != "sd":
+                if parts not in (("LICENSE",), ("README.md",)):
+                    raise ValueError("Unexpected publisher file outside sd/")
                 continue
             if (member.file_size > 256 * 1024 * 1024 or
                     member.compress_size == 0 and member.file_size != 0):
@@ -144,6 +149,11 @@ def unpack_official_archive(archive, game, retained_path):
                        first.lower() not in ("switch", "sdmc") and
                        all(parts[0] == first for _, parts in records))
         def relative_sd_path(parts):
+            if game.get("archive_sd_prefix") == "sd":
+                if (len(parts) < 3 or parts[0] != "sd" or
+                        parts[1] not in ("switch", "atmosphere")):
+                    raise ValueError("Invalid publisher sd/ root layout")
+                return PurePosixPath(*parts[1:])
             lower = [part.lower() for part in parts]
             if "switch" in lower:
                 at = lower.index("switch")
@@ -173,7 +183,10 @@ def unpack_official_archive(archive, game, retained_path):
         nro = None
         for member, parts in records:
             relative = relative_sd_path(parts)
-            if (not relative.parts or relative.parts[0].lower() != "switch"
+            allow_atmosphere = game.get("archive_sd_prefix") == "sd"
+            if (not relative.parts or
+                    relative.parts[0].lower() not in (
+                        ("switch", "atmosphere") if allow_atmosphere else ("switch",))
                     or relative.as_posix().casefold() in paths):
                 raise ValueError("Archive SD layout collision or invalid root")
             paths.add(relative.as_posix().casefold())

@@ -108,6 +108,25 @@ class Gate(unittest.TestCase):
                 good, {"id": "ns1-puzzle"}, path)
             self.assertEqual(extracted, nro)
             self.assertEqual(relative, "switch/puzzle/puzzle.nro")
+            # Publisher ZIP targets SD root: preserve web applet files under
+            # atmosphere/ and the actual NRO under switch/.
+            dino = bundle({"LICENSE": b"license", "README.md": b"readme",
+                           "sd/switch/dino.nro": nro,
+                           "sd/atmosphere/hbl_html/html-document/.htdocs/dino_run/index.html": b"html"})
+            raw, staged = unpack_official_archive(
+                dino, {"id": "ns1-dinorun", "archive_sd_prefix": "sd"}, path)
+            self.assertEqual(raw, nro)
+            self.assertEqual(staged, "switch/dino.nro")
+            self.assertEqual((Path(temp)/
+                "ns1-dinorun-archive-stage/sdmc/atmosphere/hbl_html/html-document/.htdocs/dino_run/index.html").read_bytes(),
+                b"html")
+            self.assertFalse((Path(temp)/
+                "ns1-dinorun-archive-stage/sdmc/switch/ns1-dinorun/sd").exists())
+            with self.assertRaises(ValueError):
+                unpack_official_archive(
+                    bundle({"sd/switch/dino.nro": nro, "outside.txt": b"bad"}),
+                    {"id": "ns1-dinorun-bad", "archive_sd_prefix": "sd"}, path)
+
             # Store metadata is authenticated inside the pinned ZIP, but it
             # must never become arbitrary extra files inside the guest SD.
             packaged = bundle({"manifest.install": b"metadata",
