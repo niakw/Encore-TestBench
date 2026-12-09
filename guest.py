@@ -200,7 +200,12 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=title,
-                                     expected_generation="NS2", timeout=ns2_capture_timeout)
+                                     expected_generation="NS2",
+                                     # Exercise the existing universal Plus/A/A host HID path
+                                     # during the Cave Story loading stall. A published edge
+                                     # is not proof of guest consumption or gameplay.
+                                     input_probe=(game["id"] == "ns2-cavestory"),
+                                     timeout=ns2_capture_timeout)
             elif game["generation"] == "NS1" and game["id"] != "ns1-space-nx":
                 # Additional NS1 titles, including the Switch 1 side of
                 # Button Break, must exercise *real* graphics. Null-only
