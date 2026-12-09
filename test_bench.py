@@ -225,7 +225,11 @@ class Gate(unittest.TestCase):
         # Avoid coupling to the current number of certified titles. Add
         # synthetic entries to exceed the cap, then prove future candidates
         # receive a turn without weakening the catalogue's validation rules.
-        need = FOCUSED_GAME_LIMIT + 2 - base
+        # The real active pool can already exceed seven after honest
+        # reinstatement of invalid white-frame retirements. Still add at
+        # least two *new* witnesses to exercise future candidate rotation;
+        # never use a negative slice, which takes nearly the whole catalog.
+        need = max(2, FOCUSED_GAME_LIMIT + 2 - base)
         extras = [e for e in data["entries"]
                   if e["state"] == "candidate" and e["kind"] == "game"
                   and e["generation"] == "NS1"][:need]
@@ -239,6 +243,7 @@ class Gate(unittest.TestCase):
             (root / "game_pool_catalog.json").write_text(json.dumps(data))
             all_active = {e["witness_id"] for e in data["entries"]
                           if e["state"] == "active"}
+            self.assertGreaterEqual(len(all_active), FOCUSED_GAME_LIMIT + 2)
             already_validated = {e["witness_id"] for e in data["entries"]
                                  if e["state"] in ("validated", "graduated")}
             snapshots = [
