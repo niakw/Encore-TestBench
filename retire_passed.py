@@ -115,6 +115,14 @@ def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
             # Successful executable recognition cannot establish that the
             # original companion game data was present in the guest SD tree.
             continue
+        external = game.get("asset_external")
+        if external is not None and (
+                not isinstance(external, dict) or
+                case.get("asset_external_archive_sha256") != external.get("sha256") or
+                case.get("asset_external_member_sha256") != external.get("member_sha256")):
+            # A real screenshot cannot qualify a game whose authentic
+            # external shareware/IWAD data were not staged and hashed.
+            continue
         frame_sha = frame.group(1)
         image = archived / (str(gid) + ".ppm")
         if not image.is_file() or image.is_symlink() or image.stat().st_size != FRAME_BYTES:
@@ -141,6 +149,10 @@ def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
         if sidecar is not None:
             proof["asset_sidecar_sha256"] = sidecar["sha256"]
             proof["asset_sidecar_folder"] = sidecar["folder"]
+        if external is not None:
+            proof["asset_external_archive_sha256"] = external["sha256"]
+            proof["asset_external_member_sha256"] = external["member_sha256"]
+            proof["asset_external_target"] = external["target"]
         next_entry = dict(entry, state="validated", validation=proof)
         require_validation(next_entry)
         entry.update(state="validated", validation=proof)
