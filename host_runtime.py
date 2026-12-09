@@ -1902,9 +1902,30 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         except (OSError, ValueError) as error:
                             case.setdefault("diagnostic_capture_errors", []).append(
                                 "GPU source: " + str(error)[:250])
+                    # NXEngine's own upstream logger writes to userdata
+                    # alongside its NRO. Preserve the last completed producer
+                    # stage, not just the host compositor's "LOADING" image.
+                    cave_debug = work/"user/sdmc/switch/nxengine/userdata/debug.log"
+                    if case["id"] == "ns2-cavestory":
+                        try:
+                            if cave_debug.is_file() and not cave_debug.is_symlink():
+                                with cave_debug.open("rb") as source:
+                                    raw = source.read(1024 * 1024 + 1)
+                                case["guest_game_init_log"] = {
+                                    "present": True,
+                                    "complete_capture": len(raw) <= 1024 * 1024,
+                                    "last_lines": raw[:1024 * 1024].decode(
+                                        "utf-8", errors="replace").splitlines()[-24:],
+                                }
+                            else:
+                                case["guest_game_init_log"] = {"present": False}
+                        except OSError as error:
+                            case.setdefault("diagnostic_capture_errors", []).append(
+                                "NXEngine upstream log: " + str(error)[:250])
                     try:
                         trace["normal"] = archive_runtime_streams(trace_dir/"normal", {
                             "result.tsv": result, "stderr.log": stderr,
+                            "nxengine-debug.log": cave_debug,
                             "original-timeout-threads.txt": work/"original-timeout-threads.txt",
                             "eden_log.txt": guest_log,
                             "eden_log.txt.old": guest_log.with_name("eden_log.txt.old"),
