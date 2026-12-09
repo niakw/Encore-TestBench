@@ -82,6 +82,22 @@ class Gate(unittest.TestCase):
         self.assertEqual(paired["generation"], "NS1")
         self.assertNotEqual(paired["sha256"], button_break["sha256"])
 
+    def test_first_frame_scope_prioritizes_bound_guest_exit_witnesses(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
+        self.assertEqual({g["id"] for g in selected},
+                         {g["id"] for g in manifest if g.get("capture_nxlink") is True})
+        self.assertEqual({g["id"] for g in selected},
+                         {"ns1-sudokunx", "ns1-snakey-nx"})
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
+        # No diagnostic priority returns the ordinary unfinished rotation;
+        # reviewed first-frame passes are still excluded unconditionally.
+        without_priority = [dict(g, capture_nxlink=False) for g in manifest]
+        ordinary = select_scope_games(ROOT, without_priority, scope="ns1-graphics")
+        self.assertIn("ns1-space-nx", {g["id"] for g in ordinary})
+        self.assertNotIn("ns1-klooni", {g["id"] for g in ordinary})
+
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         selected_games = select_games(ROOT, manifest, focused=True,

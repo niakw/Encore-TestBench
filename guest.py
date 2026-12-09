@@ -242,7 +242,8 @@ def main():
                                      expected_generation="NS1",
                                      input_probe=(game["id"] == "ns1-buttonbreak" or post_input_gdx),
                                      capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_gdx),
-                                     nxlink_capture=post_input_gdx,
+                                     nxlink_capture=(post_input_gdx or
+                                                     game.get("capture_nxlink") is True),
                                      timeout=ns2_capture_timeout if focused else 90)
             elif game["generation"] == "NS2":
                 # Every additional Switch 2 NRO must run the same actual

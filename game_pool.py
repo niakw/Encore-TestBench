@@ -234,11 +234,17 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         if not selected:
             raise ValueError("No active NS2 VI2 witnesses to execute")
     if scope == "ns1-graphics":
-        # Strict first-frame-only regression scope: already validated titles
-        # are excluded; only unfinished authenticated NS1 NROs get a slot.
+        # Only unfinished authenticated NS1 NROs enter first-frame runs.
         selected = [g for g in selected if g["generation"] == "NS1"]
         if not selected:
             raise ValueError("No active NS1 graphics witnesses to execute")
+        # A known early guest exit needs a *different* witness before retrying
+        # a timed-out graphics case. The pinned game manifest may explicitly
+        # request one bounded NXLink replay; it never certifies gameplay or
+        # retires unrelated active entries. Remove the priority after review.
+        priority = [g for g in selected if g.get("capture_nxlink") is True]
+        if priority:
+            selected = priority
     return selected
 
 

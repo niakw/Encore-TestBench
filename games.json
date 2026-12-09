@@ -176,7 +176,9 @@
     "size": 8611511,
     "url": "https://github.com/ZetaDesigns/SudokuNX/releases/download/1.0.1/SudokuNX.nro",
     "sha256": null,
-    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim."
+    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim.",
+    "capture_nxlink": true,
+    "diagnostic_note": "Single bounded guest stderr capture after confirmed clean ExitProcess before first frame; not gameplay proof."
   },
   {
     "id": "ns1-snakey-nx",
@@ -188,7 +190,9 @@
     "size": 15745482,
     "url": "https://github.com/Teddy312/Snakey-NX/releases/download/Snakey_NX-0.4.0/Snakey_NX.nro",
     "sha256": null,
-    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim."
+    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim.",
+    "capture_nxlink": true,
+    "diagnostic_note": "Single bounded guest stderr capture after confirmed clean ExitProcess before first frame; not gameplay proof."
   },
   {
     "id": "ns1-klooni",
