@@ -803,10 +803,11 @@
     "source_md5": "ab1380e6862a82dc4e970d311cf6b43c",
     "candidate_asset_nro": "switch/nxquake2/nxquake2.nro",
     "generation": "NS1",
-    "diagnostic_priority": true,
+    "diagnostic_priority": false,
     "license": "Verified original homebrew release or third-party homebrew-store freeware/demo package. Input is not redistributed.",
     "archive": "zip",
-    "source_distribution": "homebrew_appstore"
+    "source_distribution": "homebrew_appstore",
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-hcl",
@@ -863,10 +864,11 @@
     "source_md5": "00a1dca95755131d268db70a2abca2a0",
     "candidate_asset_nro": "switch/nxengine-evo/NXEngine-Evo-v2.6.5-Switch.nro",
     "generation": "NS1",
-    "diagnostic_priority": true,
+    "diagnostic_priority": false,
     "license": "Verified original homebrew release or third-party homebrew-store freeware/demo package. Input is not redistributed.",
     "archive": "zip",
-    "source_distribution": "homebrew_appstore"
+    "source_distribution": "homebrew_appstore",
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-methanebros",
