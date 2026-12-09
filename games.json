@@ -702,7 +702,8 @@
     },
     "asset_id": 37345906,
     "license": "Verified official author release; guest input only, no redistribution",
-    "diagnostic_priority": true
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-mirrormagic",
@@ -721,7 +722,8 @@
     },
     "asset_id": 37345866,
     "license": "Verified official author release; guest input only, no redistribution",
-    "diagnostic_priority": true
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-mindustry",
@@ -759,7 +761,8 @@
     "archive": "zip",
     "candidate_asset_nro": "nzportable/nzportable.nro",
     "license": "Verified official author release; guest input only, no redistribution",
-    "diagnostic_priority": true
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-srb2",
