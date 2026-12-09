@@ -11,10 +11,48 @@ from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read
+from game_pool import load_catalog, select_games, require_proof, FAST_WITNESSES
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_game_pool_all_91_and_conservative_runtime_selection(self):
+        catalogue = load_catalog(ROOT)
+        self.assertEqual(len(catalogue), 91)
+        self.assertEqual(sum(e["kind"] == "game" for e in catalogue), 82)
+        self.assertEqual(sum(e["kind"] == "technical" for e in catalogue), 9)
+        self.assertEqual(sum(e["generation"] == "NS1" and e["kind"] == "game" for e in catalogue), 70)
+        self.assertEqual(sum(e["generation"] == "NS2" and e["kind"] == "game" for e in catalogue), 12)
+        self.assertEqual(sum(e["state"] == "active" for e in catalogue), 7)
+        self.assertFalse(any(e["state"] == "graduated" for e in catalogue))
+        manifest = json.loads((ROOT / "games.json").read_text())
+        self.assertEqual({x["id"] for x in select_games(ROOT, manifest)},
+                         {x["id"] for x in manifest})
+        self.assertEqual({x["id"] for x in select_games(ROOT, manifest, focused=True)},
+                         FAST_WITNESSES)
+        button_break = next(x for x in manifest if x["id"] == "ns2-buttonbreak")
+        self.assertEqual(button_break["sha256"],
+                         "9b294f303d44dc0e5c71f18087609e1be9e6cf8897bc1366ba785c31743c2947")
+        self.assertEqual(button_break["size"], 525828)
+        self.assertEqual(button_break["generation"], "NS2")
+
+    def test_game_pool_rejects_ci_green_without_real_gameplay(self):
+        catalogue = load_catalog(ROOT)
+        nces = next(x for x in catalogue if x.get("witness_id") == "ns2-nces")
+        self.assertEqual(nces["state"], "active")  # A visible menu is NOT gameplay.
+        with self.assertRaisesRegex(ValueError, "missing independent gameplay"):
+            require_proof(dict(nces, state="graduated"))
+        with self.assertRaisesRegex(ValueError, "invalid integrated runtime"):
+            require_proof(dict(nces, state="graduated",
+                               graduation={"status": "PASS", "run_id": 1}))
+        with tempfile.TemporaryDirectory(prefix="encore-pool-no-false-green-") as tmp:
+            pool = json.loads((ROOT / "game_pool_catalog.json").read_text())
+            pool["entries"][0]["state"] = "graduated"
+            pool["entries"][0]["graduation"] = {"status": "PASS"}
+            (Path(tmp) / "game_pool_catalog.json").write_text(json.dumps(pool))
+            with self.assertRaisesRegex(ValueError, "invalid integrated runtime"):
+                select_games(Path(tmp), json.loads((ROOT / "games.json").read_text()))
+
     def test_guest_first_low_read_records_real_pc_without_guest_success(self):
         record = ("[  7.649990] Core.ARM <Error> "
                   "EDEN_GUEST_FIRST_UNMAPPED_READ core=2"
