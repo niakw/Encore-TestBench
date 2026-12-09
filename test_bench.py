@@ -781,6 +781,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(suite_status(suite, "host", {"executed"}), "PASS")
         self.assertEqual(suite_status({"status": "BLOCKED", "cases": []},
                                       "radv", set()), "NOT_TESTED")
+        # A focused report fills the unselected RADV inventory with
+        # NOT_TESTED rows; this must remain explicitly untested, not blocked.
+        unselected = {"status": "BLOCKED",
+                      "cases": [{"id": "radv-api", "status": "NOT_TESTED"},
+                                {"id": "radv-pipeline", "status": "NOT_TESTED"}]}
+        self.assertEqual(suite_status(unselected, "radv", set()), "NOT_TESTED")
+        unselected["cases"][1]["status"] = "FAIL"
+        self.assertEqual(suite_status(unselected, "radv", set()), "FAIL")
         suite["cases"][0]["status"] = "FAIL"
         self.assertEqual(suite_status(suite, "guest", {"executed"}), "FAIL")
         suite["cases"][0]["status"] = "PASS"

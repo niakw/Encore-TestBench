@@ -165,7 +165,10 @@ def suite_status(report, kind, selected=None):
     if report.get("errors"):
         return "BLOCKED"
     if selected is not None and len(selected) == 0:
-        return "NOT_TESTED" if not cases else "BLOCKED"
+        # complete_inventory adds the out-of-scope RADV expected IDs as
+        # NOT_TESTED. They are not missing mandatory targeted receipts.
+        return ("NOT_TESTED" if all(c.get("status") == "NOT_TESTED" for c in cases)
+                else "BLOCKED")
     if report.get("status") != "PASS":
         return "BLOCKED"
     expected = set(selected) if selected is not None else {c["id"] for c in cases}
