@@ -80,6 +80,8 @@ jobs:
               row["reason"]=str(exc)[:240]
             print(json.dumps(row,sort_keys=True),flush=True)
             return row
+          # Pin all originals once; absence of required game data is reported,
+          # never concealed as an emulator runtime bug.
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
             data=list(executor.map(check,archives))
           Path("official-final-candidates.json").write_text(json.dumps(data,indent=2)+"\n")
