@@ -84,6 +84,7 @@ jobs:
           # never concealed as an emulator runtime bug.
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
             data=list(executor.map(check,archives))
+          # Reports are input receipts only; they never qualify guest rendering.
           Path("official-final-candidates.json").write_text(json.dumps(data,indent=2)+"\n")
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
