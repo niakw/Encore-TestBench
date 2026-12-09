@@ -338,7 +338,7 @@
     "url": "https://github.com/simontime/MazeNX/releases/download/v1.2.0/MazeNX.nro",
     "sha256": null,
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-drdriller",
@@ -351,7 +351,8 @@
     "url": "https://github.com/llakssz/Dr-Driller/releases/download/0.6/DrDriller.nro",
     "sha256": null,
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
-    "diagnostic_priority": true
+    "diagnostic_priority": true,
+    "capture_nxlink": true
   },
   {
     "id": "ns1-2planes",
@@ -364,6 +365,6 @@
     "url": "https://github.com/mactec0/2Planes_SWITCH/releases/download/1.0.1/2PlanesSwitch.nro",
     "sha256": null,
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   }
 ]
