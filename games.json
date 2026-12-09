@@ -47,6 +47,18 @@
     "sha256": "92325e17e71faa6d8f74a9e941c0b82b19118b31d0024c2131ebd3ec6b8fa384"
   },
   {
+    "id": "ns2-buttonbreak",
+    "name": "Button Break Switch 2",
+    "generation": "NS2",
+    "repo": "StrongEnough295/ButtonBreakSwitch2",
+    "license": "upstream license to qualify separately",
+    "asset_id": 806069285,
+    "size": 525828,
+    "url": "https://github.com/StrongEnough295/ButtonBreakSwitch2/releases/download/v1.0/ButtonBreakSwitch2.nro",
+    "sha256": "9b294f303d44dc0e5c71f18087609e1be9e6cf8897bc1366ba785c31743c2947",
+    "note": "Publisher's v1.0 NRO and SHA-256 from GitHub release asset. Release existence != runtime/playability proof."
+  },
+  {
     "id": "ns2-cavestory",
     "name": "Cave Story / NXEngine-evo",
     "generation": "NS2",
