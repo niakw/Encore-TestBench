@@ -43,7 +43,22 @@
       "url": "https://github.com/kurumuz/chocolate-doom-nx",
       "state": "active",
       "witness_id": "ns2-doom",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture.",
+      "unverified_graphics_observation": {
+        "run_id": 48410936803,
+        "artifact_id": 16337627999,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
+        },
+        "ppm_sha256": "2d2badf20bc192e97f963e76c9a1cc0990741a1919dd0abde6868411d532b01a",
+        "scene": "Chocolate Doom NX2 mostly black screen with minor displayed elements in unverified capture",
+        "runtime_frontier": "Syncpoint guest=14 retired=10 in last observed query; no proven guest gameplay frame",
+        "status": "DIAGNOSTIC_ONLY_TIMEOUT",
+        "first_frame_qualified": false,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 3,
@@ -55,7 +70,22 @@
       "url": "https://github.com/ya-v-ia/ounce-nxengine-evo",
       "state": "active",
       "witness_id": "ns2-cavestory",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture.",
+      "unverified_graphics_observation": {
+        "run_id": 48410936803,
+        "artifact_id": 16337627999,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
+        },
+        "ppm_sha256": "516aae883660dd1e5920012c274fec48acd17e566a8de06f8db8c731beb9b0bb",
+        "scene": "Cave Story NS2 LOADING… in unverified host capture",
+        "runtime_frontier": "VI2 session and syncpoint traffic, timeout after startup; no proven post-loading progression",
+        "status": "DIAGNOSTIC_ONLY_TIMEOUT",
+        "first_frame_qualified": false,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 4,
@@ -130,7 +160,22 @@
       "url": "https://github.com/HunterMario/supermariowar-oz",
       "state": "active",
       "witness_id": "ns2-supermariowar",
-      "note": "Upstream v2.0.0-oz5 44,744,391-byte Switch2 ZIP with publisher SHA-256, intended to extract under /switch with its game data. NRO extraction and actual guest frames pending. No PS5 proof."
+      "note": "Upstream v2.0.0-oz5 44,744,391-byte Switch2 ZIP with publisher SHA-256, intended to extract under /switch with its game data. NRO extraction and actual guest frames pending. No PS5 proof.",
+      "unverified_graphics_observation": {
+        "run_id": 48410936803,
+        "artifact_id": 16337627999,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
+        },
+        "ppm_sha256": "d27a34e2b977bedaf933de68712266786ca97042cce1ba4257c91432775107c0",
+        "scene": "Super Mario War NS2 logo, credits and Loading… in unverified host capture",
+        "runtime_frontier": "GPU syncpoint id1 last observed guest=56 retired=56, later target=64; no completed final frame or lifecycle",
+        "status": "DIAGNOSTIC_ONLY_TIMEOUT",
+        "first_frame_qualified": false,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 9,
