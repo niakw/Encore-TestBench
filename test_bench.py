@@ -10,11 +10,34 @@ from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
-from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_native_tic_resolution_requires_actual_draw_bindings(self):
+        def receipt(null, first_index, first_view):
+            return ("EDEN_HOST_GPU_TIC stage=resolved pipeline=a2119cff35055351"
+                    f" descriptors=1 null={null} first_index={first_index}"
+                    f" first_view={first_view} first_sampler=1"
+                    " tic_limit=1023 tsc_limit=4095\\n")
+        # A shader's texture declaration alone cannot certify a bound image.
+        blank = ns2_gpu_tic_resolution(receipt(1, 0, 0))
+        resolved = ns2_gpu_tic_resolution(receipt(0, 7, 42))
+        self.assertEqual(blank[0]["resolution"], "ALL_NULL")
+        self.assertEqual(resolved[0]["resolution"], "ALL_RESOLVED")
+        self.assertEqual(resolved[0]["first_tic_index"], 7)
+        self.assertEqual(resolved[0]["first_image_view"], 42)
+        self.assertIn("DIAGNOSTIC ONLY", resolved[0]["qualification"])
+        self.assertEqual(ns2_gpu_tic_resolution(
+            "EDEN_HOST_GPU_SHADER stage=resources textures=1\\n"), [])
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            ns2_gpu_tic_resolution(receipt(2, 0, 0))
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            ns2_gpu_tic_resolution(receipt(0, 1024, 42))
+        with self.assertRaisesRegex(ValueError, "Unbounded"):
+            ns2_gpu_tic_resolution(receipt(1, 0, 0) * 13)
+
     def test_gpu_occlusion_readback_requires_actual_query_completion(self):
         positive = "EDEN_HOST_GPU_OCCLUSION stage=draw_complete status=0 samples=2048\n"
         zero = "EDEN_HOST_GPU_OCCLUSION stage=draw_complete status=0 samples=0\n"
