@@ -188,9 +188,14 @@ def main():
                                      samples=1, title="Chocolate Doom / Freedoom",
                                      setup=stage_doom, expected_generation="NS2",
                                      input_probe=True,
+                                     # The official Doom port handles -warp in D_DoomMain:
+                                     # direct E1M1 launch distinguishes a title/menu-only
+                                     # stall from a guest gameplay/rendering stall. Data,
+                                     # NRO and Vulkan frame oracle remain unchanged.
                                      guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
                                                 "-config sdmc:/switch/doom/default.cfg "
-                                                "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg",
+                                                "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg "
+                                                "-warp 1 1 -skill 2",
                                      timeout=ns2_capture_timeout)
             elif game["id"] in ("ns2-nces", "ns2-cavestory"):
                 # Qualify both existing NS2 binaries with the same strict
