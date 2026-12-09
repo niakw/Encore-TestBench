@@ -107,7 +107,22 @@
       "url": "https://github.com/misshexa66/SRB2-Ounce",
       "state": "active",
       "note": "Official NS2 libounce v2.2.15 ZIP exactly 181,136,482 bytes and publisher SHA-256 verified. One native NRO (24,565,747 bytes) plus 388 original SD files (212,792,493 uncompressed bytes) qualified in input-only run #48423139109, artifact #16343762922; not yet guest graphics/gameplay proof.",
-      "witness_id": "ns2-srb2-ounce"
+      "witness_id": "ns2-srb2-ounce",
+      "unverified_graphics_observation": {
+        "run_id": 48428712499,
+        "artifact_id": 16347356542,
+        "ppm_sha256": "8f69263e5e6815ca01274e51ba5387ea626f9e1b6015dd7aebc79c58aa5618a4",
+        "scene": "Original SRB2-Ounce native NS2 game renders 'THIS GAME SHOULD NOT BE SOLD' text on black before later game scene.",
+        "status": "DIAGNOSTIC_ONLY_TIMEOUT",
+        "runtime_frontier": "60s host timeout. Managed NS2 VI2 and Vulkan readback operational; syncpoint id1 guest and retired progress to at least 248, but id192 queries guest=20 retired=0 in trace; more GPU/composition evidence required before declaring root cause.",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
+        },
+        "first_frame_qualified": false,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 6,
@@ -2070,7 +2085,15 @@
       "url": "https://github.com/PappaSoul/ChunkIntercept",
       "state": "active",
       "witness_id": "ns1-chunkintercept",
-      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested."
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
+      "runtime_diagnostic": {
+        "run_id": 48422412065,
+        "artifact_id": 16341214583,
+        "status": "INVALID_PUBLISHER_NRO",
+        "first_failure": "Active NRO loader IdentifyType rejected the only .nro inside byte-hashed publisher ZIP (exit 4). No guest runtime executed.",
+        "next_action": "Find valid original author NRO instead of re-running invalid byte-identical input",
+        "ps5_validation": false
+      }
     },
     {
       "number": 56,
@@ -2969,7 +2992,19 @@
       "url": "https://github.com/LukeZGD/DDLC-LOVE",
       "state": "active",
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
-      "witness_id": "ns1-ddlc"
+      "witness_id": "ns1-ddlc",
+      "runtime_diagnostic": {
+        "run_id": 48422412065,
+        "artifact_id": 16341214583,
+        "status": "C++_CAUSE_PATCHED_NOT_RETESTED",
+        "first_failure": "NRO homebrew metadata program ID=0 -> ARP rejects zero title ID -> acc InitializeApplicationInfoRestricted returns ResultInvalidApplication -> LOVE2D fatal code 0x2c7c before first framebuffer.",
+        "horizontal_comparison": "Lichii nx2 and EglantinePS5 use the same ACC GetLaunchProperty path and lack this NRO-only fallback.",
+        "vendor_patch": "f72a636c948b9691ff05d21fc517650b91d9ce7c",
+        "engine_gitlink_patch": "25c5d84b06f4436f4b484404aa7cb3e2bddd642a",
+        "scope": "Only standalone NRO with application process program ID=0; installed NSP/NCA still require real ARP launch properties.",
+        "next_action": "Bounded integrated Linux host guest run, no native PS5 build",
+        "ps5_validation": false
+      }
     },
     {
       "number": 78,
