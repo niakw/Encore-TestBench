@@ -20,6 +20,7 @@ jobs:
           url="https://github.com/misshexa66/SRB2-Ounce/releases/download/v2.2.15/SRB2-v2215-Ounce.zip"
           expected_size=181136482
           expected_sha="019885900eb5429f29c6607df1b52dc5885e6fe064a4563079bef0c763977982"
+          # Input-only qualification; no emulator compilation or guest execution.
           receipt={"repo":"misshexa66/SRB2-Ounce","url":url,"expected_bytes":expected_size}
           try:
             req=urllib.request.Request(url,headers={"User-Agent":"Encore-TestBench-SourceQualification"})
