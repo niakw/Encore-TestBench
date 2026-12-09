@@ -199,7 +199,22 @@ class Gate(unittest.TestCase):
 
     def test_automatic_retirement_checks_authentic_ppm_and_avoids_false_gameplay(self):
         manifest = json.loads((ROOT / "games.json").read_text())
-        data = json.loads((ROOT / "game_pool_catalog.json").read_text())
+        # Use a synthetic active copy. The real first-frame PASS may have
+        # already moved this entry into validated status; tests must not
+        # depend on CI run order or discard that reviewed proof.
+        observed = next(e for e in load_catalog(ROOT)
+                        if e.get("witness_id") == "ns1-pixelwheels")
+        if observed["state"] == "validated":
+            require_validation(observed)
+            self.assertFalse(observed["validation"]["full_gameplay"])
+        def fresh_candidate():
+            fresh = json.loads((ROOT / "game_pool_catalog.json").read_text())
+            candidate = next(e for e in fresh["entries"]
+                             if e.get("witness_id") == "ns1-pixelwheels")
+            candidate["state"] = "active"
+            candidate.pop("validation", None)
+            return fresh
+        data = fresh_candidate()
         entry = next(e for e in data["entries"] if e.get("witness_id") == "ns1-pixelwheels")
         self.assertEqual(entry["state"], "active")
         guest = next(x for x in manifest if x["id"] == "ns1-pixelwheels")
@@ -239,12 +254,13 @@ class Gate(unittest.TestCase):
                                     if c["id"] == guest["id"] else c
                                     for c in report["cases"]]),
             ):
-                candidate = json.loads((ROOT / "game_pool_catalog.json").read_text())
+                candidate = fresh_candidate()
                 self.assertEqual(run(candidate, variant), [])
-            candidate = json.loads((ROOT / "game_pool_catalog.json").read_text())
+            candidate = fresh_candidate()
             frame_path.write_bytes(ppm[:-1] + b"x")
             self.assertEqual(run(candidate, report), [])
             frame_path.write_bytes(ppm)
+            candidate = fresh_candidate()
             damaged = dict(report, cases=[
                 dict(c, reason="invalid NRO") if c["id"] == guest["id"] + "-input" else c
                 for c in report["cases"]])
@@ -285,6 +301,12 @@ class Gate(unittest.TestCase):
                          expected)
         self.assertNotIn("ns1-space-nx", expected)
         self.assertNotIn("ns1-pixelwheels", expected)
+        # A reviewed graphics PASS leaves ordinary rotation but retains
+        # a dedicated, explicit input-to-gameplay follow-up opportunity.
+        gdx = select_scope_games(ROOT, manifest, scope="ns1-gdx", rotation=0)
+        self.assertEqual({g["id"] for g in gdx},
+                         {"ns1-pixelwheels", "ns1-unlucky", "ns1-peppercarrot"})
+        self.assertFalse({g["id"] for g in gdx} & {g["id"] for g in normal})
         with self.assertRaisesRegex(ValueError, "Invalid TestBench scope"):
             select_scope_games(ROOT, manifest, scope="invalid")
 

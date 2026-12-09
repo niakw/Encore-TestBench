@@ -208,18 +208,31 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
     if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns1-gdx"):
         raise ValueError("Invalid TestBench scope")
+    if scope == "ns1-gdx":
+        # Explicit follow-up AFTER authenticated first-frame qualification.
+        # These titles must leave normal first-frame rotation, but an
+        # input-to-gameplay test still needs their exact NROs. This scope
+        # alone may revisit reviewed Vulkan-frame validations; graduated
+        # titles never return and unrelated validated titles stay excluded.
+        targeted = {"ns1-pixelwheels", "ns1-unlucky", "ns1-peppercarrot"}
+        known = {e["witness_id"]: e for e in load_catalog(root) if e.get("witness_id")}
+        chosen = []
+        for game in runnable:
+            if game.get("id") not in targeted:
+                continue
+            entry = known.get(game["id"])
+            if not entry or game.get("generation") != "NS1" or entry["generation"] != "NS1":
+                raise ValueError("Invalid SwitchGDX registered generation")
+            if entry["state"] in ("active", "validated"):
+                chosen.append(game)
+        if not chosen:
+            raise ValueError("No unfinished SwitchGDX input witnesses")
+        return chosen
     selected = select_games(root, runnable, focused=scope != "full", rotation=rotation)
     if scope == "ns2-vi2":
         selected = [g for g in selected if g["generation"] == "NS2"]
         if not selected:
             raise ValueError("No active NS2 VI2 witnesses to execute")
-    if scope == "ns1-gdx":
-        # P0 native-guest regression after legacy NRO TLS+0x108 scheduler fix:
-        # only the three still-failing SwitchGDX inputs, no re-entry of validated games.
-        selected = [g for g in selected if g["id"] in (
-            "ns1-pixelwheels", "ns1-unlucky", "ns1-peppercarrot")]
-        if not selected:
-            raise ValueError("No active SwitchGDX memory witnesses to execute")
     return selected
 
 
