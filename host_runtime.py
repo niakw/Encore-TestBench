@@ -1301,6 +1301,38 @@ def observed_process_generation(stderr):
 
 
 
+
+def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text):
+    """Distinguish opt-in mock reads from guest NPad shared-memory writes."""
+    mock = re.findall(
+        r"^EDEN_HOST_PAD_STIMULUS stage=mock_read step=([1-3]) button=(plus|a)$",
+        stderr_text, re.MULTILINE)
+    published = re.findall(
+        r"EDEN_HOST_GUEST_HID_EDGE buttons=([0-9A-Fa-f]{16})"
+        r" rising=([0-9A-Fa-f]{16}) sample=(\d+) wrote=(true|false|1|0)",
+        guest_log_text)
+    if len(mock) > 3 or len(published) > 4:
+        raise ValueError("Unbounded native pad input receipts")
+    if len({step for step, _ in mock}) != len(mock):
+        raise ValueError("Duplicated mock pad stimulus step")
+    if any((step, button) not in (("1", "plus"), ("2", "a"), ("3", "a"))
+           for step, button in mock):
+        raise ValueError("Unexpected native pad input stimulus")
+    events = []
+    for buttons, rising, sample, wrote in published:
+        if int(rising, 16) == 0 or int(buttons, 16) & int(rising, 16) != int(rising, 16):
+            raise ValueError("Invalid native guest NPad button publication")
+        events.append({"guest_buttons": buttons, "rising": rising,
+                       "sample": int(sample), "first_applet_written": wrote in ("true", "1")})
+    return {
+        "mock_read_steps": [int(step) for step, _ in mock],
+        "guest_hid_edges": events,
+        "boundary": ("GUEST_NPAD_PUBLISHED" if events else
+                     "MOCK_ONLY" if mock else "NO_PAD_STIMULUS"),
+        "qualification": "INPUT PATH ONLY; not game consumption, frame or gameplay proof",
+    }
+
+
 def ns2_first_low_guest_read(log_text):
     """First unresolvable guest read, attributed to the executing A64 JIT PC.
 
@@ -1704,6 +1736,17 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # Summarize the real streams BEFORE the per-stream artifact
                     # cap and TemporaryDirectory cleanup can discard evidence.
                     case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
+                    if expected_generation == "NS2" and input_probe:
+                        try:
+                            with stderr.open("rb") as stream:
+                                mock_receipts = stream.read(2_000_000).decode("utf-8", errors="replace")
+                            with guest_log.open("rb") as stream:
+                                guest_receipts = stream.read(2_000_000).decode("utf-8", errors="replace")
+                            case["host_pad_input_path"] = ns2_host_pad_stimulus_receipt(
+                                mock_receipts, guest_receipts)
+                        except (OSError, ValueError) as error:
+                            case.setdefault("diagnostic_capture_errors", []).append(
+                                "Host NPad input path: " + str(error)[:250])
                     if expected_generation == "NS2" and guest_log.is_file():
                         try:
                             with guest_log.open("rb") as stream:

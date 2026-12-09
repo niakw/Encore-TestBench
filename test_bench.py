@@ -10,12 +10,33 @@ from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
-from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
 from game_pool import load_catalog, select_games, require_proof, FAST_WITNESSES
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_native_pad_guest_memory_proof_is_distinct_from_mock_read(self):
+        mock = ("EDEN_HOST_PAD_STIMULUS stage=mock_read step=1 button=plus\n"
+                "EDEN_HOST_PAD_STIMULUS stage=mock_read step=2 button=a\n"
+                "EDEN_HOST_PAD_STIMULUS stage=mock_read step=3 button=a\n")
+        prior = ns2_host_pad_stimulus_receipt(mock, "")
+        self.assertEqual(prior["boundary"], "MOCK_ONLY")
+        self.assertEqual(prior["mock_read_steps"], [1, 2, 3])
+        self.assertFalse(prior["guest_hid_edges"])
+        guest = ("[  8.101] Service.HID <Info> "
+                 "EDEN_HOST_GUEST_HID_EDGE buttons=0000000000000400"
+                 " rising=0000000000000400 sample=813 wrote=true\n")
+        after = ns2_host_pad_stimulus_receipt(mock, guest)
+        self.assertEqual(after["boundary"], "GUEST_NPAD_PUBLISHED")
+        self.assertEqual(after["guest_hid_edges"][0]["sample"], 813)
+        self.assertIn("not game consumption", after["qualification"])
+        with self.assertRaisesRegex(ValueError, "Duplicated"):
+            ns2_host_pad_stimulus_receipt(mock + mock.splitlines()[0] + "\n", "")
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            ns2_host_pad_stimulus_receipt(mock, guest.replace(
+                "rising=0000000000000400", "rising=0000000000000800"))
+
     def test_game_pool_all_91_and_conservative_runtime_selection(self):
         catalogue = load_catalog(ROOT)
         self.assertEqual(len(catalogue), 91)
