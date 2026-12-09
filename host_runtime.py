@@ -1595,6 +1595,58 @@ def require_ns2_graph(graph):
             if definition not in args:
                 raise ValueError(f"NS2 Linux owner {owner} lacks {definition}")
 
+def capture_first_low_guest_callee(guest_log, executable, output, case_id):
+    """Copy only two bounded, authenticated NRO code windows for a failed guest write.
+
+    The A64 Linux JIT reports its block PC, the NRO entry and the preceding
+    BL word. Validate that BL against the original input bytes before inferring
+    a guest callee: mismatched generated code is evidence, not a license to
+    guess an allocation function. This never changes the guest or outcome.
+    """
+    if not guest_log.is_file() or not executable.is_file():
+        return None
+    with guest_log.open("rb") as stream:
+        window = stream.read(1024 * 1024).decode("utf-8", errors="replace")
+    match = re.search(
+        r"EDEN_GUEST_LOW_WRITE_CODE entry=(0x[0-9a-f]+) "
+        r"pc_offset=(0x[0-9a-f]+) [^\\n]*?m12=(0x[0-9a-f]+)", window)
+    if not match:
+        return None
+    entry, pc_offset, branch = (int(value, 16) for value in match.groups())
+    call_offset = pc_offset - 12
+    if call_offset < 0 or call_offset > executable.stat().st_size - 4:
+        return {"error": "Reported PC outside authenticated NRO file", "pc_offset": pc_offset}
+    with executable.open("rb") as stream:
+        stream.seek(call_offset)
+        source_word = int.from_bytes(stream.read(4), "little")
+    if branch != source_word or (branch & 0xfc000000) != 0x94000000:
+        return {"error": "Guest BL does not match authenticated NRO text",
+                "pc_offset": pc_offset, "log_bl": hex(branch), "input_word": hex(source_word)}
+    imm26 = branch & 0x03ffffff
+    signed_imm26 = imm26 - (1 << 26) if imm26 & (1 << 25) else imm26
+    target_offset = call_offset + signed_imm26 * 4
+    if target_offset < 0 or target_offset > executable.stat().st_size - 4:
+        return {"error": "BL target outside NRO", "target_offset": target_offset}
+    windows = {}
+    with executable.open("rb") as stream:
+        for label, center in (("caller", call_offset), ("callee", target_offset)):
+            offset = max(0, center - 64) & ~3
+            length = min(512, executable.stat().st_size - offset)
+            stream.seek(offset)
+            raw = stream.read(length)
+            destination = output / f"{case_id}-first-low-{label}-a64.bin"
+            destination.write_bytes(raw)
+            windows[label] = {
+                "file": destination.name, "start_offset": hex(offset),
+                "center_offset": hex(center), "sha256": hashlib.sha256(raw).hexdigest(),
+                "words_at_center": [hex(int.from_bytes(raw[i:i + 4], "little"))
+                    for i in range(center - offset, min(center - offset + 64, len(raw) - 3), 4)],
+            }
+    return {"entry": hex(entry), "pc_offset": hex(pc_offset),
+            "branch": hex(branch), "call_offset": hex(call_offset),
+            "target_offset": hex(target_offset), "windows": windows}
+
+
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
                          guest_args=None, setup=None, expected_generation="NS1", timeout=90,
                          input_probe=False, capture_after_pad=False):
@@ -1745,6 +1797,15 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # Summarize the real streams BEFORE the per-stream artifact
                     # cap and TemporaryDirectory cleanup can discard evidence.
                     case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
+                    if expected_generation == "NS1":
+                        try:
+                            captured = capture_first_low_guest_callee(
+                                guest_log, path, out, case["id"])
+                            if captured is not None:
+                                case["first_low_guest_callee"] = captured
+                        except (OSError, ValueError) as error:
+                            case.setdefault("diagnostic_capture_errors", []).append(
+                                "First low NRO code window: " + str(error)[:250])
                     if input_probe:
                         try:
                             with stderr.open("rb") as stream:
