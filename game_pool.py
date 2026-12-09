@@ -259,9 +259,10 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         # newly prioritized NRO has obtained its reviewed first-frame receipt.
         # Otherwise select_games' mixed-generation rotation leaks unrelated
         # NS1 witnesses into an NS2-only qualification.
-        selected = [g for g in selected if g["generation"] == "NS2"]
+        selected = [g for g in selected if g["generation"] == "NS2"
+                    and not g.get("diagnostic_hold")]
         if not selected:
-            raise ValueError("No active NS2 graphics witnesses to execute")
+            raise ValueError("No active unheld NS2 graphics witnesses to execute")
         # Newly authenticated native NS2 titles take priority over existing
         # Doom/Cave Story timeouts. Neither priority nor a past validation
         # bypasses the real Vulkan and guest-lifecycle assertions.
