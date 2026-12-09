@@ -223,8 +223,28 @@
       "generation": "NS1",
       "repo": "TechMaster85/bouncy_brawl",
       "url": "https://github.com/TechMaster85/bouncy_brawl",
-      "state": "active",
-      "witness_id": "ns1-bouncy-brawl"
+      "state": "validated",
+      "witness_id": "ns1-bouncy-brawl",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-bouncy-brawl",
+        "runtime": "linux_vulkan",
+        "run_id": 48293206501,
+        "run_attempt": 1,
+        "artifact_id": 16278073417,
+        "source_pair": {
+          "engine": "7115f69b5cf9f8701e30f80adf09f7fe10987de3",
+          "vendor": "05b955550c5ca712535b1a46c250af6fda04af40",
+          "testbench": "d5b375a93d592f8fc57c93168c3caa09f81c125d"
+        },
+        "guest_sha256": "5c1baa72e9a13a37edab6edf23567291805eaf47c6e91079fc9bde6c4f287be8",
+        "frame_sha256": "065fbe6966934d874affbb994a045edfb08ee19c9917b80e27db0fd3967a5a39",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48293206501",
+        "scope": "Independent Linux Vulkan NS1 nonuniform image and clean exit; archived raw PPM SHA-256 verified. No complete gameplay/PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 16,

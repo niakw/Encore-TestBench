@@ -268,11 +268,20 @@ jobs:
           REPORT_ENGINE_REPO: ${{ vars.ENCORE_ENGINE_REPO || 'niakw/ProsperoEden-Encore' }}
           REPORT_VENDOR_REPO: ${{ vars.ENCORE_VENDOR_REPO || 'niakw/Prospero.Eden-Encore-vendor' }}
           TEST_JOB_RESULT: ${{ needs.audit.result }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 -B unified_report.py --scope "$AUDIT_SCOPE" --incoming incoming --job-result "$TEST_JOB_RESULT"
+          if [[ -f incoming/guest/guest-report.json ]]; then
+            artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" --jq ".artifacts[] | select(.name == \"consolidated-audit-data-${GITHUB_RUN_ATTEMPT}\") | .id" || true)"
+            if [[ "$artifact_id" =~ ^[0-9]+$ ]]; then
+              python3 -B retire_passed.py --incoming incoming --catalog game_pool_catalog.json --games games.json --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --artifact-id "$artifact_id" --testbench-sha "$GITHUB_SHA"
+            else
+              echo "::warning::Raw artifact unavailable: do not infer validation"
+            fi
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "reports/audit-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.md"
+          git add -- "reports/audit-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.md" game_pool_catalog.json
           git diff --cached --quiet && exit 0
           git commit -m "reports: consolidated audit ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}"
           for attempt in 1 2 3 4 5; do

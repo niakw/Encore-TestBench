@@ -45,6 +45,13 @@ les autres NS1), avec rotation déterministe d'après GITHUB_RUN_NUMBER :
 les jeux ajoutés sont sélectionnables sans code ni liste nominative.
 La présence de nouvelles entrées ne déprogramme pas durablement une génération.
 
+Le publisher retire désormais automatiquement les jeux dont le PASS Vulkan
+dispose du rapport invité, de la capture PPM brute avec SHA-256 identique,
+d'un NRO reconnu et de la bonne génération de processus. Les réussites
+individuelles sont conservées même si la CI globale est rouge. Les jeux
+encore en échec ne peuvent pas sortir du pool ; aucune validation PS5 n'est
+déduite d'un test Linux.
+
 Pour consulter la sélection : `python3 -B game_pool.py`. Le catalogue est
 contrôlé par `test_bench.py` avant tout test lourd. Aucun build PS5 n'est déclenché.
 

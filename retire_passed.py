@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Archive verified Vulkan PASS games and free their TestBench rotation slots.
+
+Read exact raw guest-report JSON and raw PPM from the SAME uploaded artifact.
+Never promote a menu/frame to gameplay or PS5 proof. Do not modify the engine.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+from game_pool import HEX40, HEX64, load_catalog, require_validation
+
+FRAME = re.compile(r"frame SHA-256=([0-9a-f]{64})(?:[;,]|$)")
+NRO = re.compile(r"\bSHA-256 ([0-9a-f]{64})\b")
+HEADER = b"P6\n1280 720\n255\n"
+FRAME_BYTES = len(HEADER) + 1280 * 720 * 3
+
+def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
+                    artifact_id, testbench_sha):
+    """Pure in-memory transition. Fail closed if receipt or pixels disagree."""
+    if any(type(x) is not int or x <= 0 for x in (run_id, attempt, artifact_id)):
+        raise ValueError("Invalid run/artifact receipt")
+    if not isinstance(testbench_sha, str) or not HEX40.fullmatch(testbench_sha):
+        raise ValueError("Invalid TestBench commit SHA")
+    pair = report.get("source_pair")
+    if report.get("build") != "PASS" or not isinstance(pair, dict) or any(
+        not isinstance(pair.get(k), str) or not HEX40.fullmatch(pair[k])
+        for k in ("engine", "vendor")
+    ):
+        return []
+    if not isinstance(report.get("binary_sha256"), str) or not HEX64.fullmatch(
+        report["binary_sha256"]
+    ):
+        return []
+    records = report.get("cases")
+    if not isinstance(records, list) or not all(isinstance(x, dict) for x in records):
+        return []
+    ids = [x.get("id") for x in records]
+    if not all(isinstance(x, str) for x in ids) or len(ids) != len(set(ids)):
+        raise ValueError("Malformed or duplicated runtime case IDs")
+    by_id = {x["id"]: x for x in records}
+    if any(by_id.get(x, {}).get("status") != "PASS" for x in (
+        "host-runtime-link", "host-runtime-ipc-fixture"
+    )):
+        return []
+    manifest = {x["id"]: x for x in games}
+    if len(manifest) != len(games):
+        raise ValueError("Duplicated runnable input ID")
+    archived = Path(incoming) / "guest"
+    retired = []
+    for entry in catalogue["entries"]:
+        if entry.get("state") != "active" or entry.get("kind") != "game":
+            continue
+        gid = entry.get("witness_id")
+        game = manifest.get(gid)
+        case = by_id.get(gid, {})
+        input_case = by_id.get(str(gid) + "-input", {})
+        if not game or game.get("generation") != entry.get("generation"):
+            continue
+        if case.get("status") != "PASS" or input_case.get("status") != "PASS":
+            continue
+        if case.get("process_generation") != game["generation"]:
+            continue
+        if type(case.get("seconds")) not in (int, float) or case["seconds"] <= 0:
+            continue
+        frame_reason, nro_reason = case.get("reason"), input_case.get("reason")
+        if not isinstance(frame_reason, str) or not isinstance(nro_reason, str):
+            continue
+        frame = FRAME.search(frame_reason)
+        nro = NRO.search(nro_reason)
+        if not frame or not nro:
+            continue
+        frame_sha, guest_sha = frame.group(1), nro.group(1)
+        if game.get("sha256") and game["sha256"] != guest_sha:
+            continue
+        image = archived / (str(gid) + ".ppm")
+        if not image.is_file() or image.is_symlink() or image.stat().st_size != FRAME_BYTES:
+            continue
+        pixels = image.read_bytes()
+        if not pixels.startswith(HEADER) or hashlib.sha256(pixels).hexdigest() != frame_sha:
+            continue
+        proof = {
+            "tier": "vulkan_frame", "case_id": gid, "runtime": "linux_vulkan",
+            "run_id": run_id, "run_attempt": attempt, "artifact_id": artifact_id,
+            "source_pair": {"engine": pair["engine"], "vendor": pair["vendor"],
+                            "testbench": testbench_sha},
+            "guest_sha256": guest_sha, "frame_sha256": frame_sha,
+            "status": "PASS",
+            "url": f"https://github.com/niakw/Encore-TestBench/actions/runs/{run_id}",
+            "scope": ("Linux Vulkan screenshot and clean lifecycle; raw PPM and "
+                      "NRO SHA-256 verified; not guest gameplay or PS5 proof."),
+            "full_gameplay": False, "ps5_validated": False,
+        }
+        next_entry = dict(entry, state="validated", validation=proof)
+        require_validation(next_entry)
+        entry.update(state="validated", validation=proof)
+        retired.append(gid)
+    return retired
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--incoming", required=True, type=Path)
+    ap.add_argument("--catalog", default="game_pool_catalog.json", type=Path)
+    ap.add_argument("--games", default="games.json", type=Path)
+    ap.add_argument("--run-id", type=int, required=True)
+    ap.add_argument("--attempt", type=int, required=True)
+    ap.add_argument("--artifact-id", type=int, required=True)
+    ap.add_argument("--testbench-sha", required=True)
+    args = ap.parse_args()
+    guest_report = args.incoming / "guest/guest-report.json"
+    if not guest_report.is_file():
+        print("No guest report; no retirement")
+        return 0
+    catalog_root = args.catalog.resolve().parent
+    load_catalog(catalog_root)
+    data = json.loads(args.catalog.read_text())
+    changed = retire_verified(data, json.loads(args.games.read_text()),
+                              json.loads(guest_report.read_text()), args.incoming,
+                              run_id=args.run_id, attempt=args.attempt,
+                              artifact_id=args.artifact_id,
+                              testbench_sha=args.testbench_sha)
+    if changed:
+        args.catalog.write_text(json.dumps(data, indent=2) + "\n")
+        load_catalog(catalog_root)
+    print("New verified Vulkan retirements:", changed)
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())

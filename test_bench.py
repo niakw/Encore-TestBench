@@ -2,6 +2,7 @@
 """Offline checks for the TestBench orchestrator, not the emulator."""
 import json
 import os
+import hashlib
 from pathlib import Path
 import tempfile
 import struct
@@ -13,6 +14,7 @@ from unified_report import complete_inventory,suite_status,jit_witness_status,ex
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
 from game_pool import load_catalog, select_games, require_proof, require_validation, FOCUSED_GAME_LIMIT, RECEIPTS, GATES
+from retire_passed import retire_verified
 
 ROOT=Path(__file__).resolve().parent
 
@@ -194,6 +196,59 @@ class Gate(unittest.TestCase):
             self.assertFalse(set().union(*snapshots) & already_validated)
             with self.assertRaisesRegex(ValueError, "Invalid nonnegative rotation index"):
                 select_games(root, manifest, focused=True, rotation=-1)
+
+    def test_automatic_retirement_checks_authentic_ppm_and_avoids_false_gameplay(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        data = json.loads((ROOT / "game_pool_catalog.json").read_text())
+        entry = next(e for e in data["entries"] if e.get("witness_id") == "ns1-pixelwheels")
+        self.assertEqual(entry["state"], "active")
+        guest = next(x for x in manifest if x["id"] == "ns1-pixelwheels")
+        ppm = b"P6\n1280 720\n255\n" + bytes(1280 * 720 * 3)
+        frame_sha = hashlib.sha256(ppm).hexdigest()
+        report = {"build": "PASS", "binary_sha256": "c" * 64,
+                  "source_pair": {"engine": "a" * 40, "vendor": "d" * 40},
+                  "cases": [
+                      {"id": "host-runtime-link", "status": "PASS"},
+                      {"id": "host-runtime-ipc-fixture", "status": "PASS"},
+                      {"id": guest["id"] + "-input", "status": "PASS",
+                       "reason": "NRO recognized; SHA-256 " + "b" * 64 + " (verified)"},
+                      {"id": guest["id"], "status": "PASS", "process_generation": "NS1",
+                       "seconds": 4.5, "reason": "Vulkan frame SHA-256=" + frame_sha +
+                                                "; clean exit; no gameplay"},
+                  ]}
+        with tempfile.TemporaryDirectory(prefix="encore-retirement-test-") as tmp:
+            root = Path(tmp)
+            (root / "guest").mkdir()
+            frame_path = root / "guest" / (guest["id"] + ".ppm")
+            frame_path.write_bytes(ppm)
+            def run(d, r):
+                return retire_verified(d, manifest, r, root, run_id=123,
+                                       attempt=1, artifact_id=456,
+                                       testbench_sha="e" * 40)
+            self.assertEqual(run(data, report), ["ns1-pixelwheels"])
+            self.assertEqual(entry["state"], "validated")
+            require_validation(entry)
+            self.assertFalse(entry["validation"]["full_gameplay"])
+            self.assertFalse(entry["validation"]["ps5_validated"])
+            self.assertEqual(run(data, report), [])
+            for variant in (
+                dict(report, binary_sha256="garbage"),
+                dict(report, cases=[dict(c, status="TIMEOUT") if c["id"] == guest["id"]
+                                    else c for c in report["cases"]]),
+                dict(report, cases=[dict(c, process_generation="NS2")
+                                    if c["id"] == guest["id"] else c
+                                    for c in report["cases"]]),
+            ):
+                candidate = json.loads((ROOT / "game_pool_catalog.json").read_text())
+                self.assertEqual(run(candidate, variant), [])
+            candidate = json.loads((ROOT / "game_pool_catalog.json").read_text())
+            frame_path.write_bytes(ppm[:-1] + b"x")
+            self.assertEqual(run(candidate, report), [])
+            frame_path.write_bytes(ppm)
+            damaged = dict(report, cases=[
+                dict(c, reason="invalid NRO") if c["id"] == guest["id"] + "-input" else c
+                for c in report["cases"]])
+            self.assertEqual(run(candidate, damaged), [])
 
     def test_guest_first_low_read_records_real_pc_without_guest_success(self):
         record = ("[  7.649990] Core.ARM <Error> "
