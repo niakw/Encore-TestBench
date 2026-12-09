@@ -1644,13 +1644,16 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 if raw_pixels.startswith(expected_header):
                                     name = f"{case['id']}-unverified-frame-{sample}.ppm"
                                     (out/name).write_bytes(raw_pixels)
-                                    pixels = raw_pixels[len(expected_header):]
+                                    # The qualified screenshot retains its P6 header.
+                                    # Do not shadow the outer 'pixels' buffer: the PASS
+                                    # path writes that exact PPM after this finally block.
+                                    diagnostic_rgb = raw_pixels[len(expected_header):]
                                     capture_history = ns2_unverified_capture_history(
                                         stderr.read_text(errors="replace") if stderr.is_file() else "")
                                     case.setdefault("unverified_frame_artifacts", []).append({
                                         "file": name,
                                         "sha256": hashlib.sha256(raw_pixels).hexdigest(),
-                                        "nonuniform": pixels != pixels[:3] * (1280 * 720),
+                                        "nonuniform": diagnostic_rgb != diagnostic_rgb[:3] * (1280 * 720),
                                         "successful_readbacks": capture_history["successful_readbacks"],
                                         "late_rgb_readback_replaced_initial":
                                             capture_history["late_rgb_readback_replaced_initial"],
