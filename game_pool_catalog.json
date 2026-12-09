@@ -63,7 +63,7 @@
     {
       "number": 3,
       "id": "g003",
-      "name": "Cave Story — Ounce NXEngine",
+      "name": "Cave Story \u2014 Ounce NXEngine",
       "kind": "game",
       "generation": "NS2",
       "repo": "ya-v-ia/ounce-nxengine-evo",
@@ -100,7 +100,7 @@
     {
       "number": 5,
       "id": "g005",
-      "name": "Sonic Robo Blast 2 — Ounce",
+      "name": "Sonic Robo Blast 2 \u2014 Ounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "misshexa66/SRB2-Ounce",
@@ -180,7 +180,7 @@
     {
       "number": 9,
       "id": "g009",
-      "name": "ounsu! — osu!lazer NS2",
+      "name": "ounsu! \u2014 osu!lazer NS2",
       "kind": "game",
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
@@ -203,7 +203,7 @@
     {
       "number": 11,
       "id": "g011",
-      "name": "Tower of Slop — Tower of Heaven",
+      "name": "Tower of Slop \u2014 Tower of Heaven",
       "kind": "game",
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
@@ -322,9 +322,29 @@
       "generation": "NS1",
       "repo": "rsn8887/Hurrican",
       "url": "https://github.com/rsn8887/Hurrican",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-hurrican",
-      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 42752036 bytes SHA-256 8e4773e8cdde8c08d61b40d3dc1c6bbd8f6901c169c43c9d4054e894f2613604; source archive includes one NRO Hurrican/Hurrican.nro and associated game files. No guest Vulkan result yet."
+      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 42752036 bytes SHA-256 8e4773e8cdde8c08d61b40d3dc1c6bbd8f6901c169c43c9d4054e894f2613604; source archive includes one NRO Hurrican/Hurrican.nro and associated game files. No guest Vulkan result yet.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-hurrican",
+        "runtime": "linux_vulkan",
+        "run_id": 48414863188,
+        "run_attempt": 1,
+        "artifact_id": 16339649469,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "9b775cdafca77adec0cf53fe5f6d000a50796623"
+        },
+        "guest_sha256": "35dc61acc8201b3f3d5078aaf6b40d9590248b06b56b9bf498b793eb142a724b",
+        "frame_sha256": "6d578d171ca312c00a6cadfa53e628314b084beb698e030ea137da61d83645ee",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48414863188",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 17,
@@ -374,14 +394,34 @@
       "generation": "NS1",
       "repo": "headshot2017/supertux-switch",
       "url": "https://github.com/headshot2017/supertux-switch",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-supertux",
-      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 11852443 bytes SHA-256 777c1477e7c30cae373e96017a48b679540d478e722c5b04488aa1efed6879e4; source archive includes one NRO supertux-switch.nro and associated game files. No guest Vulkan result yet."
+      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 11852443 bytes SHA-256 777c1477e7c30cae373e96017a48b679540d478e722c5b04488aa1efed6879e4; source archive includes one NRO supertux-switch.nro and associated game files. No guest Vulkan result yet.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-supertux",
+        "runtime": "linux_vulkan",
+        "run_id": 48414863188,
+        "run_attempt": 1,
+        "artifact_id": 16339649469,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "9b775cdafca77adec0cf53fe5f6d000a50796623"
+        },
+        "guest_sha256": "b8b4b47ded8872f16b53e13710484af60361168997aff144c42d5a5bb8b1a4cb",
+        "frame_sha256": "e53042336ac622561a1fa69e576ee7e88da77494742d5d3c9daf9bab63b6635b",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48414863188",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 19,
       "id": "g019",
-      "name": "2048 — TooTallNate",
+      "name": "2048 \u2014 TooTallNate",
       "kind": "game",
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
@@ -467,9 +507,29 @@
       "generation": "NS1",
       "repo": "rsn8887/OpenTTD",
       "url": "https://github.com/rsn8887/OpenTTD",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-openttd",
-      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 75685473 bytes SHA-256 9f04df610742d5ca9df8966f5150799f76344f90f48723c7e410939d0a648c69; source archive includes one NRO openttd/openttd.nro and associated game files. No guest Vulkan result yet."
+      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 75685473 bytes SHA-256 9f04df610742d5ca9df8966f5150799f76344f90f48723c7e410939d0a648c69; source archive includes one NRO openttd/openttd.nro and associated game files. No guest Vulkan result yet.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-openttd",
+        "runtime": "linux_vulkan",
+        "run_id": 48414863188,
+        "run_attempt": 1,
+        "artifact_id": 16339649469,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "9b775cdafca77adec0cf53fe5f6d000a50796623"
+        },
+        "guest_sha256": "6c67b7e805c2eb188ebcadeb7f04be0469f9fe3b2d85bfa666c9fed2ce8f16ed",
+        "frame_sha256": "6fa4c456a4a3b7f19efc08b7a6b98c89c41d99c6b4d5a5a53341149576875e3c",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48414863188",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 23,
@@ -598,7 +658,7 @@
     {
       "number": 27,
       "id": "g027",
-      "name": "Flare — Empyrean Campaign",
+      "name": "Flare \u2014 Empyrean Campaign",
       "kind": "game",
       "generation": "NS1",
       "repo": "Riviera71/Flare-Switch",
@@ -610,7 +670,7 @@
     {
       "number": 28,
       "id": "g028",
-      "name": "2048 — Bernardo Giordano",
+      "name": "2048 \u2014 Bernardo Giordano",
       "kind": "game",
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
@@ -1216,7 +1276,7 @@
       "post_input_observation": {
         "tier": "post_input_scene_snapshot",
         "classification": "LOADING_SCREEN",
-        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affiché",
+        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affich\u00e9",
         "source_pair": {
           "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
           "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
@@ -1612,14 +1672,34 @@
       "generation": "NS1",
       "repo": "p-sam/supermariowar-nx",
       "url": "https://github.com/p-sam/supermariowar-nx",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-supermariowar",
-      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 17162450 bytes SHA-256 547ed9dc19704217174c89e1624e818881622417b148c89ac752a3dea9f58915; source archive includes one NRO smw/smw.nro and associated game files. No guest Vulkan result yet."
+      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 17162450 bytes SHA-256 547ed9dc19704217174c89e1624e818881622417b148c89ac752a3dea9f58915; source archive includes one NRO smw/smw.nro and associated game files. No guest Vulkan result yet.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-supermariowar",
+        "runtime": "linux_vulkan",
+        "run_id": 48414863188,
+        "run_attempt": 1,
+        "artifact_id": 16339649469,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "9b775cdafca77adec0cf53fe5f6d000a50796623"
+        },
+        "guest_sha256": "6416a42b3b9e26c61c2bbfa2e060fe6f7c124226b3e84f5f5e45f209bd923fe6",
+        "frame_sha256": "a06e359a0ece7aba1f64e7f58e37cf49c6784fb332e9c1dc99ff1b5471f5724a",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48414863188",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 63,
       "id": "g063",
-      "name": "Cave Story — NXEngine-evo (NS1)",
+      "name": "Cave Story \u2014 NXEngine-evo (NS1)",
       "kind": "game",
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
@@ -1665,9 +1745,29 @@
       "generation": "NS1",
       "repo": "theflippedbit/opentyrian-nx",
       "url": "https://github.com/theflippedbit/opentyrian-nx",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-opentyrian",
-      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 7855344 bytes SHA-256 6a7d975b5c209e40bebcad5970f1d2ee0051bebc8620ed78162ae609f043e77f; source archive includes one NRO opentyrian.nro and associated game files. No guest Vulkan result yet."
+      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 7855344 bytes SHA-256 6a7d975b5c209e40bebcad5970f1d2ee0051bebc8620ed78162ae609f043e77f; source archive includes one NRO opentyrian.nro and associated game files. No guest Vulkan result yet.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-opentyrian",
+        "runtime": "linux_vulkan",
+        "run_id": 48414863188,
+        "run_attempt": 1,
+        "artifact_id": 16339649469,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "9b775cdafca77adec0cf53fe5f6d000a50796623"
+        },
+        "guest_sha256": "9db385307fdd5a265abc5ad3b32adb4c89f4b4e45c317934a713982c4676f5e0",
+        "frame_sha256": "6491bf8b9f7ed283b7b458e6c39032a29780120e9627658c752e900d54603da9",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48414863188",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 68,
@@ -1682,7 +1782,7 @@
     {
       "number": 69,
       "id": "g069",
-      "name": "NZ:P — Zombies Portable",
+      "name": "NZ:P \u2014 Zombies Portable",
       "kind": "game",
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
@@ -1754,7 +1854,7 @@
     {
       "number": 74,
       "id": "g074",
-      "name": "FNF — Switch Funkin'",
+      "name": "FNF \u2014 Switch Funkin'",
       "kind": "game",
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
@@ -1859,7 +1959,7 @@
     {
       "number": 79,
       "id": "g079",
-      "name": "QuakespasmNX — Quake Shareware",
+      "name": "QuakespasmNX \u2014 Quake Shareware",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
@@ -1870,7 +1970,7 @@
     {
       "number": 80,
       "id": "g080",
-      "name": "NXQuake2 — Quake II Demo",
+      "name": "NXQuake2 \u2014 Quake II Demo",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
@@ -1923,7 +2023,7 @@
     {
       "number": 82,
       "id": "g082",
-      "name": "IZDOOM — native Switch 2 libounce",
+      "name": "IZDOOM \u2014 native Switch 2 libounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "byizmysh/IZDOOM",
@@ -1983,7 +2083,7 @@
     {
       "number": 85,
       "id": "t085",
-      "name": "Ounce Devkit — Examples",
+      "name": "Ounce Devkit \u2014 Examples",
       "kind": "technical",
       "generation": "NS2",
       "repo": "ouncebrew/ounce-devkit",
