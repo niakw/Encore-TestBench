@@ -219,6 +219,7 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         candidates = [g for g in runnable
                       if g.get("generation") == "NS1"
                       and (entry := registered.get(g.get("id"))) is not None
+                      and entry.get("post_input_observation") is None
                       and ((entry["state"] == "active"
                             and entry.get("splash_only_observation") is not None)
                            or (entry["state"] == "validated"

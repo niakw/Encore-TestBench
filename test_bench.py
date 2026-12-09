@@ -283,11 +283,20 @@ class Gate(unittest.TestCase):
                          and e.get("splash_only_observation") is not None)
                         or (e["state"] == "validated"
                             and e.get("post_input_pending") is True))
-                    and e["generation"] == "NS1"}
+                    and e["generation"] == "NS1"
+                    and e.get("post_input_observation") is None}
         self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
         self.assertTrue({g["id"] for g in selected} <= expected)
         self.assertTrue(all(g["generation"] == "NS1" for g in selected))
         self.assertNotIn("ns1-shiromino", expected)
+        self.assertFalse({"ns1-sudokul", "ns1-broguece",
+                          "ns1-triplane", "ns1-arkanoidnx",
+                          "ns1-tilnx", "ns1-trekt", "ns1-whatsbox"} & expected)
+        for gid in ("ns1-sudokul", "ns1-triplane"):
+            self.assertEqual(catalogue[gid]["post_input_observation"]
+                             ["lifecycle"], "PASS")
+            self.assertFalse(catalogue[gid]["post_input_observation"]
+                             ["full_gameplay"])
         # Rotation must eventually cover all title/splash receipts without
         # confusing first-frame clearance with guest gameplay completion.
         rounds = [select_scope_games(ROOT, manifest, scope="ns1-after-splash",

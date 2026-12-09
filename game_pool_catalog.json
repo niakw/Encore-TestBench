@@ -385,14 +385,41 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_input_pending": true,
+      "post_input_pending": false,
       "scene_observation": {
         "run_id": 48412481851,
         "artifact_id": 16339196278,
         "frame_sha256": "40675dc7f3040d4b4d084f6c62953eaa12421e74d92364046d53507daf8c4472",
         "scene": "Triplane Turmoil studio logo on checkerboard; game scene not reached.",
         "qualification": "Official NRO first-frame Linux/Vulkan only; input-driven gameplay and PS5 remain unverified."
-      }
+      },
+      "post_input_observation": {
+        "tier": "reviewed_post_input_ui_snapshot",
+        "classification": "MENU_ADVANCED",
+        "scene_observed": "Original splash transitions to orange 'You haven't selected any players' warning after Plus/A/A; no actual flight gameplay.",
+        "run_id": 48415593425,
+        "artifact_id": 16341430703,
+        "frame_sha256": "daa484a6e9dda02b21092df7fb2e467bc0300b1c3742fce78a54626bd6476810",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "7059d5ff9f23d7c21f9c66452564f77538f62e88"
+        },
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 18,
@@ -496,14 +523,41 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_input_pending": true,
+      "post_input_pending": false,
       "scene_observation": {
         "run_id": 48412481851,
         "artifact_id": 16339196278,
         "frame_sha256": "2ff054f36be8ddbf757944ed39701fbd6dc6cda272b71a8866e4deed59481482",
         "scene": "BrogueCE title/menu: New Game, Open Game, View Recording, High Scores, Quit; gameplay not yet observed.",
         "qualification": "Official NRO first-frame Linux/Vulkan only; input-driven gameplay and PS5 remain unverified."
-      }
+      },
+      "post_input_observation": {
+        "tier": "reviewed_post_input_ui_snapshot",
+        "classification": "MENU_STILL_VISIBLE",
+        "scene_observed": "Brogue title and game selection options still visible after Plus/A/A; guest HID edges proved, menu command consumption not verified.",
+        "run_id": 48415593425,
+        "artifact_id": 16341430703,
+        "frame_sha256": "13e325da768d0edac70f54fafec4c75d40413b8ba4ed14600b0c750786809d36",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "7059d5ff9f23d7c21f9c66452564f77538f62e88"
+        },
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 21,
@@ -783,7 +837,34 @@
         "scene": "SuDokuL title with Press A prompt (no gameplay)",
         "qualification": "First frame only; further host-pad-to-gameplay observation required"
       },
-      "post_input_pending": true
+      "post_input_pending": false,
+      "post_input_observation": {
+        "tier": "reviewed_post_input_ui_snapshot",
+        "classification": "MENU_ADVANCED",
+        "scene_observed": "Initial Press A title replaced by Easy/Normal/Hard difficulty choices after Plus/A/A guest HID edges; menu navigation, not a loaded puzzle.",
+        "run_id": 48415593425,
+        "artifact_id": 16341430703,
+        "frame_sha256": "6e808176e48b900fed244ba65d05335d82081d45d65c7e8395ad355381678144",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "7059d5ff9f23d7c21f9c66452564f77538f62e88"
+        },
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 31,
@@ -1028,7 +1109,21 @@
         "proof_scope": "One genuine Vulkan screenshot taken AFTER the three host PadRead stimuli and matching guest NPad publications; no sustained gameplay/fidelity/PS5 certification.",
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "latest_post_input_replay": {
+        "run_id": 48415593425,
+        "artifact_id": 16341430703,
+        "frame_sha256": "3bea709a2789abb933dc40d5a1b6ee99f793992b5ebffb6dc953cc69eee2770b",
+        "scene": "Loading screen in new replay; retain older GAME_SCENE observation showing bricks, ball and paddle.",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
+        },
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 39,
@@ -1249,7 +1344,21 @@
         "proof_scope": "One genuine Vulkan screenshot taken AFTER the three host PadRead stimuli and matching guest NPad publications; no sustained gameplay/fidelity/PS5 certification.",
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "latest_post_input_replay": {
+        "run_id": 48415593425,
+        "artifact_id": 16341430703,
+        "frame_sha256": "8c57248346bbf12c3f2071465d62a0e17941123340e33e1fd8db39323408471b",
+        "scene": "TIL loading logo in new replay; retain older GAME_SCENE observation with score HUD.",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
+        },
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 46,
@@ -1335,7 +1444,21 @@
         "proof_scope": "One genuine Vulkan screenshot taken AFTER the three host PadRead stimuli and matching guest NPad publications; no sustained gameplay/fidelity/PS5 certification.",
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "latest_post_input_replay": {
+        "run_id": 48415593425,
+        "artifact_id": 16341430703,
+        "frame_sha256": "794ef8ac003910469aef220474f0bb5f57d75835e0075a58ee536ca6e7819522",
+        "scene": "T-REKT loading illustration unchanged; does not demonstrate gameplay.",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
+        },
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 47,
@@ -1421,7 +1544,21 @@
         "proof_scope": "One genuine Vulkan screenshot taken AFTER the three host PadRead stimuli and matching guest NPad publications; no sustained gameplay/fidelity/PS5 certification.",
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "latest_post_input_replay": {
+        "run_id": 48415593425,
+        "artifact_id": 16341430703,
+        "frame_sha256": "6e1f5c24c104c1b42fe4b9f044000c41534c2bdbae21f354c15131b953533410",
+        "scene": "Scene displays Taps: 1; retain older post-input scene Taps: 2, which remains a stronger interactive receipt.",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
+        },
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 48,
