@@ -712,6 +712,35 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
+      },
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "GAME_SCENE",
+        "scene_observed": "Briques, raquette, balle et score du casse-briques visibles",
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "558e808c98bb07dd16a0f77c25815ccfb6a22f72"
+        },
+        "run_id": 48385801959,
+        "artifact_id": 16325494024,
+        "guest_sha256": "78ed9d66dcf21ab3484f484cdb1bceaaefee83011c8bbff8196db2a5bcc55a5b",
+        "frame_sha256": "5f5c62b0baa3e69d0155108e455500dbf7839cf421d4329490b06749cf28ea1d",
+        "observed_duration_seconds": 13.2,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "launch_lifecycle": "PASS",
+        "proof_scope": "One genuine Vulkan screenshot taken AFTER the three host PadRead stimuli and matching guest NPad publications; no sustained gameplay/fidelity/PS5 certification.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -827,6 +856,35 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
+      },
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "GAME_SCENE",
+        "scene_observed": "Cercle rouge, HUD Rounds: 0 Score: 0 et terrain de jeu visibles",
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "558e808c98bb07dd16a0f77c25815ccfb6a22f72"
+        },
+        "run_id": 48385801959,
+        "artifact_id": 16325494024,
+        "guest_sha256": "ea8042bdb7e284bf082cec70953ebd5ad002641a648db32ca37eba428cda1f89",
+        "frame_sha256": "55dc68f574c12256290e75c3b6a9e91ab118aa12ca0294082ad9bbad205dec3e",
+        "observed_duration_seconds": 12.71,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "launch_lifecycle": "PASS",
+        "proof_scope": "One genuine Vulkan screenshot taken AFTER the three host PadRead stimuli and matching guest NPad publications; no sustained gameplay/fidelity/PS5 certification.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -884,6 +942,35 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
+      },
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "LOADING_SCREEN",
+        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affiché",
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "558e808c98bb07dd16a0f77c25815ccfb6a22f72"
+        },
+        "run_id": 48385801959,
+        "artifact_id": 16325494024,
+        "guest_sha256": "cc40ef5598e5cd8e21ed0856f45c998676b5cdcd550ffb407665876e7722b1d9",
+        "frame_sha256": "794ef8ac003910469aef220474f0bb5f57d75835e0075a58ee536ca6e7819522",
+        "observed_duration_seconds": 16.09,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "launch_lifecycle": "PASS",
+        "proof_scope": "One genuine Vulkan screenshot taken AFTER the three host PadRead stimuli and matching guest NPad publications; no sustained gameplay/fidelity/PS5 certification.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -941,6 +1028,35 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
+      },
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "INTERACTIVE_SCENE",
+        "scene_observed": "Scene de jeu affichant Taps: 2 apres les entrees (effet interactif observable)",
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "558e808c98bb07dd16a0f77c25815ccfb6a22f72"
+        },
+        "run_id": 48385801959,
+        "artifact_id": 16325494024,
+        "guest_sha256": "e06a141a5f9b9ae05e7ecd5fff6710d44b54e4350cca56fdf9b2a97e9eb59e83",
+        "frame_sha256": "7ddfb172a47485e6bffa058815d6b1a7a75a6b4639481fbb8199eeaec278764b",
+        "observed_duration_seconds": 12.75,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "launch_lifecycle": "PASS",
+        "proof_scope": "One genuine Vulkan screenshot taken AFTER the three host PadRead stimuli and matching guest NPad publications; no sustained gameplay/fidelity/PS5 certification.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
