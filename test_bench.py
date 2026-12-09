@@ -428,26 +428,30 @@ class Gate(unittest.TestCase):
 
     def test_ns2_first_frame_scope_excludes_qualified_izdoom_and_ns1(self):
         manifest = json.loads((ROOT / "games.json").read_text())
-        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
+                     if e.get("witness_id")}
         self.assertEqual(catalogue["ns2-izdoom"]["state"], "validated")
-        chosen = select_scope_games(ROOT, manifest, scope="ns2-graphics")
-        active_ns2 = {g["id"] for g in manifest
-                      if g["generation"] == "NS2"
-                      and catalogue[g["id"]]["state"] == "active"}
-        self.assertEqual({g["id"] for g in chosen}, active_ns2)
-        self.assertTrue(all(g["generation"] == "NS2" for g in chosen))
-        without_priority = [dict(g, diagnostic_priority=False) for g in manifest]
-        baseline = select_scope_games(ROOT, without_priority, scope="ns2-graphics")
-        self.assertEqual({g["id"] for g in baseline}, active_ns2)
-        self.assertNotIn("ns2-nces", {g["id"] for g in baseline})
-        self.assertNotIn("ns2-izdoom", {g["id"] for g in baseline})
-        # Priority changes order but the remaining available slots are filled
-        # with other unfinished witnesses; validated peers never return.
-        prioritized = [dict(g, diagnostic_priority=g["id"] == "ns2-doom") for g in manifest]
-        prioritized_ids = [g["id"] for g in select_scope_games(
-            ROOT, prioritized, scope="ns2-graphics")]
-        self.assertEqual(prioritized_ids[0], "ns2-doom")
-        self.assertEqual(set(prioritized_ids), active_ns2)
+        runnable = {g["id"] for g in manifest
+                    if g["generation"] == "NS2"
+                    and catalogue[g["id"]]["state"] == "active"
+                    and not g.get("diagnostic_hold")}
+        if not runnable:
+            with self.assertRaisesRegex(ValueError, "No active unheld NS2"):
+                select_scope_games(ROOT, manifest, scope="ns2-graphics")
+            return
+        selected = select_scope_games(ROOT, manifest, scope="ns2-graphics")
+        self.assertEqual({g["id"] for g in selected}, runnable)
+        self.assertTrue(all(g["generation"] == "NS2" for g in selected))
+        baseline = [dict(g, diagnostic_priority=False) for g in manifest]
+        self.assertEqual({g["id"] for g in select_scope_games(
+            ROOT, baseline, scope="ns2-graphics")}, runnable)
+        self.assertNotIn("ns2-nces", runnable)
+        self.assertNotIn("ns2-izdoom", runnable)
+        # Reprioritizing a held title cannot accidentally rerun a known
+        # timeout without an upstream comparison or causal engine patch.
+        override = [dict(g, diagnostic_priority=True) for g in manifest]
+        self.assertEqual({g["id"] for g in select_scope_games(
+            ROOT, override, scope="ns2-graphics")}, runnable)
 
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
