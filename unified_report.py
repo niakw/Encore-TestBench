@@ -121,12 +121,10 @@ def diagnostic_cases(report, kind, game_ids):
 def focused_guest_ids(root, runnable):
     """Match guest.py's actual selected programs, not a stale report subset."""
     from game_pool import select_games
-    games = select_games(root, runnable, focused=True)
-    # Keep the report's legacy frame slot explicit as NOT_TESTED; it is no
-    # longer a mandatory 2048 run. All current active NS1/NS2 games get their
-    # own real Vulkan qualification cases.
-    selected = {"host-runtime-link", "host-runtime-ipc-fixture",
-                "host-runtime-vulkan-frame"}
+    games = select_games(root, runnable, focused=True,
+                         rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
+    # All selected games use their own Vulkan case; no fixed 2048 receipt.
+    selected = {"host-runtime-link", "host-runtime-ipc-fixture"}
     selected.update(game["id"] + "-input" for game in games)
     selected.update(game["id"] for game in games)
     return selected
@@ -190,7 +188,7 @@ def main():
     from radv import CHECKS
     expected={"host":[c["id"] for c in manifest],
               "radv":[c[0] for c in CHECKS],
-              "guest":["host-runtime-link","host-runtime-ipc-fixture","host-runtime-ns2-exefs","host-runtime-vulkan-frame"]+[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
+              "guest":["host-runtime-link","host-runtime-ipc-fixture","host-runtime-ns2-exefs"]+[ident for game in games for ident in (game["id"],game["id"]+"-input")]}
     selected = {
         "host": {"boot-canonical-host-configure", "ns2-ampere-vulkan-semaphore",
                  "ns2-gpfifo-coherent-resume", "gpu-vulkan-present-handoff", "ns2-vi2-present-order"},
@@ -245,7 +243,7 @@ def main():
         status=jit_witness_status(jitlog,witness,receipt)
         out.append(f"| {label} | boot-dynarmic-public-nso / {witness} | {MARK[status]} | {limit} |")
     runtime_states={c["id"]:c["status"] for c in suites["guest"]["cases"]} if same else {}
-    for ident,label,limit in (("host-runtime-link","Lien du véritable eden-headless Linux","Binaire Linux, pas un eboot PS5."),("host-runtime-ipc-fixture","NRO invité : kernel, IPC SM/FS et arrêt","Homebrew de qualification Encore, pas un jeu commercial ni un rendu GPU."),("host-runtime-ns2-exefs","ExeFS public : classification KProcess NS2 et exécution","NPDM de recherche ; pas de firmware, jeu commercial ou rendu GPU."),("host-runtime-vulkan-frame","Ancien témoin Vulkan 2048 NS1 (hors rotation)","2048 sorti après PASS ciblé ; les nouveaux jeux NS1 gardent leurs propres contrôles Vulkan.")):
+    for ident,label,limit in (("host-runtime-link","Lien du véritable eden-headless Linux","Binaire Linux, pas un eboot PS5."),("host-runtime-ipc-fixture","NRO invité : kernel, IPC SM/FS et arrêt","Homebrew de qualification Encore, pas un jeu commercial ni un rendu GPU."),("host-runtime-ns2-exefs","ExeFS public : classification KProcess NS2 et exécution","NPDM de recherche ; pas de firmware, jeu commercial ou rendu GPU.")):
         out.append(f"| {label} | {ident} | {MARK[runtime_states.get(ident,'NOT_TESTED')]} | {limit} |")
     if same:
         aggregate = next((c for c in suites["guest"]["cases"] if c["id"]=="host-runtime-ns2-exefs"), {})
@@ -353,7 +351,7 @@ def main():
         out.append(f"| {plain(game['generation'])} | [{plain(game['name'])}]({game['url']}) | NRO | {checked} | {state} |")
     out+=["","### Runtime Linux — preuves distinctes du corpus",""]
     for c in suites["guest"]["cases"]:
-        if c["id"] in ("host-runtime-link","host-runtime-ipc-fixture","host-runtime-ns2-exefs","host-runtime-vulkan-frame"):
+        if c["id"] in ("host-runtime-link","host-runtime-ipc-fixture","host-runtime-ns2-exefs"):
             out.append(f"- **{plain(c['id'])} — {MARK[c['status']]} :** {plain(c.get('reason',''))}")
     for key in ("binary_sha256","compile_commands_sha256","compile_units"):
         if key in suites["guest"]:

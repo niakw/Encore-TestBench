@@ -2,6 +2,7 @@
 """Guest readiness and conditional Linux runtime qualification. Never build PS5."""
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 import subprocess
@@ -16,7 +17,7 @@ import urllib.request
 import urllib.error
 from urllib.parse import urlparse
 from bench import provenance, git
-from host_runtime import qualify, observe_game, observe_vulkan_frame, BUILD_ID, FIXTURE_ID, EXEFS_ID, FRAME_ID
+from host_runtime import qualify, observe_game, observe_vulkan_frame, BUILD_ID, FIXTURE_ID, EXEFS_ID
 
 ROOT = Path(__file__).resolve().parent
 
@@ -73,7 +74,9 @@ def main():
     ns2_capture_timeout = 60 if focused else 90
     # A reviewed bounded targeted PASS exits routine rotation. Full gameplay
     # graduation remains an independent, stricter claim; no 2048 exception.
-    games = select_games(ROOT, json.loads((ROOT / "games.json").read_text()), focused=focused)
+    games = select_games(ROOT, json.loads((ROOT / "games.json").read_text()),
+                         focused=focused,
+                         rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
     engine, out = args.engine.resolve(), args.output.resolve()
     if out.is_relative_to(engine):
         p.error("output must be outside engine")
@@ -128,11 +131,8 @@ def main():
         # Native package lookup is contextual evidence, not the cause of
         # a Linux compiler failure or of an unexecuted NRO.
         states = {c["id"]: c for c in data["cases"]}
-        # Legacy fixed 2048 frame is deliberately NOT rerun after targeted
-        # validation. New active NS1 games receive their own Vulkan cases.
-        frame = {"id":FRAME_ID, "status":"NOT_TESTED",
-                 "reason":"2048 NS1 validated in archived TestBench run; no mandatory repeated 2048 execution."}
-        data["cases"].append(frame)
+        # No fixed baseline Vulkan case: each active NS1/NS2 game has its
+        # own full renderer witness. Historical 2048 stays in the catalogue.
         for game in games:
             item = states[game["id"]]
             if data["build"] != "PASS":
@@ -242,7 +242,7 @@ def main():
         (out/"guest-report.json").write_text(json.dumps(data, indent=2)+"\n")
     print(data.get("error", "Guest qualification complete" if not any(
         c["status"] in ("FAIL", "TIMEOUT", "BLOCKED") for c in data["cases"]
-        if c["id"] not in (FRAME_ID, EXEFS_ID)) else "Guest qualification incomplete"),
+        if c["id"] != EXEFS_ID) else "Guest qualification incomplete"),
         file=sys.stderr)
     # A bounded, inconclusive observation remains BLOCKED; actual failures
     # or missing baseline runtime evidence must not produce a green job.

@@ -11,7 +11,7 @@ from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence,focused_guest_ids
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
-from game_pool import load_catalog, select_games, require_proof, require_validation, FAST_WITNESSES, RECEIPTS, GATES
+from game_pool import load_catalog, select_games, require_proof, require_validation, FOCUSED_GAME_LIMIT, RECEIPTS, GATES
 
 ROOT=Path(__file__).resolve().parent
 
@@ -58,7 +58,11 @@ class Gate(unittest.TestCase):
         self.assertEqual({x["id"] for x in select_games(ROOT, manifest)},
                          {e["witness_id"] for e in catalogue if e["state"] == "active"})
         self.assertEqual({x["id"] for x in select_games(ROOT, manifest, focused=True)},
-                         FAST_WITNESSES)
+                         {e["witness_id"] for e in catalogue if e["state"] == "active"})
+        self.assertEqual(len(select_games(ROOT, manifest, focused=True)), FOCUSED_GAME_LIMIT)
+        for item in catalogue:
+            if item["state"] == "validated":
+                self.assertEqual(item["validation"]["tier"], "vulkan_frame")
         for retired in ("ns1-2048","ns1-buttonbreak","ns2-nces","ns2-buttonbreak"):
             self.assertNotIn(retired, {g["id"] for g in select_games(ROOT, manifest)})
         button_break = next(x for x in manifest if x["id"] == "ns2-buttonbreak")
@@ -76,8 +80,7 @@ class Gate(unittest.TestCase):
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         selected_games = select_games(ROOT, manifest, focused=True)
-        expected = {"host-runtime-link", "host-runtime-ipc-fixture",
-                    "host-runtime-vulkan-frame"}
+        expected = {"host-runtime-link", "host-runtime-ipc-fixture"}
         expected.update(game["id"] + "-input" for game in selected_games)
         expected.update(game["id"] for game in selected_games)
         selected = focused_guest_ids(ROOT, manifest)
@@ -90,6 +93,7 @@ class Gate(unittest.TestCase):
         self.assertIn("ns1-unlucky", selected)
         self.assertIn("ns2-doom", selected)
         self.assertNotIn("ns1-2048", selected)
+        self.assertNotIn("host-runtime-vulkan-frame", selected)
         # Reproduces old incorrect 6 "unexpected" receipts when all active
         # graphical games actually have their own input + runtime evidence.
         report = {"cases": [{"id": gid, "status": "BLOCKED"}
@@ -154,6 +158,29 @@ class Gate(unittest.TestCase):
             (root / "game_pool_catalog.json").write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "identical screenshots"):
                 select_games(root, manifest)
+
+    def test_focused_rotation_includes_new_qualifying_games_without_hardcoded_ids(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        data = json.loads((ROOT / "game_pool_catalog.json").read_text())
+        candidate = next(e for e in data["entries"] if e["id"] == "g019")
+        self.assertEqual(candidate["state"], "candidate")
+        candidate["state"] = "active"
+        candidate["witness_id"] = "ns1-extra-2048"
+        manifest.append({"id": "ns1-extra-2048", "generation": "NS1"})
+        with tempfile.TemporaryDirectory(prefix="encore-rotation-test-") as tmp:
+            root = Path(tmp)
+            (root / "game_pool_catalog.json").write_text(json.dumps(data))
+            first = {x["id"] for x in select_games(root, manifest, focused=True, rotation=0)}
+            second = {x["id"] for x in select_games(root, manifest, focused=True, rotation=1)}
+            self.assertEqual(len(first), FOCUSED_GAME_LIMIT)
+            self.assertEqual(len(second), FOCUSED_GAME_LIMIT)
+            self.assertNotEqual(first, second)
+            self.assertEqual(first | second, {e["witness_id"] for e in data["entries"]
+                                             if e["state"] == "active"})
+            for retired in ("ns1-2048", "ns1-buttonbreak", "ns2-nces", "ns2-buttonbreak"):
+                self.assertNotIn(retired, first | second)
+            self.assertIn("ns2-cavestory", first & second)
+            self.assertIn("ns2-doom", first & second)
 
     def test_guest_first_low_read_records_real_pc_without_guest_success(self):
         record = ("[  7.649990] Core.ARM <Error> "

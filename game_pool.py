@@ -13,10 +13,9 @@ import re
 
 CATALOG = "game_pool_catalog.json"
 BASELINE = "ns1-2048"
-FAST_WITNESSES = frozenset({
-    "ns1-clanbomber", "ns1-space-nx", "ns1-bouncy-brawl",
-    "ns1-pixelwheels", "ns1-unlucky", "ns2-cavestory", "ns2-doom",
-})
+FOCUSED_GAME_LIMIT = 7
+# A validated title cannot occupy a slot again merely because it was once
+# a baseline. Draw from all currently active, authenticated games instead.
 RECEIPTS = frozenset({
     "launch_log_sha256", "input_log_sha256",
     "gameplay_before_sha256", "gameplay_after_sha256",
@@ -154,8 +153,14 @@ def load_catalog(root):
     return entries
 
 
-def select_games(root, runnable, focused=False):
-    """Select unfinished executable witnesses; no permanent 2048 exception."""
+def select_games(root, runnable, focused=False, rotation=0):
+    """Bounded, deterministic rotation of unfinished, authenticated games.
+
+    Focused CI keeps up to three NS2 and four NS1 games when both generations
+    are plentiful. An archived targeted PASS never silently re-enters.
+    """
+    if type(rotation) is not int or rotation < 0:
+        raise ValueError("Invalid nonnegative rotation index")
     entries = load_catalog(root)
     known = {e["witness_id"]: e for e in entries if e.get("witness_id")}
     found = set()
@@ -173,14 +178,31 @@ def select_games(root, runnable, focused=False):
             continue
         if entry["state"] != "active":
             raise ValueError(f"{gid}: candidate incorrectly claims an executable")
-        if not focused or gid in FAST_WITNESSES:
-            selected.append(game)
+        selected.append(game)
     missing = {gid for gid, entry in known.items() if entry["state"] == "active"} - found
     if missing:
         raise ValueError(f"Active inputs absent from games.json: {sorted(missing)}")
     if not selected:
         raise ValueError("No unvalidated executable witnesses selected")
-    return selected
+    if not focused or len(selected) <= FOCUSED_GAME_LIMIT:
+        return selected
+
+    ns2 = [g for g in selected if g["generation"] == "NS2"]
+    ns1 = [g for g in selected if g["generation"] == "NS1"]
+    # Preserve both generations and prevent a stalled NS2 from permanently
+    # excluding new NS1 games (or the reverse). Fairly rotate within each
+    # generation using the GitHub workflow's monotonic run number.
+    slots_ns2 = min(3, len(ns2))
+    slots_ns1 = min(FOCUSED_GAME_LIMIT - slots_ns2, len(ns1))
+    slots_ns2 = min(FOCUSED_GAME_LIMIT - slots_ns1, len(ns2))
+    def take(items, count):
+        if not items or not count:
+            return []
+        return [items[(rotation + i) % len(items)] for i in range(count)]
+    chosen = take(ns2, slots_ns2) + take(ns1, slots_ns1)
+    if len(chosen) != FOCUSED_GAME_LIMIT:
+        raise ValueError("Incomplete focused rotation capacity")
+    return chosen
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent

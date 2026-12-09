@@ -38,6 +38,10 @@ objectif TestBench : 2048 NS1, NCES NS2, Button Break NS1 et NS2.
 Les échecs Cave Story et Doom restent actifs. L'historique des 91 références
 demeure intact, et aucune configuration n'impose le retour périodique de 2048
 dans les campagnes courantes. Les tests Vulkan des autres NS1 restent actifs.
+La passe ciblée sélectionne jusqu'à sept jeux actifs (jusqu'à trois NS2,
+les autres NS1), avec rotation déterministe d'après GITHUB_RUN_NUMBER :
+les jeux ajoutés sont sélectionnables sans code ni liste nominative.
+La présence de nouvelles entrées ne déprogramme pas durablement une génération.
 
 Pour consulter la sélection : `python3 -B game_pool.py`. Le catalogue est
 contrôlé par `test_bench.py` avant tout test lourd. Aucun build PS5 n'est déclenché.
