@@ -1,0 +1,90 @@
+name: One-shot Switch game reserve input verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/qualify-reserve-homebrew-once.yml
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - name: Hash and inventory official game releases and required data sidecars
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, zipfile, stat, urllib.request, concurrent.futures
+          from pathlib import Path
+          assets = [
+              ("rocksndiamonds-nro", "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/rocksndiamonds.nro", 11260669, "nro", None),
+              ("rocksndiamonds-data", "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/rocksndiamonds_data.zip", 1506209, "data-zip", None),
+              ("mirrormagic-nro", "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/mirrormagic.nro", 11255096, "nro", None),
+              ("mirrormagic-data", "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/mirrormagic_data.zip", 1571524, "data-zip", None),
+              ("mindustry-nro", "https://github.com/SwitchGDX/Mindustry-SwitchGDX/releases/download/v147/Mindustry.nro", 186513277, "nro", None),
+              ("shattered-nro", "https://github.com/SwitchGDX/shattered-pixel-dungeon-switchgdx/releases/download/v1.4.3/shattered-pixel-dungeon.nro", 177563802, "nro", None),
+              ("nzp-switch", "https://github.com/nzp-team/nzportable/releases/download/nightly/nzportable-switch.zip", 85471701, "game-zip", "c7e3b083afa28de18f58475a447b1028e376dce0d1e7ed6af90fb82ef893efd6"),
+              ("srb2-switch", "https://github.com/Craftyawesome/SRB2/releases/download/v2.2.15-r4-switch/srb2switch22_2.2.15_r4.zip", 178285896, "game-zip", "b896638adb7bf4563b40042e22db875bb84a1589741332612e7b7961af2c9e31"),
+              ("taisei-switch", "https://github.com/taisei-project/taisei/releases/download/v1.4.6/Taisei-1.4.6-switch-aarch64.zip", 227759144, "game-zip", "eebf7b772ffdab2f27b9e34740f5321ae5d7bcbb85ea42eb9c66ecdf5ce992ad"),
+          ]
+          def check(item):
+              ident,url,size,kind,expected_sha=item
+              r={"id":ident,"url":url,"size":size,"kind":kind}
+              try:
+                  request=urllib.request.Request(url,headers={"User-Agent":"Encore-TestBench-ReservePin"})
+                  with urllib.request.urlopen(request,timeout=100) as response:
+                      data=response.read(size+1)
+                  if len(data)!=size:
+                      raise ValueError(f"official asset size mismatch {len(data)}")
+                  digest=hashlib.sha256(data).hexdigest()
+                  if expected_sha and digest != expected_sha:
+                      raise ValueError("official publisher sha256 changed")
+                  r["sha256"]=digest
+                  if kind == "nro":
+                      if data[16:20]!=b"NRO0":
+                          raise ValueError("not a Switch NRO")
+                      r["nro_name"]=url.rsplit("/",1)[1]
+                      r["nro_sha256"]=digest
+                  else:
+                      with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                          members=archive.infolist()
+                          if len(members)>8192 or sum(x.file_size for x in members)>768*1024*1024:
+                              raise ValueError("uncompressed archive too large")
+                          if any(x.filename.startswith("/") or "\\" in x.filename or
+                                 ":" in x.filename or ".." in x.filename.split("/")
+                                 or stat.S_IFMT(x.external_attr >> 16)
+                                    not in (0,stat.S_IFREG,stat.S_IFDIR)
+                                 for x in members):
+                              raise ValueError("unsafe archive member")
+                          nros=[x for x in members if not x.is_dir() and x.filename.lower().endswith(".nro")]
+                          need=0 if kind == "data-zip" else 1
+                          if len(nros)!=need:
+                              raise ValueError(f"incorrect NRO count {len(nros)} expected {need}")
+                          r["member_count"]=len(members)
+                          r["uncompressed_bytes"]=sum(x.file_size for x in members)
+                          r["largest_member"]=max((x.file_size for x in members),default=0)
+                          r["sample_paths"]=[x.filename for x in members if not x.is_dir()][:12]
+                          if nros:
+                              r["nro_name"]=nros[0].filename
+                              r["nro_size"]=nros[0].file_size
+                              with archive.open(nros[0]) as stream:
+                                  h=hashlib.sha256()
+                                  while part:=stream.read(2*1024*1024):
+                                      h.update(part)
+                                  r["nro_sha256"]=h.hexdigest()
+                  r["status"]="PASS"
+              except Exception as exc:
+                  r["status"]="BLOCKED"
+                  r["reason"]=str(exc)[:250]
+              print(json.dumps(r,sort_keys=True),flush=True)
+              return r
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+              data=list(executor.map(check,assets))
+          Path("official-reserve-inputs.json").write_text(json.dumps(data,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: official-reserve-inputs
+          path: official-reserve-inputs.json
