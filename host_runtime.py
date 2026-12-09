@@ -1624,8 +1624,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                             raise RuntimeError(
                                 "Cannot enforce NS2 original-process crash visibility: " +
                                 build.stderr.decode(errors="replace")[:200])
-                        command = ('export LD_PRELOAD="$PWD/no-core.so"; '
-                                   'exec "$@" >result.tsv 2>stderr.log')
+                        # Preserve the already-selected bounded pad stimulus.
+                        # Replacing the complete shell command here silently
+                        # dropped EDEN_HOST_PAD_STIMULUS in all NS2 guests.
+                        command = 'export LD_PRELOAD="$PWD/no-core.so"; ' + command
                     # The Xvfb wrapper can combine child streams. Redirect
                     # inside that wrapper to preserve strict lifecycle receipts.
                     run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
