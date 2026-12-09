@@ -1203,7 +1203,14 @@
           }
         ],
         "source_upstream": "mactec0/2Planes_SWITCH src/Game.cpp",
-        "cause": "NOT PROVEN: upstream game exits on failed SDL_JoystickOpen(0) or (1), and also on texture/font/audio initialization; TestBench two-joystick availability not established"
+        "cause": "HID system ARUID 0 shared-memory creation gap confirmed in active C++ and corrected in vendor 5098d0fd (engine gitlink 5825781b). This is a CODE fix, not yet proof that the 2Planes guest exit is resolved. Original game also requires SDL_JoystickOpen(0) and (1), and earlier texture/font/audio stages may fail.",
+        "candidate_validation": {
+          "scope": "ns1-graphics",
+          "host_players": 2,
+          "engine": "5825781b1cd0fd1087e99104d79db311d515faa9",
+          "vendor": "5098d0fd246c6783d42a56dd64f3872557adcf18",
+          "console": "not tested"
+        }
       }
     },
     {
