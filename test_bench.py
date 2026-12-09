@@ -31,7 +31,7 @@ class Gate(unittest.TestCase):
         log = (
             "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=1"
             " width=2 height=2 pixels=4 different=0 first=ff:ff:ff:ff\n"
-            "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=30"
+            "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=4"
             " width=2 height=2 pixels=4 different=2 first=00:00:00:ff\n")
         evidence = ns2_gpu_image_boundary(log)
         self.assertEqual([item["source_image"] for item in evidence],
