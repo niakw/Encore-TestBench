@@ -20,8 +20,10 @@ ne prétend pas disposer de 91 exécutables testés. Les binaires vérifiables r
 définis dans games.json avec leur release, taille et empreinte quand disponible.
 Les deux témoins *Button Break* NS1 et NS2 v1.0 restent épinglés dans l'historique :
 leurs interactions Plus/A/A ont été observées sur Linux, mais pas un gameplay prolongé
-sur PS5. Les nouvelles entrées Bouncy Brawl, Pixel Wheels et Unlucky sont désormais
-soumises aux mêmes vérifications Vulkan que les autres titres NS1.
+sur PS5. Les nouvelles entrées Bouncy Brawl, Pixel Wheels, Unlucky, Super Haxagon,
+2048 (TooTallNate) et Pepper & Carrot Running Game sont désormais soumises
+aux mêmes vérifications Vulkan que les autres titres NS1. Les nouvelles
+entrées conservent chacune leur release et leur taille éditeur épinglées.
 
 Le sélecteur game_pool.py maintient quatre états séparés :
 * candidate : dépôt connu, binaire/licences/ressources encore à qualifier ;

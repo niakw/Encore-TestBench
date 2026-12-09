@@ -212,7 +212,8 @@
       "generation": "NS1",
       "repo": "RedTopper/Super-Haxagon",
       "url": "https://github.com/RedTopper/Super-Haxagon",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-haxagon"
     },
     {
       "number": 15,
@@ -263,7 +264,8 @@
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
       "url": "https://github.com/TooTallNate/switch-2048",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-tootall-2048"
     },
     {
       "number": 20,
@@ -325,7 +327,8 @@
       "generation": "NS1",
       "repo": "SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX",
       "url": "https://github.com/SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-peppercarrot"
     },
     {
       "number": 26,

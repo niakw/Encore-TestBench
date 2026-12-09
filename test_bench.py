@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline checks for the TestBench orchestrator, not the emulator."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import struct
@@ -81,7 +82,8 @@ class Gate(unittest.TestCase):
 
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
-        selected_games = select_games(ROOT, manifest, focused=True)
+        selected_games = select_games(ROOT, manifest, focused=True,
+                                      rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
         expected = {"host-runtime-link", "host-runtime-ipc-fixture"}
         expected.update(game["id"] + "-input" for game in selected_games)
         expected.update(game["id"] for game in selected_games)

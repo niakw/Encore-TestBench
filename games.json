@@ -129,5 +129,41 @@
     "url": "https://github.com/SwitchGDX/Unlucky-SwitchGDX/releases/download/1.0/Unlucky.nro",
     "sha256": null,
     "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication."
+  },
+  {
+    "id": "ns1-haxagon",
+    "repo": "RedTopper/Super-Haxagon",
+    "name": "Super Haxagon",
+    "generation": "NS1",
+    "license": "GPL-3.0",
+    "asset_id": 235337710,
+    "size": 31144297,
+    "url": "https://github.com/RedTopper/Super-Haxagon/releases/download/3.8.3/SuperHaxagon.nro",
+    "sha256": null,
+    "note": "Pinned publisher standalone Switch NRO 3.8.3 (2025); later 3.9.x releases use ZIP containers and are not silently substituted."
+  },
+  {
+    "id": "ns1-tootall-2048",
+    "repo": "TooTallNate/switch-2048",
+    "name": "2048 — TooTallNate",
+    "generation": "NS1",
+    "license": "Upstream license to qualify separately",
+    "asset_id": 362088129,
+    "size": 7817135,
+    "url": "https://github.com/TooTallNate/switch-2048/releases/download/v1.2.0/2048.nro",
+    "sha256": "51f6588000d899c58faadc4443f9550f4e4bcc93719fabb3dc0537ec11037ff5",
+    "note": "Independent maintained Switch 2048 implementation; NOT a rerun of already validated BernardoGiordano/2048."
+  },
+  {
+    "id": "ns1-peppercarrot",
+    "repo": "SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX",
+    "name": "Pepper & Carrot Running Game",
+    "generation": "NS1",
+    "license": "Upstream license to qualify separately",
+    "asset_id": 68989538,
+    "size": 39981312,
+    "url": "https://github.com/SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX/releases/download/1.0/PepperAndCarrotRunningGame.nro",
+    "sha256": null,
+    "note": "SwitchGDX libGDX gameplay stress test; publisher release exists, run still unqualified."
   }
 ]
