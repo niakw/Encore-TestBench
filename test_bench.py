@@ -10,11 +10,29 @@ from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
-from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_ns2_gpu_source_boundary_is_not_a_qualified_screenshot(self):
+        log = (
+            "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=1"
+            " width=2 height=2 pixels=4 different=0 first=ff:ff:ff:ff\\n"
+            "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=30"
+            " width=2 height=2 pixels=4 different=2 first=00:00:00:ff\\n")
+        evidence = ns2_gpu_image_boundary(log)
+        self.assertEqual([item["source_image"] for item in evidence],
+                         ["UNIFORM", "NONUNIFORM"])
+        self.assertEqual([item["layer_visit"] for item in evidence], [1, 30])
+        self.assertTrue(all("DIAGNOSTIC ONLY" in e["qualification"] for e in evidence))
+        self.assertEqual(ns2_gpu_image_boundary("guest_shader_draw PASS"), [])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            ns2_gpu_image_boundary(log + log.splitlines()[0] + "\\n")
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            ns2_gpu_image_boundary(log + log.splitlines()[0].replace(
+                "pixels=4", "pixels=5").replace("visit=1", "visit=120") + "\\n")
+
     def test_trace_archive_is_separate_and_reports_incompleteness(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -1299,6 +1299,37 @@ def observed_process_generation(stderr):
                 generations[0], "UNKNOWN") if len(generations) == 1 else "UNKNOWN"
 
 
+
+def ns2_gpu_image_boundary(stderr):
+    """Classify the *guest RT before VI2*; no screenshot or gameplay certification.
+
+    This is derived from the existing Vulkan host trace, not from guessed
+    pixels in CPU GMMU memory. Return no evidence when the compositor never
+    reached the producer-image readback (e.g. deadlock or unsupported format).
+    """
+    pattern = (r"^EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=(1|30|120)"
+               r" width=(\\d+) height=(\\d+) pixels=(\\d+)"
+               r" different=(\\d+) first=([0-9a-f]{2}):([0-9a-f]{2}):"
+               r"([0-9a-f]{2}):([0-9a-f]{2})$")
+    # The source log never qualifies the guest's finished screenshot.
+    result = []
+    observed = set()
+    for match in re.finditer(pattern, stderr, re.MULTILINE):
+        visit, width, height, pixels, different = (int(match[i]) for i in range(1, 6))
+        if (visit in observed or width == 0 or height == 0 or
+                pixels != width * height or different > pixels):
+            raise ValueError("Invalid/duplicate NS2 GPU source readback receipt")
+        observed.add(visit)
+        result.append({
+            "layer_visit": visit, "width": width, "height": height,
+            "pixels": pixels, "different_from_first_pixel": different,
+            "source_image": "NONUNIFORM" if different else "UNIFORM",
+            "first_pixel_raw": ":".join(match.groups()[5:]),
+            "qualification": "GPU-SOURCE DIAGNOSTIC ONLY; not a rendered guest frame",
+        })
+    return result
+
+
 def validate_vulkan_frame(result, stderr, guest_log, image, *, expected_generation="NS1"):
     if expected_generation not in ("NS1", "NS2"):
         raise ValueError("Invalid expected guest generation")
@@ -1521,6 +1552,14 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # Summarize the real streams BEFORE the per-stream artifact
                     # cap and TemporaryDirectory cleanup can discard evidence.
                     case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
+                    if expected_generation == "NS2" and stderr.is_file():
+                        try:
+                            readbacks = ns2_gpu_image_boundary(stderr.read_text(errors="replace"))
+                            if readbacks:
+                                case.setdefault("gpu_source_readback", []).extend(readbacks)
+                        except (OSError, ValueError) as error:
+                            case.setdefault("diagnostic_capture_errors", []).append(
+                                "GPU source: " + str(error)[:250])
                     try:
                         trace["normal"] = archive_runtime_streams(trace_dir/"normal", {
                             "result.tsv": result, "stderr.log": stderr,
