@@ -172,9 +172,20 @@ class Gate(unittest.TestCase):
         blank = b"\x00" * (1280 * 720 * 3)
         frame = header + b"\x01" + blank[1:]
         validate_vulkan_frame(receipt, stderr, log, frame)
-        ns2_stderr = stderr.replace("switch2=0", "switch2=1")
+        # The NS2 first-frame oracle now requires *real* sustained
+        # compositor activity. Do not weaken the host validator to make this
+        # formerly startup-only fixture pass.
+        ns2_base = stderr.replace("switch2=0", "switch2=1")
+        steady = "EDEN_HOST_FRAME stage=ns2_steady_frame frames=30 age_ms=10000 nonuniform=1\\n"
+        ns2_stderr = ns2_base + steady
         validate_vulkan_frame(receipt, ns2_stderr, log, frame, expected_generation="NS2")
-        for invalid in (stderr, ns2_stderr + stderr, ns2_stderr + ns2_stderr, ""):
+        for invalid in (
+            stderr, ns2_base, ns2_stderr + stderr, ns2_stderr + ns2_stderr, "",
+            ns2_base + steady.replace("frames=30", "frames=29"),
+            ns2_base + steady.replace("age_ms=10000", "age_ms=9999"),
+            ns2_base + steady.replace("nonuniform=1", "nonuniform=0"),
+            ns2_base + steady + steady,
+        ):
             with self.assertRaises(ValueError):
                 validate_vulkan_frame(receipt, invalid, log, frame, expected_generation="NS2")
         with self.assertRaises(ValueError):
