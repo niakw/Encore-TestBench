@@ -237,6 +237,9 @@ def main():
                                      expected_generation="NS1",
                                      input_probe=(game["id"] == "ns1-buttonbreak"),
                                      capture_after_pad=(game["id"] == "ns1-buttonbreak"),
+                                     # One bounded NS1-GDX pass to recover genuine Java
+                                     # exception output, not a bypass of the frame oracle.
+                                     nxlink_capture=(args.scope == "ns1-gdx"),
                                      timeout=ns2_capture_timeout if focused else 90)
             elif game["generation"] == "NS2":
                 # Every additional Switch 2 NRO must run the same actual

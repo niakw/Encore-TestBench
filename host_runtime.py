@@ -8,6 +8,9 @@ import pty
 import re
 import runpy
 import shlex
+import socket
+import threading
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import signal
 import struct
@@ -1687,13 +1690,70 @@ def capture_first_low_guest_callee(guest_log, executable, output, case_id):
             "windows": windows}
 
 
+
+@contextmanager
+def _capture_nxlink_stdio(work):
+    """Capture genuine libnx stdout/stderr over the normal NXLink TCP protocol.
+
+    TestBench-only, localhost-only, maximum 128 KiB. No guest memory, GPU
+    state or oracle is changed. The NRO's existing nxlinkStdio() chooses if
+    it connects; missing data is not a successful frame or a crash reason.
+    """
+    finished = threading.Event()
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("127.0.0.1", 28771))
+        listener.listen(1)
+        listener.settimeout(0.25)
+
+        def collect():
+            try:
+                while not finished.is_set():
+                    try:
+                        connection, _ = listener.accept()
+                        break
+                    except socket.timeout:
+                        continue
+                else:
+                    return
+                with connection:
+                    connection.settimeout(0.25)
+                    with (work / "nxlink-stdio.log").open("wb") as stream:
+                        remaining = 128 * 1024
+                        while remaining:
+                            try:
+                                chunk = connection.recv(min(4096, remaining))
+                            except socket.timeout:
+                                if finished.is_set():
+                                    break
+                                continue
+                            except OSError:
+                                break
+                            if not chunk:
+                                break
+                            stream.write(chunk)
+                            remaining -= len(chunk)
+            except OSError:
+                return
+
+        receiver = threading.Thread(target=collect, name="encore-nxlink-stdio", daemon=True)
+        receiver.start()
+        try:
+            yield
+        finally:
+            finished.set()
+            receiver.join(timeout=2)
+
+
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
                          guest_args=None, setup=None, expected_generation="NS1", timeout=90,
-                         input_probe=False, capture_after_pad=False):
+                         input_probe=False, capture_after_pad=False, nxlink_capture=False):
     if expected_generation not in ("NS1", "NS2"):
         raise ValueError("Invalid expected guest generation")
     if capture_after_pad and not input_probe:
         raise ValueError("Post-input capture requires real host PadRead stimulus")
+    if nxlink_capture and expected_generation != "NS1":
+        raise ValueError("NXLink stderr diagnostic requires an NS1 NRO")
     if input_probe:
         case["host_pad_stimulus"] = "One bounded Plus/A/A mock PadRead sequence; guest reception unverified"
     started = time.monotonic()
@@ -1722,6 +1782,11 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         if digest(launch_path) != before:
                             raise ValueError("Staged guest executable differs from verified input")
                 args = [str(binary), str(launch_path), "--game", "--vulkan"]
+                if nxlink_capture:
+                    # libnx nxlinkSetup consumes the final XXXXXXXX_NXLINK_ argv
+                    # element before the game sees argv. 0100007f is 127.0.0.1
+                    # in the Switch AArch64 little-endian in_addr representation.
+                    guest_args = (guest_args + " " if guest_args else "") + "0100007f_NXLINK_"
                 if guest_args is not None:
                     args.extend(("--guest-args", guest_args))
                 result, stderr = work/"result.tsv", work/"stderr.log"
@@ -1763,9 +1828,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         command = 'export LD_PRELOAD="$PWD/no-core.so"; ' + command
                     # The Xvfb wrapper can combine child streams. Redirect
                     # inside that wrapper to preserve strict lifecycle receipts.
-                    run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
-                                "sh", "-c", command, "encore-frame", *args],
-                               work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout)
+                    with (_capture_nxlink_stdio(work) if nxlink_capture else nullcontext()):
+                        run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
+                                    "sh", "-c", command, "encore-frame", *args],
+                                   work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout)
                     image = work/"host-frame.ppm"
                     if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
                         raise ValueError("No bounded completed Vulkan screenshot")
@@ -1926,6 +1992,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         trace["normal"] = archive_runtime_streams(trace_dir/"normal", {
                             "result.tsv": result, "stderr.log": stderr,
                             "nxengine-debug.log": cave_debug,
+                            "nxlink-stdio.log": work/"nxlink-stdio.log",
                             "original-timeout-threads.txt": work/"original-timeout-threads.txt",
                             "eden_log.txt": guest_log,
                             "eden_log.txt.old": guest_log.with_name("eden_log.txt.old"),
@@ -1936,8 +2003,9 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         trace["normal"] = {"phase": "ordinary-run", "error": str(error)[:500]}
                     with log.open("ab") as dst:
                         dst.write(f"\n--- capture {sample}/{samples} ---\n".encode())
-                        for p in (result, stderr, guest_log, work/"xvfb-stdout.log",
-                                  work/"xvfb-stderr.log", work/"timeout-gdb.log"):
+                        for p in (result, stderr, guest_log, work/"nxlink-stdio.log",
+                                  work/"xvfb-stdout.log", work/"xvfb-stderr.log",
+                                  work/"timeout-gdb.log"):
                             if p.is_file():
                                 dst.write(("\n--- " + p.name + " ---\n").encode())
                                 dst.write(bounded_capture(p))
