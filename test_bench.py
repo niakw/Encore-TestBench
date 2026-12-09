@@ -135,7 +135,8 @@ class Gate(unittest.TestCase):
         selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         expected = {g["id"] for g in manifest
                     if g.get("diagnostic_priority") is True
-                    and catalogue[g["id"]]["state"] == "active"}
+                    and g["generation"] == "NS1"
+                    and catalogue[g["id"]]["state"] == "active"
         if expected:
             self.assertEqual({g["id"] for g in selected}, expected)
         self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
@@ -411,7 +412,9 @@ class Gate(unittest.TestCase):
 
     def test_vi2_scope_never_replays_unrelated_ns1_and_preserves_receipt_inventory(self):
         manifest = json.loads((ROOT / "games.json").read_text())
-        normal = select_scope_games(ROOT, manifest, scope="ns2-graphics", rotation=0)
+        # VI2 must retain ALL original active NS2 witnesses, even if a
+        # new-title first-frame scope temporarily prioritizes a fresh NRO.
+        normal = select_games(ROOT, manifest, focused=True, rotation=0)
         vi2 = select_scope_games(ROOT, manifest, scope="ns2-vi2", rotation=0)
         self.assertTrue(vi2)
         self.assertEqual({g["id"] for g in vi2},
