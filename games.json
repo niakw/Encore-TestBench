@@ -36,6 +36,18 @@
     "note": "SDL homebrew game and UI/input workload."
   },
   {
+    "id": "ns1-buttonbreak",
+    "name": "Button Break Switch",
+    "generation": "NS1",
+    "repo": "StrongEnough295/ButtonBreakSwitch",
+    "license": "upstream license to qualify separately",
+    "asset_id": 806087089,
+    "size": 305104,
+    "url": "https://github.com/StrongEnough295/ButtonBreakSwitch/releases/download/v1.0/ButtonBreakSwitch.nro",
+    "sha256": "f0e3d4ade58ea20cc2e3d03d8104dfb548bbb07b40cb0b5a686ea4ce8081e487",
+    "note": "Publisher's v1.0 NRO and SHA-256 from GitHub release asset. Use as a cross-generation graphics/HID paired witness; never infer playability from release metadata."
+  },
+  {
     "id": "ns2-nces",
     "name": "Nic Cage Eats Stuff",
     "generation": "NS2",

@@ -777,7 +777,8 @@
       "generation": "NS1",
       "repo": "StrongEnough295/ButtonBreakSwitch",
       "url": "https://github.com/StrongEnough295/ButtonBreakSwitch",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-buttonbreak"
     },
     {
       "number": 77,

@@ -201,13 +201,15 @@ def main():
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=title,
                                      expected_generation="NS2", timeout=ns2_capture_timeout)
-            elif game["id"] == "ns1-clanbomber":
-                # Interactive SDL workload: an exit-only Null observation cannot
-                # establish useful execution. Require a real NS1 Vulkan frame and
-                # the same strict clean lifecycle as the 2048 witness.
+            elif game["generation"] == "NS1" and game["id"] != "ns1-space-nx":
+                # Additional NS1 titles, including the Switch 1 side of
+                # Button Break, must exercise *real* graphics. Null-only
+                # lifecycle evidence is not a playable game qualification.
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
-                                     samples=1, title="ClanBomber2")
+                                     samples=1, title=game["name"],
+                                     expected_generation="NS1",
+                                     timeout=ns2_capture_timeout if focused else 90)
             elif game["generation"] == "NS2":
                 # Every additional Switch 2 NRO must run the same actual
                 # Vulkan guest-image oracle, not the legacy Null-renderer

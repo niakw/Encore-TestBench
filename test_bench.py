@@ -44,7 +44,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(sum(e["kind"] == "technical" for e in catalogue), 9)
         self.assertEqual(sum(e["generation"] == "NS1" and e["kind"] == "game" for e in catalogue), 70)
         self.assertEqual(sum(e["generation"] == "NS2" and e["kind"] == "game" for e in catalogue), 12)
-        self.assertEqual(sum(e["state"] == "active" for e in catalogue), 7)
+        self.assertEqual(sum(e["state"] == "active" for e in catalogue), 8)
         self.assertFalse(any(e["state"] == "graduated" for e in catalogue))
         manifest = json.loads((ROOT / "games.json").read_text())
         self.assertEqual({x["id"] for x in select_games(ROOT, manifest)},
@@ -56,6 +56,12 @@ class Gate(unittest.TestCase):
                          "9b294f303d44dc0e5c71f18087609e1be9e6cf8897bc1366ba785c31743c2947")
         self.assertEqual(button_break["size"], 525828)
         self.assertEqual(button_break["generation"], "NS2")
+        paired = next(x for x in manifest if x["id"] == "ns1-buttonbreak")
+        self.assertEqual(paired["sha256"],
+                         "f0e3d4ade58ea20cc2e3d03d8104dfb548bbb07b40cb0b5a686ea4ce8081e487")
+        self.assertEqual(paired["size"], 305104)
+        self.assertEqual(paired["generation"], "NS1")
+        self.assertNotEqual(paired["sha256"], button_break["sha256"])
 
     def test_game_pool_rejects_ci_green_without_real_gameplay(self):
         catalogue = load_catalog(ROOT)
@@ -515,8 +521,8 @@ class Gate(unittest.TestCase):
     def test_manifest(self):
         self.assertGreaterEqual(len(load_cases(ROOT/"cases.json")),41)
         games=json.loads((ROOT/"games.json").read_text())
-        self.assertEqual(len({g["id"] for g in games}),7)
-        self.assertEqual(sum(g["generation"]=="NS1" for g in games),3)
+        self.assertEqual(len({g["id"] for g in games}),8)
+        self.assertEqual(sum(g["generation"]=="NS1" for g in games),4)
         self.assertEqual(sum(g["generation"]=="NS2" for g in games),4)
         self.assertEqual(len(CHECKS),5)
 

@@ -18,7 +18,9 @@ Le recensement est conservé dans game_pool_catalog.json :
 82 références de jeux (70 NS1, 12 NS2) et 9 témoins techniques. Ce **catalogue de découverte**
 ne prétend pas disposer de 91 exécutables testés. Les binaires vérifiables restent
 définis dans games.json avec leur release, taille et empreinte quand disponible.
-Le témoin NS2 *Button Break* v1.0 utilise l'empreinte SHA-256 fournie par sa release GitHub.
+Les deux témoins *Button Break* NS1 et NS2 v1.0 sont indépendamment épinglés avec les
+empreintes SHA-256 fournies par leurs releases GitHub : même gameplay de référence,
+deux ABI, services et chemins GPU différents ; ni l'un ni l'autre n'est encore jouable certifié.
 
 Le sélecteur game_pool.py maintient trois états séparés :
 * candidate : dépôt connu, binaire/licences/ressources encore à qualifier ;

@@ -13,7 +13,8 @@ import re
 CATALOG = "game_pool_catalog.json"
 BASELINE = "ns1-2048"
 FAST_WITNESSES = frozenset({
-    BASELINE, "ns2-nces", "ns2-cavestory", "ns2-doom", "ns2-buttonbreak",
+    BASELINE, "ns1-buttonbreak", "ns2-nces", "ns2-cavestory",
+    "ns2-doom", "ns2-buttonbreak",
 })
 RECEIPTS = frozenset({
     "launch_log_sha256", "input_log_sha256",
