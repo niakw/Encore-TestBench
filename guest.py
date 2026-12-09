@@ -163,6 +163,24 @@ def main():
                 def stage_doom(work):
                     directory = work / "user/sdmc/switch/doom"
                     shutil.copytree(assets, directory)
+                    # Explicit interaction witness only: the pinned upstream
+                    # default.cfg disables joystick input, so an otherwise
+                    # valid NPad stimulus would never reach Chocolate Doom.
+                    # Never mutate the verified source asset or game NRO.
+                    cfg = directory / "default.cfg"
+                    original_cfg = cfg.read_text()
+                    disabled = "use_joystick                  0"
+                    enabled = "use_joystick                  1"
+                    if original_cfg.count(disabled) != 1 or enabled in original_cfg:
+                        raise ValueError("Pinned Doom joystick fixture contract changed")
+                    cfg.write_text(original_cfg.replace(disabled, enabled))
+                    item["host_input_config"] = {
+                        "path": "sdmc:/switch/doom/default.cfg",
+                        "changed": "use_joystick: 0 -> 1",
+                        "original_sha256": hashlib.sha256(original_cfg.encode()).hexdigest(),
+                        "probe_sha256": hashlib.sha256(cfg.read_bytes()).hexdigest(),
+                        "scope": "temporary TestBench copy, not game image or PS5",
+                    }
                     staged = directory / "doom.nro"
                     shutil.copyfile(executable, staged)
                     return staged
