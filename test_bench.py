@@ -10,11 +10,23 @@ from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
-from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_gpu_occlusion_readback_requires_actual_query_completion(self):
+        positive = "EDEN_HOST_GPU_OCCLUSION stage=draw_complete status=0 samples=2048\n"
+        zero = "EDEN_HOST_GPU_OCCLUSION stage=draw_complete status=0 samples=0\n"
+        bad = "EDEN_HOST_GPU_OCCLUSION stage=draw_complete status=-4 samples=0\n"
+        self.assertEqual(
+            [x["coverage"] for x in ns2_gpu_draw_coverage(positive + zero)],
+            ["POSITIVE", "ZERO"])
+        self.assertEqual(ns2_gpu_draw_coverage(bad)[0]["coverage"], "UNKNOWN")
+        self.assertEqual(ns2_gpu_draw_coverage("EDEN_HOST_GPU_DRAW stage=configured"), [])
+        with self.assertRaisesRegex(ValueError, "Unbounded"):
+            ns2_gpu_draw_coverage(positive * 3)
+
     def test_ns2_gpu_source_boundary_is_not_a_qualified_screenshot(self):
         log = (
             "EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=1"

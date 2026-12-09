@@ -1330,6 +1330,27 @@ def ns2_gpu_image_boundary(stderr):
     return result
 
 
+def ns2_gpu_draw_coverage(stderr):
+    """Report exact Vulkan occlusion query results, not pipeline admission.
+
+    The native renderer only probes the first two guest draws when its own
+    Z-pass counter is disabled. A missing receipt is UNKNOWN, never zero.
+    """
+    pattern = r"^EDEN_HOST_GPU_OCCLUSION stage=draw_complete status=(-?\d+) samples=(\d+)$"
+    rows = []
+    for match in re.finditer(pattern, stderr, re.MULTILINE):
+        status, samples = int(match[1]), int(match[2])
+        rows.append({
+            "status": status, "samples": samples,
+            "coverage": "UNKNOWN" if status != 0 else
+                        "POSITIVE" if samples > 0 else "ZERO",
+            "qualification": "GPU OCCLUSION DIAGNOSTIC ONLY; not guest pixel proof",
+        })
+    if len(rows) > 2:
+        raise ValueError("Unbounded native GPU occlusion probe receipts")
+    return rows
+
+
 def validate_vulkan_frame(result, stderr, guest_log, image, *, expected_generation="NS1"):
     if expected_generation not in ("NS1", "NS2"):
         raise ValueError("Invalid expected guest generation")
@@ -1563,6 +1584,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                             readbacks = ns2_gpu_image_boundary(stderr.read_text(errors="replace"))
                             if readbacks:
                                 case.setdefault("gpu_source_readback", []).extend(readbacks)
+                            coverage = ns2_gpu_draw_coverage(
+                                stderr.read_text(errors="replace"))
+                            if coverage:
+                                case.setdefault("gpu_draw_coverage", []).extend(coverage)
                         except (OSError, ValueError) as error:
                             case.setdefault("diagnostic_capture_errors", []).append(
                                 "GPU source: " + str(error)[:250])
