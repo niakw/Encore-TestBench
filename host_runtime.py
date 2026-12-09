@@ -1530,7 +1530,12 @@ def require_ns2_graph(graph):
                 raise ValueError(f"NS2 Linux owner {owner} lacks {definition}")
 
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
-                         guest_args=None, setup=None, expected_generation="NS1", timeout=90):
+                         guest_args=None, setup=None, expected_generation="NS1", timeout=90,
+                         input_probe=False):
+    if input_probe and expected_generation != "NS2":
+        raise ValueError("Host pad interaction probe cannot run in an NS1 witness")
+    if input_probe:
+        case["host_pad_stimulus"] = "One bounded Plus/A/A mock PadRead sequence; guest reception unverified"
     started = time.monotonic()
     log = out / (case["id"] + ".log")
     binary = engine / "build/headless-host/eden-headless"
@@ -1574,6 +1579,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # different-process GDB replay, this retains the real
                     # crash exit status; it never qualifies a frame.
                     command = 'exec "$@" >result.tsv 2>stderr.log'
+                    if input_probe:
+                        command = 'export EDEN_HOST_PAD_STIMULUS=confirm; ' + command
                     if expected_generation == "NS2":
                         helper = work/"no-core.so"
                         build = subprocess.run(

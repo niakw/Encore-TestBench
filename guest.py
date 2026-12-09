@@ -170,6 +170,7 @@ def main():
                                      executable, item,
                                      samples=1, title="Chocolate Doom / Freedoom",
                                      setup=stage_doom, expected_generation="NS2",
+                                     input_probe=True,
                                      guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
                                                 "-config sdmc:/switch/doom/default.cfg "
                                                 "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg",
