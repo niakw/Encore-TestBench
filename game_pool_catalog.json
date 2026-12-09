@@ -181,8 +181,28 @@
       "generation": "NS1",
       "repo": "Mayo0x0/Clanbomber2-Nintendo-Switch-Port",
       "url": "https://github.com/Mayo0x0/Clanbomber2-Nintendo-Switch-Port",
-      "state": "active",
-      "witness_id": "ns1-clanbomber"
+      "state": "validated",
+      "witness_id": "ns1-clanbomber",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-clanbomber",
+        "runtime": "linux_vulkan",
+        "run_id": 48290314621,
+        "run_attempt": 1,
+        "artifact_id": 16278721967,
+        "source_pair": {
+          "engine": "7115f69b5cf9f8701e30f80adf09f7fe10987de3",
+          "vendor": "05b955550c5ca712535b1a46c250af6fda04af40",
+          "testbench": "3db484da616f7d032641addc571e2b754b3f4384"
+        },
+        "guest_sha256": "d865eeafc61ee10ba7fbfe479880c07ce8f4618a0b620736a9475c972b47453a",
+        "frame_sha256": "bc31ee10af784ea1b2d002c0e7d14fce82e1b66ff7699ad40a74e2210a68940d",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48290314621",
+        "scope": "Integrated Linux Vulkan NS1 nonuniform image and clean exit; not input-driven gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 14,

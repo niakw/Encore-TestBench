@@ -33,8 +33,8 @@ Le sélecteur game_pool.py maintient quatre états séparés :
   (30 frames après entrée, évolution RGB, durée, absence de crash et fin propre).
 
 Un PASS de capture n'est **pas** un gameplay complet, ni une validation PS5.
-La rotation retire cependant immédiatement les jeux qui ont déjà passé leur
-objectif TestBench : 2048 NS1, NCES NS2, Button Break NS1 et NS2.
+La rotation retire cependant les jeux qui ont déjà passé leur
+objectif TestBench : 2048 NS1, NCES NS2, Button Break NS1 et NS2, et ClanBomber2 NS1.
 Les échecs Cave Story et Doom restent actifs. L'historique des 91 références
 demeure intact, et aucune configuration n'impose le retour périodique de 2048
 dans les campagnes courantes. Les tests Vulkan des autres NS1 restent actifs.

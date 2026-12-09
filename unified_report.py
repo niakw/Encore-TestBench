@@ -210,7 +210,7 @@ def main():
          "> [!IMPORTANT]", "> Un test de source ou un témoin compilé ne valide pas l'exécution d'un jeu. Les résultats NS1, NS2 et GPU matériel restent distincts.", "",
          "## 1. Synthèse", "", "| Périmètre | Résultat | Réussis | Échecs | Bloqués / autres |", "|---|---|---:|---:|---:|"]
     if focused:
-        out[2] += " — qualification graphique ciblée (NS1 30 s ; NS2 60 s : NCES, Cave Story, Chocolate Doom)"
+        out[2] += " — qualification graphique ciblée (rotation NS1/NS2, sans témoins déjà validés)"
         out[8:8] = ["> Les contrôles hors périmètre sont NON TESTÉS pour ce SHA ; aucun ancien PASS n’est réutilisé. Un résultat ciblé ne valide pas l’audit intégral."]
     for k,s in suites.items():
         n=Counter(c["status"] for c in s["cases"])

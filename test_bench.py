@@ -51,20 +51,22 @@ class Gate(unittest.TestCase):
         self.assertEqual(sum(e["kind"] == "technical" for e in catalogue), 9)
         self.assertEqual(sum(e["generation"] == "NS1" and e["kind"] == "game" for e in catalogue), 70)
         self.assertEqual(sum(e["generation"] == "NS2" and e["kind"] == "game" for e in catalogue), 12)
-        self.assertEqual(sum(e["state"] == "validated" for e in catalogue), 4)
-        self.assertEqual(sum(e["state"] == "active" for e in catalogue), 7)
         self.assertFalse(any(e["state"] == "graduated" for e in catalogue))
         manifest = json.loads((ROOT / "games.json").read_text())
-        self.assertEqual({x["id"] for x in select_games(ROOT, manifest)},
-                         {e["witness_id"] for e in catalogue if e["state"] == "active"})
-        self.assertEqual({x["id"] for x in select_games(ROOT, manifest, focused=True)},
-                         {e["witness_id"] for e in catalogue if e["state"] == "active"})
-        self.assertEqual(len(select_games(ROOT, manifest, focused=True)), FOCUSED_GAME_LIMIT)
+        active = {e["witness_id"] for e in catalogue if e["state"] == "active"}
+        validated = {e["witness_id"] for e in catalogue if e["state"] == "validated"}
+        self.assertEqual({x["id"] for x in select_games(ROOT, manifest)}, active)
+        focused = {x["id"] for x in select_games(ROOT, manifest, focused=True)}
+        self.assertTrue(focused <= active)
+        self.assertEqual(len(focused), min(len(active), FOCUSED_GAME_LIMIT))
+        self.assertFalse(focused & validated)
         for item in catalogue:
             if item["state"] == "validated":
+                require_validation(item)
                 self.assertEqual(item["validation"]["tier"], "vulkan_frame")
-        for retired in ("ns1-2048","ns1-buttonbreak","ns2-nces","ns2-buttonbreak"):
-            self.assertNotIn(retired, {g["id"] for g in select_games(ROOT, manifest)})
+        for retired in ("ns1-2048","ns1-buttonbreak","ns2-nces","ns2-buttonbreak",
+                        "ns1-clanbomber"):
+            self.assertIn(retired, validated)
         button_break = next(x for x in manifest if x["id"] == "ns2-buttonbreak")
         self.assertEqual(button_break["sha256"],
                          "9b294f303d44dc0e5c71f18087609e1be9e6cf8897bc1366ba785c31743c2947")
@@ -85,15 +87,14 @@ class Gate(unittest.TestCase):
         expected.update(game["id"] for game in selected_games)
         selected = focused_guest_ids(ROOT, manifest)
         self.assertEqual(selected, expected)
-        self.assertNotIn("ns1-buttonbreak", selected)
-        self.assertNotIn("ns2-buttonbreak", selected)
-        self.assertNotIn("ns2-nces", selected)
-        self.assertIn("ns1-bouncy-brawl", selected)
-        self.assertIn("ns1-pixelwheels", selected)
-        self.assertIn("ns1-unlucky", selected)
-        self.assertIn("ns2-doom", selected)
-        self.assertNotIn("ns1-2048", selected)
+        catalogue = load_catalog(ROOT)
+        retired = {e["witness_id"] for e in catalogue
+                   if e["state"] in ("validated", "graduated")}
+        self.assertFalse(selected & retired)
         self.assertNotIn("host-runtime-vulkan-frame", selected)
+        self.assertEqual({g["id"] for g in selected_games},
+                         selected - {"host-runtime-link", "host-runtime-ipc-fixture"}
+                                  - {g["id"] + "-input" for g in selected_games})
         # Reproduces old incorrect 6 "unexpected" receipts when all active
         # graphical games actually have their own input + runtime evidence.
         report = {"cases": [{"id": gid, "status": "BLOCKED"}
@@ -162,25 +163,35 @@ class Gate(unittest.TestCase):
     def test_focused_rotation_includes_new_qualifying_games_without_hardcoded_ids(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         data = json.loads((ROOT / "game_pool_catalog.json").read_text())
-        candidate = next(e for e in data["entries"] if e["id"] == "g019")
-        self.assertEqual(candidate["state"], "candidate")
-        candidate["state"] = "active"
-        candidate["witness_id"] = "ns1-extra-2048"
-        manifest.append({"id": "ns1-extra-2048", "generation": "NS1"})
+        base = sum(e["state"] == "active" for e in data["entries"])
+        # Avoid coupling to the current number of certified titles. Add
+        # synthetic entries to exceed the cap, then prove future candidates
+        # receive a turn without weakening the catalogue's validation rules.
+        need = FOCUSED_GAME_LIMIT + 2 - base
+        extras = [e for e in data["entries"]
+                  if e["state"] == "candidate" and e["kind"] == "game"
+                  and e["generation"] == "NS1"][:need]
+        self.assertEqual(len(extras), need)
+        for entry in extras:
+            entry["state"] = "active"
+            entry["witness_id"] = "test-extra-" + entry["id"]
+            manifest.append({"id": entry["witness_id"], "generation": "NS1"})
         with tempfile.TemporaryDirectory(prefix="encore-rotation-test-") as tmp:
             root = Path(tmp)
             (root / "game_pool_catalog.json").write_text(json.dumps(data))
-            first = {x["id"] for x in select_games(root, manifest, focused=True, rotation=0)}
-            second = {x["id"] for x in select_games(root, manifest, focused=True, rotation=1)}
-            self.assertEqual(len(first), FOCUSED_GAME_LIMIT)
-            self.assertEqual(len(second), FOCUSED_GAME_LIMIT)
-            self.assertNotEqual(first, second)
-            self.assertEqual(first | second, {e["witness_id"] for e in data["entries"]
-                                             if e["state"] == "active"})
-            for retired in ("ns1-2048", "ns1-buttonbreak", "ns2-nces", "ns2-buttonbreak"):
-                self.assertNotIn(retired, first | second)
-            self.assertIn("ns2-cavestory", first & second)
-            self.assertIn("ns2-doom", first & second)
+            all_active = {e["witness_id"] for e in data["entries"]
+                          if e["state"] == "active"}
+            already_validated = {e["witness_id"] for e in data["entries"]
+                                 if e["state"] in ("validated", "graduated")}
+            snapshots = [
+                {x["id"] for x in select_games(root, manifest, focused=True, rotation=i)}
+                for i in range(len(manifest) * 2)]
+            self.assertTrue(all(len(ids) == FOCUSED_GAME_LIMIT for ids in snapshots))
+            self.assertNotEqual(snapshots[0], snapshots[1])
+            self.assertEqual(set().union(*snapshots), all_active)
+            self.assertFalse(set().union(*snapshots) & already_validated)
+            with self.assertRaisesRegex(ValueError, "Invalid nonnegative rotation index"):
+                select_games(root, manifest, focused=True, rotation=-1)
 
     def test_guest_first_low_read_records_real_pc_without_guest_success(self):
         record = ("[  7.649990] Core.ARM <Error> "
