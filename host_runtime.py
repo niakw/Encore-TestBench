@@ -1598,8 +1598,8 @@ def require_ns2_graph(graph):
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
                          guest_args=None, setup=None, expected_generation="NS1", timeout=90,
                          input_probe=False):
-    if input_probe and expected_generation != "NS2":
-        raise ValueError("Host pad interaction probe cannot run in an NS1 witness")
+    if expected_generation not in ("NS1", "NS2"):
+        raise ValueError("Invalid expected guest generation")
     if input_probe:
         case["host_pad_stimulus"] = "One bounded Plus/A/A mock PadRead sequence; guest reception unverified"
     started = time.monotonic()
@@ -1739,7 +1739,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # Summarize the real streams BEFORE the per-stream artifact
                     # cap and TemporaryDirectory cleanup can discard evidence.
                     case["runtime_frontier"] = scan_runtime_streams(result, stderr, guest_log)
-                    if expected_generation == "NS2" and input_probe:
+                    if input_probe:
                         try:
                             with stderr.open("rb") as stream:
                                 mock_receipts = stream.read(2_000_000).decode("utf-8", errors="replace")
