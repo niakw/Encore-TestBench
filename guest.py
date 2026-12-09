@@ -202,7 +202,7 @@ def main():
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--host-report", type=Path)
     p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics",
-                                     "ns1-after-splash"), default="full")
+                                     "ns1-after-splash", "ns2-after-splash"), default="full")
     args = p.parse_args()
     focused = args.scope != "full"
     # The prior 30-second NS2 witness reached QueueBuffer only at its deadline.
@@ -467,6 +467,8 @@ def main():
                                                      game.get("capture_nxlink") is True),
                                      timeout=ns2_capture_timeout if focused else 90)
             elif game["generation"] == "NS2":
+                if args.scope == "ns2-after-splash":
+                    item["capture_stage"] = "post-title-pad-stimulus"
                 # Every additional Switch 2 NRO must run the same actual
                 # Vulkan guest-image oracle, not the legacy Null-renderer
                 # lifecycle check. Unknown titles need no game-specific
@@ -480,9 +482,11 @@ def main():
                                      # guest sitting on a disclaimer or menu from a
                                      # stalled graphics queue. Other NS2 titles
                                      # retain their original unmodified stimulus.
-                                     input_probe=(game["id"] == "ns2-buttonbreak" or
-                                                  game.get("host_input_probe") is True),
-                                     capture_after_pad=(game["id"] == "ns2-buttonbreak" or
+                                     input_probe=("late" if args.scope == "ns2-after-splash" else
+                                                  (game["id"] == "ns2-buttonbreak" or
+                                                   game.get("host_input_probe") is True)),
+                                     capture_after_pad=(args.scope == "ns2-after-splash" or
+                                                        game["id"] == "ns2-buttonbreak" or
                                                         game.get("host_input_probe") is True),
                                      timeout=ns2_capture_timeout)
             else:

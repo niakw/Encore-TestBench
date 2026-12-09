@@ -1836,7 +1836,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         # connection path. Only the Linux host shim reads this.
                         command = 'export EDEN_HOST_MOCK_SIGNED_IN_USERS=2; ' + command
                     if input_probe:
-                        command = 'export EDEN_HOST_PAD_STIMULUS=confirm; ' + command
+                        # Reuse the native Pad -> guest NPad publication path;
+                        # a late title-transition witness changes only timing.
+                        mode = "confirm-late" if input_probe == "late" else "confirm"
+                        command = f'export EDEN_HOST_PAD_STIMULUS={mode}; ' + command
                     if capture_after_pad:
                         # Native host waits for three actual PadRead emissions
                         # before even requesting the first qualified screenshot.

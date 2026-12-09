@@ -426,6 +426,31 @@ class Gate(unittest.TestCase):
                                      rotation=i) for i in range(len(expected))]
         self.assertEqual({g["id"] for row in rounds for g in row}, expected)
 
+    def test_ns2_post_title_scope_preserves_first_frame_and_requires_pending(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
+                     if e.get("witness_id")}
+        expected = {g["id"] for g in manifest
+                    if g["generation"] == "NS2"
+                    and catalogue[g["id"]]["state"] == "validated"
+                    and catalogue[g["id"]].get("post_input_pending") is True
+                    and catalogue[g["id"]].get("post_input_observation") is None}
+        self.assertIn("ns2-srb2-ounce", expected)
+        selected = select_scope_games(ROOT, manifest, scope="ns2-after-splash")
+        self.assertEqual({g["id"] for g in selected}, expected)
+        self.assertTrue(all(g["generation"] == "NS2" for g in selected))
+        self.assertTrue(all(catalogue[g["id"]]["validation"]["tier"] == "vulkan_frame"
+                            for g in selected))
+        self.assertTrue(all(catalogue[g["id"]].get("post_input_observation") is None
+                            for g in selected))
+        self.assertLessEqual(len(selected), FOCUSED_GAME_LIMIT)
+        try:
+            ordinary = select_scope_games(ROOT, manifest, scope="ns2-graphics")
+        except ValueError as exc:
+            self.assertIn("No active unheld NS2 graphics witnesses", str(exc))
+        else:
+            self.assertNotIn("ns2-srb2-ounce", {g["id"] for g in ordinary})
+
     def test_first_frame_scope_prioritizes_authenticated_new_witnesses(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}

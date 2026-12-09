@@ -206,9 +206,28 @@ def select_games(root, runnable, focused=False, rotation=0):
 
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
-    if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics",
-                      "ns1-after-splash"):
+    if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns2-after-splash",
+                      "ns1-gdx", "ns1-graphics", "ns1-after-splash"):
         raise ValueError("Invalid TestBench scope")
+    if scope == "ns2-after-splash":
+        # A reviewed NS2 first frame retires its graphical witness, not its
+        # unfinished gameplay. The separate stage preserves the first proof.
+        registered = {e["witness_id"]: e for e in load_catalog(root)
+                      if e.get("witness_id")}
+        candidates = []
+        for game in runnable:
+            if game.get("generation") != "NS2":
+                continue
+            entry = registered.get(game.get("id"))
+            if (entry and entry["state"] == "validated"
+                    and entry.get("post_input_pending") is True
+                    and entry.get("post_input_observation") is None):
+                require_validation(entry)
+                candidates.append(game)
+        if not candidates:
+            raise ValueError("No reviewed NS2 post-title witnesses pending")
+        return [candidates[(rotation + i) % len(candidates)]
+                for i in range(min(len(candidates), FOCUSED_GAME_LIMIT))]
     if scope == "ns1-after-splash":
         # A first-frame screenshot is not game progression. Preserve the
         # original active splash cases and reviewed first-frame title cases

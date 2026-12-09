@@ -108,6 +108,7 @@
       "state": "validated",
       "note": "Official NS2 libounce v2.2.15 ZIP exactly 181,136,482 bytes and publisher SHA-256 verified. One native NRO (24,565,747 bytes) plus 388 original SD files (212,792,493 uncompressed bytes) qualified in input-only run #48423139109, artifact #16343762922; not yet guest graphics/gameplay proof.",
       "witness_id": "ns2-srb2-ounce",
+      "post_input_pending": true,
       "unverified_graphics_observation": {
         "run_id": 48428712499,
         "artifact_id": 16347356542,
