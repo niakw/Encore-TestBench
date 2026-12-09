@@ -1957,7 +1957,9 @@
       "generation": "NS1",
       "repo": "HarryPeach/DinoRunNX",
       "url": "https://github.com/HarryPeach/DinoRunNX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-dinorun",
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested."
     },
     {
       "number": 55,
@@ -1967,7 +1969,9 @@
       "generation": "NS1",
       "repo": "PappaSoul/ChunkIntercept",
       "url": "https://github.com/PappaSoul/ChunkIntercept",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-chunkintercept",
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested."
     },
     {
       "number": 56,
@@ -2025,9 +2029,11 @@
       "name": "A Square Astray",
       "kind": "game",
       "generation": "NS1",
-      "repo": "TheLogicMaster/A-Square-Astray-SwitchGDX",
-      "url": "https://github.com/TheLogicMaster/A-Square-Astray-SwitchGDX",
-      "state": "candidate"
+      "repo": "SwitchGDX/A-Square-Astray-SwitchGDX",
+      "url": "https://github.com/SwitchGDX/A-Square-Astray-SwitchGDX",
+      "state": "active",
+      "witness_id": "ns1-asquare",
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested."
     },
     {
       "number": 58,
@@ -2496,9 +2502,11 @@
       "name": "Wiiero Switch",
       "kind": "game",
       "generation": "NS1",
-      "repo": "KeeganatorP/wiiero-switch",
-      "url": "https://github.com/KeeganatorP/wiiero-switch",
-      "state": "candidate"
+      "repo": "keeganatorr/wiiero-switch",
+      "url": "https://github.com/keeganatorr/wiiero-switch",
+      "state": "active",
+      "witness_id": "ns1-wiiero",
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested."
     },
     {
       "number": 69,
@@ -2789,8 +2797,9 @@
       "generation": "NS1",
       "repo": "LukeZGD/DDLC-LOVE",
       "url": "https://github.com/LukeZGD/DDLC-LOVE",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
+      "witness_id": "ns1-ddlc"
     },
     {
       "number": 78,
@@ -2800,8 +2809,9 @@
       "generation": "NS1",
       "repo": "lantus/chocolate-doom-nx",
       "url": "https://github.com/lantus/chocolate-doom-nx",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
+      "witness_id": "ns1-chocolate-doom"
     },
     {
       "number": 79,
@@ -2811,8 +2821,9 @@
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
       "url": "https://github.com/fgsfdsfgs/QuakespasmNX",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
+      "witness_id": "ns1-quakespasmnx"
     },
     {
       "number": 80,
