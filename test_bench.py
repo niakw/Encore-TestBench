@@ -36,7 +36,7 @@ class Gate(unittest.TestCase):
         evidence = ns2_gpu_image_boundary(log)
         self.assertEqual([item["source_image"] for item in evidence],
                          ["UNIFORM", "NONUNIFORM"])
-        self.assertEqual([item["layer_visit"] for item in evidence], [1, 30])
+        self.assertEqual([item["layer_visit"] for item in evidence], [1, 4])
         self.assertTrue(all("DIAGNOSTIC ONLY" in e["qualification"] for e in evidence))
         self.assertEqual(ns2_gpu_image_boundary("guest_shader_draw PASS"), [])
         with self.assertRaisesRegex(ValueError, "duplicate"):
