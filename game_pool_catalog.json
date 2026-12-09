@@ -365,8 +365,28 @@
       "generation": "NS1",
       "repo": "SwitchGDX/pixelwheels-switchgdx",
       "url": "https://github.com/SwitchGDX/pixelwheels-switchgdx",
-      "state": "active",
-      "witness_id": "ns1-pixelwheels"
+      "state": "validated",
+      "witness_id": "ns1-pixelwheels",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-pixelwheels",
+        "runtime": "linux_vulkan",
+        "run_id": 48361327574,
+        "run_attempt": 1,
+        "artifact_id": 16313041180,
+        "source_pair": {
+          "engine": "7b012a6139d0ac18693bb53ebd0ac8e4f7c12a9a",
+          "vendor": "f44ff956eeb941bf87595aa27e8f5aea1e26c645",
+          "testbench": "6db0cc1e8d4b649b7ae2df1c30466ce952ff4651"
+        },
+        "guest_sha256": "e9d4d2579d62a50e5a563368ffab4306b0a3f717eb87c553762ca0fc9d5c3421",
+        "frame_sha256": "177f329dd2dc0ca14c82333e6b0f9ff0fabadff1a3050bfbcc856c9684b9d34f",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48361327574",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 24,
@@ -376,8 +396,28 @@
       "generation": "NS1",
       "repo": "SwitchGDX/Unlucky-SwitchGDX",
       "url": "https://github.com/SwitchGDX/Unlucky-SwitchGDX",
-      "state": "active",
-      "witness_id": "ns1-unlucky"
+      "state": "validated",
+      "witness_id": "ns1-unlucky",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-unlucky",
+        "runtime": "linux_vulkan",
+        "run_id": 48361327574,
+        "run_attempt": 1,
+        "artifact_id": 16313041180,
+        "source_pair": {
+          "engine": "7b012a6139d0ac18693bb53ebd0ac8e4f7c12a9a",
+          "vendor": "f44ff956eeb941bf87595aa27e8f5aea1e26c645",
+          "testbench": "6db0cc1e8d4b649b7ae2df1c30466ce952ff4651"
+        },
+        "guest_sha256": "1d7bd69b52d6143a05d19091bcde0d1920c0be39c96b321f4239b941d513760d",
+        "frame_sha256": "f0ca760aedc4792ca0b1636a9dbf8c138d2939bcde8658f369fb5d09a8b4a811",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48361327574",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 25,
@@ -387,8 +427,28 @@
       "generation": "NS1",
       "repo": "SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX",
       "url": "https://github.com/SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX",
-      "state": "active",
-      "witness_id": "ns1-peppercarrot"
+      "state": "validated",
+      "witness_id": "ns1-peppercarrot",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-peppercarrot",
+        "runtime": "linux_vulkan",
+        "run_id": 48361327574,
+        "run_attempt": 1,
+        "artifact_id": 16313041180,
+        "source_pair": {
+          "engine": "7b012a6139d0ac18693bb53ebd0ac8e4f7c12a9a",
+          "vendor": "f44ff956eeb941bf87595aa27e8f5aea1e26c645",
+          "testbench": "6db0cc1e8d4b649b7ae2df1c30466ce952ff4651"
+        },
+        "guest_sha256": "6cf49e39e28049999415ae056e4772ef8ae7a41ef7c9b6c315aa6d35162f3290",
+        "frame_sha256": "36aaa01832cfe54cbcc669b574267b24cdde79e3704a064215d7e36125e8e9dc",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48361327574",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 26,
