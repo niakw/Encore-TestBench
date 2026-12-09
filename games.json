@@ -178,7 +178,8 @@
     "sha256": null,
     "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim.",
     "capture_nxlink": true,
-    "diagnostic_note": "Single bounded guest stderr capture after confirmed clean ExitProcess before first frame; not gameplay proof."
+    "diagnostic_note": "Single bounded guest stderr capture after confirmed clean ExitProcess before first frame; not gameplay proof.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-snakey-nx",
@@ -192,7 +193,8 @@
     "sha256": null,
     "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim.",
     "capture_nxlink": true,
-    "diagnostic_note": "Single bounded guest stderr capture after confirmed clean ExitProcess before first frame; not gameplay proof."
+    "diagnostic_note": "Single bounded guest stderr capture after confirmed clean ExitProcess before first frame; not gameplay proof.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-klooni",
@@ -205,5 +207,44 @@
     "url": "https://github.com/SwitchGDX/Klooni1010-SwitchGDX/releases/download/0.8.6/Klooni1010.nro",
     "sha256": null,
     "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim."
+  },
+  {
+    "id": "ns1-arkanoidnx",
+    "repo": "Manurocker95/ArkanoidNX",
+    "name": "ArkanoidNX",
+    "generation": "NS1",
+    "license": "GPL-3.0",
+    "asset_id": 10351703,
+    "size": 27516152,
+    "url": "https://github.com/Manurocker95/ArkanoidNX/releases/download/1.0/Arkanoid_NX.nro",
+    "sha256": null,
+    "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; game SHA checked from downloaded bytes; gameplay not assumed.",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-connect4",
+    "repo": "LiquidFenrir/Connect-4-Dual-Edition",
+    "name": "Connect 4 Dual Edition",
+    "generation": "NS1",
+    "license": "GPL-3.0",
+    "asset_id": 9448905,
+    "size": 12319653,
+    "url": "https://github.com/LiquidFenrir/Connect-4-Dual-Edition/releases/download/v1.0.1/Connect-4-Dual-Edition.nro",
+    "sha256": null,
+    "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; game SHA checked from downloaded bytes; gameplay not assumed.",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-pong",
+    "repo": "TheKgg/switch-pong",
+    "name": "Pong NX",
+    "generation": "NS1",
+    "license": "Publisher's freely available NRO; license not verified, no redistribution",
+    "asset_id": 7151522,
+    "size": 231621,
+    "url": "https://github.com/TheKgg/switch-pong/releases/download/v1.0.1/Pong.nro",
+    "sha256": null,
+    "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; game SHA checked from downloaded bytes; gameplay not assumed.",
+    "diagnostic_priority": true
   }
 ]

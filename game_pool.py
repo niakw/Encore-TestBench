@@ -228,7 +228,10 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         if not chosen:
             raise ValueError("No unfinished SwitchGDX input witnesses")
         return chosen
-    selected = select_games(root, runnable, focused=scope != "full", rotation=rotation)
+    selected = select_games(
+        root, runnable,
+        focused=scope not in ("full", "ns1-graphics"),
+        rotation=rotation)
     if scope == "ns2-vi2":
         selected = [g for g in selected if g["generation"] == "NS2"]
         if not selected:
@@ -238,13 +241,18 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         selected = [g for g in selected if g["generation"] == "NS1"]
         if not selected:
             raise ValueError("No active NS1 graphics witnesses to execute")
-        # A known early guest exit needs a *different* witness before retrying
-        # a timed-out graphics case. The pinned game manifest may explicitly
-        # request one bounded NXLink replay; it never certifies gameplay or
-        # retires unrelated active entries. Remove the priority after review.
-        priority = [g for g in selected if g.get("capture_nxlink") is True]
-        if priority:
-            selected = priority
+        # A known failed first frame is not an excuse to rerun it during
+        # new-title qualification. Explicitly prioritize a bounded cohort
+        # of *authenticated, still-active* NROs from the verified manifest.
+        # The priority is independent of optional NXLink stderr collection.
+        # Without a priority, rotate over all unfinished NS1 witnesses.
+        priority = [g for g in selected if g.get("diagnostic_priority") is True]
+        cohort = priority or selected
+        if len(cohort) > FOCUSED_GAME_LIMIT:
+            selected = [cohort[(rotation + i) % len(cohort)]
+                        for i in range(FOCUSED_GAME_LIMIT)]
+        else:
+            selected = cohort
     return selected
 
 
