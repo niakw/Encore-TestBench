@@ -1311,10 +1311,13 @@ def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text):
         r"EDEN_HOST_GUEST_HID_EDGE buttons=([0-9A-Fa-f]{16})"
         r" rising=([0-9A-Fa-f]{16}) sample=(\d+) wrote=(true|false|1|0)",
         guest_log_text)
-    if len(mock) > 3 or len(published) > 4:
-        raise ValueError("Unbounded native pad input receipts")
+    # A repeated first receipt is a duplicated event, even when it also
+    # crosses the count limit. Preserve both reject conditions and report
+    # the first causal contract breach, never silently clip the log.
     if len({step for step, _ in mock}) != len(mock):
         raise ValueError("Duplicated mock pad stimulus step")
+    if len(mock) > 3 or len(published) > 4:
+        raise ValueError("Unbounded native pad input receipts")
     if any((step, button) not in (("1", "plus"), ("2", "a"), ("3", "a"))
            for step, button in mock):
         raise ValueError("Unexpected native pad input stimulus")
