@@ -118,6 +118,18 @@ def diagnostic_cases(report, kind, game_ids):
             if c["status"] in ("FAIL", "TIMEOUT", "BLOCKED")
             and not (kind == "guest" and c["id"] in game_ids and c["status"] == "BLOCKED")]
 
+def focused_guest_ids(root, runnable):
+    """Match guest.py's actual selected programs, not a stale report subset."""
+    from game_pool import select_games
+    games = select_games(root, runnable, focused=True)
+    # 2048's independent Vulkan frame case replaces its per-game observation.
+    selected = {"host-runtime-link", "host-runtime-ipc-fixture",
+                "host-runtime-vulkan-frame"}
+    selected.update(game["id"] + "-input" for game in games)
+    selected.update(game["id"] for game in games if game["id"] != "ns1-2048")
+    return selected
+
+
 def complete_inventory(report, expected, selected=None):
     expected=set(expected)
     selected=expected if selected is None else set(selected)
@@ -180,9 +192,7 @@ def main():
     selected = {
         "host": {"boot-canonical-host-configure", "ns2-ampere-vulkan-semaphore",
                  "ns2-gpfifo-coherent-resume", "gpu-vulkan-present-handoff", "ns2-vi2-present-order"},
-        "guest": {"host-runtime-link", "host-runtime-ipc-fixture", "host-runtime-vulkan-frame",
-                  "ns1-2048-input", "ns2-nces", "ns2-nces-input",
-                  "ns2-cavestory", "ns2-cavestory-input"},
+        "guest": focused_guest_ids(Path(__file__).resolve().parent, games),
         "radv": set(),
     } if focused else expected
     if focused:

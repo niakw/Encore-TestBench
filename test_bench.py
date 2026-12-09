@@ -8,7 +8,7 @@ import unittest
 from bench import load_cases
 from publish_report import read_report
 from radv import CHECKS
-from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
+from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence,focused_guest_ids
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
 from game_pool import load_catalog, select_games, require_proof, FAST_WITNESSES, RECEIPTS, GATES
@@ -69,6 +69,28 @@ class Gate(unittest.TestCase):
         self.assertEqual(paired["size"], 305104)
         self.assertEqual(paired["generation"], "NS1")
         self.assertNotEqual(paired["sha256"], button_break["sha256"])
+
+    def test_focused_report_inventory_tracks_all_runnable_games(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        selected_games = select_games(ROOT, manifest, focused=True)
+        expected = {"host-runtime-link", "host-runtime-ipc-fixture",
+                    "host-runtime-vulkan-frame"}
+        expected.update(game["id"] + "-input" for game in selected_games)
+        expected.update(game["id"] for game in selected_games
+                        if game["id"] != "ns1-2048")
+        selected = focused_guest_ids(ROOT, manifest)
+        self.assertEqual(selected, expected)
+        self.assertIn("ns1-buttonbreak", selected)
+        self.assertIn("ns2-buttonbreak", selected)
+        self.assertIn("ns2-doom", selected)
+        self.assertNotIn("ns1-2048", selected)
+        # Reproduces old incorrect 6 "unexpected" receipts when all active
+        # graphical games actually have their own input + runtime evidence.
+        report = {"cases": [{"id": gid, "status": "BLOCKED"}
+                            for gid in selected], "status": "BLOCKED"}
+        complete_inventory(report, selected, selected)
+        self.assertNotIn("errors", report)
+        self.assertEqual(len(report["cases"]), len(selected))
 
     def test_game_pool_rejects_ci_green_without_real_gameplay(self):
         catalogue = load_catalog(ROOT)
