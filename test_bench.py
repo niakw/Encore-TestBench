@@ -199,12 +199,18 @@ class Gate(unittest.TestCase):
                  "ns1-chunkintercept", "ns1-ddlc",
                  "ns1-quakespasmnx", "ns1-chocolate-doom"}
         active = {gid for gid in fresh if catalogue[gid]["state"] == "active"}
-        chosen = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         eligible = {g["id"] for g in manifest
                     if g["generation"] == "NS1"
                     and catalogue[g["id"]]["state"] == "active"
                     and not g.get("diagnostic_hold")
                     and catalogue[g["id"]].get("splash_only_observation") is None}
+        if not eligible:
+            with self.assertRaisesRegex(
+                    ValueError, "No active unheld NS1 first-frame witnesses"):
+                select_scope_games(ROOT, manifest, scope="ns1-graphics")
+            chosen = []
+        else:
+            chosen = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         self.assertEqual(len(chosen), min(FOCUSED_GAME_LIMIT, len(eligible)))
         ids = {g["id"] for g in chosen}
         self.assertTrue(ids <= eligible)
@@ -423,6 +429,25 @@ class Gate(unittest.TestCase):
     def test_first_frame_scope_prioritizes_authenticated_new_witnesses(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        eligible = {g["id"] for g in manifest
+                    if g["generation"] == "NS1"
+                    and catalogue[g["id"]]["state"] == "active"
+                    and not g.get("diagnostic_hold")
+                    and catalogue[g["id"]].get("splash_only_observation") is None}
+        if not eligible:
+            with self.assertRaisesRegex(
+                    ValueError, "No active unheld NS1 first-frame witnesses"):
+                select_scope_games(ROOT, manifest, scope="ns1-graphics")
+            # An empty first-frame cohort is legitimate only when every
+            # remaining active game is held for a proved issue or has an
+            # already reviewed splash and belongs to a different scope.
+            self.assertTrue(all(
+                g.get("diagnostic_hold") or
+                catalogue[g["id"]].get("splash_only_observation") is not None
+                for g in manifest
+                if g["generation"] == "NS1" and
+                catalogue[g["id"]]["state"] == "active"))
+            return
         selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         expected = {g["id"] for g in manifest
                     if g.get("diagnostic_priority") is True
@@ -625,9 +650,13 @@ class Gate(unittest.TestCase):
         guest = next(x for x in manifest if x["id"] == "ns1-pixelwheels")
         # A real two-color scene qualifies (Pong-style monochrome);
         # a one-pixel difference or a dithered white clear does not.
-        ppm = (b"P6\n1280 720\n255\n" +
-               b"\x00\x00\x00" * (1280 * 720 - 500) +
-               b"\xff\xff\xff" * 500)
+        # A first-frame retirement needs substantial actual interior
+        # image geometry. A bottom loading strip is not sufficient.
+        scene = bytearray(b"\x00" * (1280 * 720 * 3))
+        for y in range(260, 380):
+            begin = 3 * (1280 * y + 480)
+            scene[begin:begin + 480] = b"\xff" * 480
+        ppm = b"P6\n1280 720\n255\n" + bytes(scene)
         frame_sha = hashlib.sha256(ppm).hexdigest()
         report = {"build": "PASS", "binary_sha256": "c" * 64,
                   "source_pair": {"engine": "a" * 40, "vendor": "d" * 40},
@@ -802,18 +831,34 @@ class Gate(unittest.TestCase):
                          expected)
         self.assertNotIn("ns1-space-nx", expected)
         self.assertNotIn("ns1-pixelwheels", expected)
-        ns1 = select_scope_games(
-            ROOT, manifest, scope="ns1-graphics",
-            rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
-        self.assertTrue(ns1)
-        self.assertTrue(all(g["generation"] == "NS1" for g in ns1))
-        self.assertFalse({g["id"] for g in ns1} &
-                         {e["witness_id"] for e in load_catalog(ROOT)
-                          if e["state"] in ("validated", "graduated")})
-        self.assertEqual(
-            focused_guest_ids(ROOT, manifest, scope="ns1-graphics"),
-            {"host-runtime-link", "host-runtime-ipc-fixture"} |
-            {gid for g in ns1 for gid in (g["id"], g["id"] + "-input")})
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
+                     if e.get("witness_id")}
+        eligible_ns1 = {g["id"] for g in manifest
+                        if g["generation"] == "NS1"
+                        and catalogue[g["id"]]["state"] == "active"
+                        and not g.get("diagnostic_hold")
+                        and catalogue[g["id"]].get("splash_only_observation") is None}
+        if not eligible_ns1:
+            with self.assertRaisesRegex(
+                    ValueError, "No active unheld NS1 first-frame witnesses"):
+                select_scope_games(ROOT, manifest, scope="ns1-graphics")
+            with self.assertRaisesRegex(
+                    ValueError, "No active unheld NS1 first-frame witnesses"):
+                focused_guest_ids(ROOT, manifest, scope="ns1-graphics")
+        else:
+            ns1 = select_scope_games(
+                ROOT, manifest, scope="ns1-graphics",
+                rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
+            self.assertTrue(ns1)
+            self.assertTrue(all(g["generation"] == "NS1" for g in ns1))
+            self.assertTrue({g["id"] for g in ns1} <= eligible_ns1)
+            self.assertFalse({g["id"] for g in ns1} &
+                             {e["witness_id"] for e in load_catalog(ROOT)
+                              if e["state"] in ("validated", "graduated")})
+            self.assertEqual(
+                focused_guest_ids(ROOT, manifest, scope="ns1-graphics"),
+                {"host-runtime-link", "host-runtime-ipc-fixture"} |
+                {gid for g in ns1 for gid in (g["id"], g["id"] + "-input")})
         # A reviewed graphics PASS leaves ordinary rotation but retains
         # a dedicated, explicit input-to-gameplay follow-up opportunity.
         gdx = select_scope_games(ROOT, manifest, scope="ns1-gdx", rotation=0)
@@ -1141,8 +1186,13 @@ class Gate(unittest.TestCase):
         log = "Render.Vulkan <Info> Device: llvmpipe\n"
         header = b"P6\n1280 720\n255\n"
         blank = b"\x00" * (1280 * 720 * 3)
-        frame = (header + b"\x00\x00\x00" * (1280 * 720 - 500) +
-                 b"\xff\xff\xff" * 500)
+        # This fixture represents actual interior foreground geometry,
+        # not a narrow bottom-edge marker that must be rejected.
+        scene = bytearray(blank)
+        for y in range(260, 380):
+            begin = 3 * (1280 * y + 480)
+            scene[begin:begin + 480] = b"\xff" * 480
+        frame = header + bytes(scene)
         validate_vulkan_frame(receipt, stderr, log, frame)
         # Reproduce the four-color off-white captures independently of
         # source byte ordering (no hard-coded frame SHA or title).
