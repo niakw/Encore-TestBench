@@ -209,6 +209,16 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title="ClanBomber2")
+            elif game["generation"] == "NS2":
+                # Every additional Switch 2 NRO must run the same actual
+                # Vulkan guest-image oracle, not the legacy Null-renderer
+                # lifecycle check. Unknown titles need no game-specific
+                # emulator patches; missing game data stays a failed witness.
+                observe_vulkan_frame(engine, out, data,
+                                     Path(retained.name)/(game["id"]+".nro"), item,
+                                     samples=1, title=game["name"],
+                                     expected_generation="NS2",
+                                     timeout=ns2_capture_timeout)
             else:
                 observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)
         if data["build"] != "PASS":
