@@ -35,7 +35,7 @@ def diagnostic_match(line, pattern):
 FRONTIER_KEYS = ("last_pass", "first_fail", "last_stage", "first_critical", "first_error",
                  "first_unmapped_write", "last_record", "last_ipc_reply",
                  "last_syncpoint_target", "last_syncpoint_query",
-                 "pending_syncpoints")
+                 "pending_syncpoints", "main_wait_stack")
 
 
 def scan_runtime_streams(result, stderr, guest_log):
@@ -63,6 +63,14 @@ def scan_runtime_streams(result, stderr, guest_log):
                         found["last_stage"] = line[:1000]
                     elif re.fullmatch(r"EDEN_HOST_GUEST_WAIT_SYNCPT pending_ids=[0-9]+ captured=[0-9]+", line):
                         found["pending_syncpoints"] = line[:1000]
+                    elif re.fullmatch(
+                            r"EDEN_HOST_GUEST_UNWIND tid=85 depth=[0-7] fp=0x[0-9a-f]+ ra=0x[0-9a-f]+",
+                            line):
+                        # Preserve the existing one-shot main guest stack,
+                        # never a synthetic pass or an unbounded log stream.
+                        frames = found.setdefault("main_wait_stack", [])
+                        if len(frames) < 8:
+                            frames.append(line[:1000])
                 elif kind == "guest":
                     record = RUNTIME_RECORD.match(line)
                     if not record:
@@ -79,6 +87,8 @@ def scan_runtime_streams(result, stderr, guest_log):
                                         ("last_syncpoint_query", "EDEN_HOST_NS2_SYNCPT_QUERY ")):
                         if marker in line:
                             found[key] = line[:1000]
+    if "main_wait_stack" in found:
+        found["main_wait_stack"] = "\n".join(found["main_wait_stack"])
     return found
 
 

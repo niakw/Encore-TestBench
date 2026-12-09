@@ -308,6 +308,7 @@ def main():
                     ("last_syncpoint_target", "Dernière réservation de syncpoint observée"),
                     ("last_syncpoint_query", "Dernière lecture de syncpoint observée"),
                     ("pending_syncpoints", "Syncpoints GPU encore en attente au relevé des threads (à confirmer)"),
+                    ("main_wait_stack", "Pile du thread principal invité, au relevé du blocage"),
                     ("last_record", "Dernier événement C++ complet observé (pas nécessairement fautif)"),
                 ):
                     if frontier.get(key):

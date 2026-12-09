@@ -288,6 +288,25 @@ class Gate(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid TestBench scope"):
             select_scope_games(ROOT, manifest, scope="invalid")
 
+    def test_wait_stack_preserves_only_first_eight_main_guest_frames(self):
+        with tempfile.TemporaryDirectory(prefix="encore-guest-wait-stack-") as tmp:
+            root = Path(tmp)
+            (root / "result.tsv").write_text("")
+            (root / "eden_log.txt").write_text("")
+            frames = [
+                "EDEN_HOST_GUEST_UNWIND tid=85 depth={} fp=0x{:x} ra=0x{:x}".format(
+                    i, 0x1081d000 + i * 0x10, 0x81130000 + i * 4)
+                for i in range(8)
+            ]
+            (root / "stderr.log").write_text(
+                "\n".join(frames + [
+                    "EDEN_HOST_GUEST_UNWIND tid=89 depth=0 fp=0x1082d000 ra=0x81140000",
+                ]) + "\n")
+            frontier = scan_runtime_streams(
+                root / "result.tsv", root / "stderr.log", root / "eden_log.txt")
+            self.assertEqual(frontier["main_wait_stack"], "\n".join(frames))
+            self.assertNotIn("tid=89", frontier["main_wait_stack"])
+
     def test_guest_wait_snapshot_exposes_real_pending_syncpoint_count(self):
         with tempfile.TemporaryDirectory(prefix="encore-syncpoint-snapshot-") as tmp:
             root = Path(tmp)
