@@ -1310,7 +1310,7 @@ def validate_vulkan_frame(result, stderr, guest_log, image, *, expected_generati
         # because it has pixels. Require the ORIGINAL renderer's bounded
         # steady-composition receipt, not a TestBench-assumed delay.
         steady = re.findall(
-            r"^EDEN_HOST_FRAME stage=ns2_steady_frame frames=(\\d+) age_ms=(\\d+) nonuniform=([01])$",
+            r"^EDEN_HOST_FRAME stage=ns2_steady_frame frames=(\d+) age_ms=(\d+) nonuniform=([01])$",
             stderr, re.MULTILINE)
         if (len(steady) != 1 or int(steady[0][0]) < 30 or
                 int(steady[0][1]) < 10_000 or steady[0][2] != "1"):
