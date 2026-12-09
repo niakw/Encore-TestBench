@@ -48,7 +48,7 @@
     {
       "number": 3,
       "id": "g003",
-      "name": "Cave Story — Ounce NXEngine",
+      "name": "Cave Story \u2014 Ounce NXEngine",
       "kind": "game",
       "generation": "NS2",
       "repo": "ya-v-ia/ounce-nxengine-evo",
@@ -70,7 +70,7 @@
     {
       "number": 5,
       "id": "g005",
-      "name": "Sonic Robo Blast 2 — Ounce",
+      "name": "Sonic Robo Blast 2 \u2014 Ounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "misshexa66/SRB2-Ounce",
@@ -135,7 +135,7 @@
     {
       "number": 9,
       "id": "g009",
-      "name": "ounsu! — osu!lazer NS2",
+      "name": "ounsu! \u2014 osu!lazer NS2",
       "kind": "game",
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
@@ -158,7 +158,7 @@
     {
       "number": 11,
       "id": "g011",
-      "name": "Tower of Slop — Tower of Heaven",
+      "name": "Tower of Slop \u2014 Tower of Heaven",
       "kind": "game",
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
@@ -302,7 +302,7 @@
     {
       "number": 19,
       "id": "g019",
-      "name": "2048 — TooTallNate",
+      "name": "2048 \u2014 TooTallNate",
       "kind": "game",
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
@@ -487,7 +487,7 @@
     {
       "number": 27,
       "id": "g027",
-      "name": "Flare — Empyrean Campaign",
+      "name": "Flare \u2014 Empyrean Campaign",
       "kind": "game",
       "generation": "NS1",
       "repo": "Riviera71/Flare-Switch",
@@ -497,7 +497,7 @@
     {
       "number": 28,
       "id": "g028",
-      "name": "2048 — Bernardo Giordano",
+      "name": "2048 \u2014 Bernardo Giordano",
       "kind": "game",
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
@@ -544,9 +544,29 @@
       "generation": "NS1",
       "repo": "Mode8fx/SuDokuL",
       "url": "https://github.com/Mode8fx/SuDokuL",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-sudokul",
-      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-sudokul",
+        "runtime": "linux_vulkan",
+        "run_id": 48410502375,
+        "run_attempt": 1,
+        "artifact_id": 16335934642,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
+        },
+        "guest_sha256": "21bfb387d328eb17960b7d982178ac3b939bfcd1b6ae4ed2b088bb0f5fb1f0bf",
+        "frame_sha256": "ea1bf6c67d42c42808587e49c26ce59dcb9bdd5cfd63a205cdbc2fb3b4aa22b9",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 31,
@@ -797,9 +817,29 @@
       "generation": "NS1",
       "repo": "K3yn/simon-nx",
       "url": "https://github.com/K3yn/simon-nx",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-simon",
-      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-simon",
+        "runtime": "linux_vulkan",
+        "run_id": 48410502375,
+        "run_attempt": 1,
+        "artifact_id": 16335934642,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
+        },
+        "guest_sha256": "1ced3026553f992813139f95d439e4cb1d93c5ab09511506b545e505b4b86633",
+        "frame_sha256": "09d6aadcb222903ef08e735650e2f5d8160401c26e2b810d845b208a534ccfce",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 42,
@@ -953,7 +993,7 @@
       "post_input_observation": {
         "tier": "post_input_scene_snapshot",
         "classification": "LOADING_SCREEN",
-        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affiché",
+        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affich\u00e9",
         "source_pair": {
           "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
           "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
@@ -1259,9 +1299,29 @@
       "generation": "NS1",
       "repo": "sergiou87/open-supaplex",
       "url": "https://github.com/sergiou87/open-supaplex",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-opensupaplex",
-      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-opensupaplex",
+        "runtime": "linux_vulkan",
+        "run_id": 48410502375,
+        "run_attempt": 1,
+        "artifact_id": 16335934642,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
+        },
+        "guest_sha256": "99cfe769408961a7485639a869337c9bdb7e1d01d28e5c2d4a2edd80a8a80404",
+        "frame_sha256": "c9a0390e377b21d29537fccf088d83c5a3d5ffa532d27a1b818b63f1f0f16403",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 59,
@@ -1307,7 +1367,7 @@
     {
       "number": 63,
       "id": "g063",
-      "name": "Cave Story — NXEngine-evo (NS1)",
+      "name": "Cave Story \u2014 NXEngine-evo (NS1)",
       "kind": "game",
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
@@ -1368,7 +1428,7 @@
     {
       "number": 69,
       "id": "g069",
-      "name": "NZ:P — Zombies Portable",
+      "name": "NZ:P \u2014 Zombies Portable",
       "kind": "game",
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
@@ -1440,7 +1500,7 @@
     {
       "number": 74,
       "id": "g074",
-      "name": "FNF — Switch Funkin'",
+      "name": "FNF \u2014 Switch Funkin'",
       "kind": "game",
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
@@ -1455,9 +1515,29 @@
       "generation": "NS1",
       "repo": "McKay42/McOsu-NX",
       "url": "https://github.com/McKay42/McOsu-NX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-mcosu",
-      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-mcosu",
+        "runtime": "linux_vulkan",
+        "run_id": 48410502375,
+        "run_attempt": 1,
+        "artifact_id": 16335934642,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
+        },
+        "guest_sha256": "04c5730d37c1ff4a663a1aabbbd9fae535328e9d7edd550f43099253da7b6c9e",
+        "frame_sha256": "524f6ee39dd4c71f119c50d3fede53e034f5eb8887788f1c146f852de4ca7fbf",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 76,
@@ -1515,7 +1595,7 @@
     {
       "number": 79,
       "id": "g079",
-      "name": "QuakespasmNX — Quake Shareware",
+      "name": "QuakespasmNX \u2014 Quake Shareware",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
@@ -1526,7 +1606,7 @@
     {
       "number": 80,
       "id": "g080",
-      "name": "NXQuake2 — Quake II Demo",
+      "name": "NXQuake2 \u2014 Quake II Demo",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
@@ -1542,14 +1622,34 @@
       "generation": "NS1",
       "repo": "retronx-team/stepmania-nx",
       "url": "https://github.com/retronx-team/stepmania-nx",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-stepmania",
-      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-stepmania",
+        "runtime": "linux_vulkan",
+        "run_id": 48410502375,
+        "run_attempt": 1,
+        "artifact_id": 16335934642,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "08771e857ba1525e42a69d81ebc9483dafd4c62f"
+        },
+        "guest_sha256": "1b7e584825ac76cbd8dd41d377bcfe66f412630bf217b97c26c2aeefb3b58fb4",
+        "frame_sha256": "37d6ff072e99d24c25405f20b021601259cfae9a76752129bbbfa629fb857665",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48410502375",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 82,
       "id": "g082",
-      "name": "IZDOOM — native Switch 2 libounce",
+      "name": "IZDOOM \u2014 native Switch 2 libounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "byizmysh/IZDOOM",
@@ -1609,7 +1709,7 @@
     {
       "number": 85,
       "id": "t085",
-      "name": "Ounce Devkit — Examples",
+      "name": "Ounce Devkit \u2014 Examples",
       "kind": "technical",
       "generation": "NS2",
       "repo": "ouncebrew/ounce-devkit",
