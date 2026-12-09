@@ -453,19 +453,6 @@
     "diagnostic_priority": true
   },
   {
-    "id": "ns2-tower-of-slop",
-    "name": "Tower of Slop",
-    "generation": "NS2",
-    "repo": "oracleofseasons/tower-of-slop",
-    "license": "Publisher release; no redistribution",
-    "asset_id": 770247285,
-    "size": 6196931,
-    "url": "https://github.com/oracleofseasons/tower-of-slop/releases/download/v0.1.0/tower-of-slop-switch2.zip",
-    "sha256": "1c192950bec16963c97c962a88a2bd3349da65800197d6a5bda653e71e4dec46",
-    "archive": "zip",
-    "diagnostic_priority": true
-  },
-  {
     "id": "ns2-yataidon",
     "name": "YataiDON",
     "generation": "NS2",
@@ -475,6 +462,19 @@
     "size": 24616451,
     "url": "https://github.com/Yonokid/YataiDON/releases/download/latest/YataiDON-Switch2.zip",
     "sha256": "2c403b7d20edf5df1464da247fc20f625dd7431b307642106cf3463f595b5da8",
+    "archive": "zip",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns2-supermariowar",
+    "name": "Super Mario War (Ounce NS2)",
+    "generation": "NS2",
+    "repo": "HunterMario/supermariowar-oz",
+    "license": "Source-derived publisher release; no binary redistribution",
+    "asset_id": 764548133,
+    "size": 44744391,
+    "url": "https://github.com/HunterMario/supermariowar-oz/releases/download/2.0.0-oz5/supermariowar-oz.zip",
+    "sha256": "baac1fb1c7df8ee4518007501c1431d677925bb5fe491236d77f11ef17f679c9",
     "archive": "zip",
     "diagnostic_priority": true
   }

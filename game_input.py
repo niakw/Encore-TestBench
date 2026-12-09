@@ -130,9 +130,13 @@ def unpack_official_archive(archive, game, retained_path):
         if len(nro_members) != 1:
             raise ValueError("Official Switch archive must contain exactly one NRO")
 
-        # A publisher may wrap switch/title/* under a release-name directory.
-        # Preserve its true switch/ path when present; otherwise keep all
-        # relative game files together next to the executable.
+        # Archives documented as "extract inside /switch" often contain an
+        # original top-level game directory, which must not be double-nested.
+        # Preserve an explicit /switch/ path whenever the publisher supplies it.
+        first = nro_members[0][1][0]
+        shared_root = (len(nro_members[0][1]) > 1 and
+                       first.lower() not in ("switch", "sdmc") and
+                       all(parts[0] == first for _, parts in records))
         def relative_sd_path(parts):
             lower = [part.lower() for part in parts]
             if "switch" in lower:
@@ -140,6 +144,8 @@ def unpack_official_archive(archive, game, retained_path):
                 return PurePosixPath(*parts[at:])
             if lower[0] == "sdmc":
                 return PurePosixPath(*parts[1:])
+            if shared_root:
+                return PurePosixPath("switch", *parts)
             return PurePosixPath("switch", game["id"], *parts)
 
         relative_nro = relative_sd_path(nro_members[0][1])

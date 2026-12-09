@@ -128,7 +128,9 @@
       "generation": "NS2",
       "repo": "HunterMario/supermariowar-oz",
       "url": "https://github.com/HunterMario/supermariowar-oz",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns2-supermariowar",
+      "note": "Upstream v2.0.0-oz5 44,744,391-byte Switch2 ZIP with publisher SHA-256, intended to extract under /switch with its game data. NRO extraction and actual guest frames pending. No PS5 proof."
     },
     {
       "number": 9,
@@ -161,9 +163,8 @@
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
       "url": "https://github.com/oracleofseasons/tower-of-slop",
-      "state": "active",
-      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed.",
-      "witness_id": "ns2-tower-of-slop"
+      "state": "candidate",
+      "note": "Not executable from release alone: upstream explicitly requires Tower of Heaven.exe (original game data), absent from the publisher ZIP. Await lawful verified input; never claim an empty first-frame attempt."
     },
     {
       "number": 12,

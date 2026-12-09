@@ -108,6 +108,17 @@ class Gate(unittest.TestCase):
                 good, {"id": "ns1-puzzle"}, path)
             self.assertEqual(extracted, nro)
             self.assertEqual(relative, "switch/puzzle/puzzle.nro")
+            # Publisher packages may target /switch and already include one
+            # top-level game directory. Do not insert another game-id folder.
+            direct = bundle({"StepMania/stepmania.nro": nro,
+                             "StepMania/Data/theme.txt": b"theme"})
+            extracted, relative = unpack_official_archive(
+                direct, {"id": "ns1-stepmania"}, path)
+            self.assertEqual(extracted, nro)
+            self.assertEqual(relative, "switch/StepMania/stepmania.nro")
+            self.assertEqual(
+                (Path(temp) / "ns1-stepmania-archive-stage/sdmc/switch/StepMania/Data/theme.txt").read_bytes(),
+                b"theme")
             self.assertEqual(
                 (Path(temp) / "ns1-puzzle-archive-stage/sdmc/switch/puzzle/data/level.dat").read_bytes(),
                 b"level")
@@ -128,7 +139,7 @@ class Gate(unittest.TestCase):
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
                      if e.get("witness_id")}
         expected = {"ns1-sudokul", "ns1-simon", "ns1-opensupaplex",
-                    "ns1-mcosu", "ns1-stepmania", "ns2-tower-of-slop",
+                    "ns1-mcosu", "ns1-stepmania", "ns2-supermariowar",
                     "ns2-yataidon"}
         selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
@@ -218,13 +229,13 @@ class Gate(unittest.TestCase):
         chosen = select_scope_games(ROOT, manifest, scope="ns2-graphics")
         self.assertEqual({g["id"] for g in chosen},
                          {"ns2-doom", "ns2-cavestory",
-                          "ns2-tower-of-slop", "ns2-yataidon"})
+                          "ns2-supermariowar", "ns2-yataidon"})
         self.assertTrue(all(g["generation"] == "NS2" for g in chosen))
         without_priority = [dict(g, diagnostic_priority=False) for g in manifest]
         baseline = select_scope_games(ROOT, without_priority, scope="ns2-graphics")
         self.assertEqual({g["id"] for g in baseline},
                          {"ns2-doom", "ns2-cavestory",
-                          "ns2-tower-of-slop", "ns2-yataidon"})
+                          "ns2-supermariowar", "ns2-yataidon"})
         self.assertNotIn("ns2-nces", {g["id"] for g in baseline})
         self.assertNotIn("ns2-izdoom", {g["id"] for g in baseline})
         # Priority changes order but the remaining available slots are filled
@@ -235,7 +246,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(prioritized_ids[0], "ns2-doom")
         self.assertEqual(set(prioritized_ids),
                          {"ns2-doom", "ns2-cavestory",
-                          "ns2-tower-of-slop", "ns2-yataidon"})
+                          "ns2-supermariowar", "ns2-yataidon"})
 
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
@@ -502,7 +513,9 @@ class Gate(unittest.TestCase):
                          expected)
         self.assertNotIn("ns1-space-nx", expected)
         self.assertNotIn("ns1-pixelwheels", expected)
-        ns1 = select_scope_games(ROOT, manifest, scope="ns1-graphics", rotation=0)
+        ns1 = select_scope_games(
+            ROOT, manifest, scope="ns1-graphics",
+            rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
         self.assertTrue(ns1)
         self.assertTrue(all(g["generation"] == "NS1" for g in ns1))
         self.assertFalse({g["id"] for g in ns1} &
