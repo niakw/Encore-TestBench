@@ -1033,7 +1033,7 @@
       "generation": "NS1",
       "repo": "Manurocker95/ArkanoidNX",
       "url": "https://github.com/Manurocker95/ArkanoidNX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-arkanoidnx",
       "disqualified_validation": {
         "reason": "2026-12-09 review: same near-flat white/dithered 4-color PPM observed in three unrelated NS1 games; no game imagery established.",
@@ -1123,7 +1123,34 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "gameplay_pending": true
+      "gameplay_pending": true,
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-arkanoidnx",
+        "runtime": "linux_vulkan",
+        "run_id": 48385801959,
+        "run_attempt": 1,
+        "artifact_id": 16325494024,
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "558e808c98bb07dd16a0f77c25815ccfb6a22f72"
+        },
+        "guest_sha256": "78ed9d66dcf21ab3484f484cdb1bceaaefee83011c8bbff8196db2a5bcc55a5b",
+        "frame_sha256": "5f5c62b0baa3e69d0155108e455500dbf7839cf421d4329490b06749cf28ea1d",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48385801959",
+        "scope": "Independently reviewed original 1280x720 PPM guest scene after mock PadRead Plus/A/A and guest NPad publications; clean lifecycle. Qualifies real guest frame, NOT continuous gameplay or PS5.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "scene_observation": {
+        "run_id": 48385801959,
+        "artifact_id": 16325494024,
+        "frame_sha256": "5f5c62b0baa3e69d0155108e455500dbf7839cf421d4329490b06749cf28ea1d",
+        "scene": "Rendu invité du terrain ArkanoidNX: briques multicolores, balle, raquette, score; preuve d'image de jeu isolée, pas de gameplay soutenu.",
+        "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
+      }
     },
     {
       "number": 39,
@@ -1291,7 +1318,7 @@
       "generation": "NS1",
       "repo": "Manurocker95/TIL_NX",
       "url": "https://github.com/Manurocker95/TIL_NX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-tilnx",
       "splash_only_observation": {
         "reason": "2026-12-09 raw PPM visual review: full-frame MANUROCKER95 PRESENTS publisher logo; no post-splash menu or gameplay demonstrated.",
@@ -1358,7 +1385,34 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "gameplay_pending": true
+      "gameplay_pending": true,
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-tilnx",
+        "runtime": "linux_vulkan",
+        "run_id": 48385801959,
+        "run_attempt": 1,
+        "artifact_id": 16325494024,
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "558e808c98bb07dd16a0f77c25815ccfb6a22f72"
+        },
+        "guest_sha256": "ea8042bdb7e284bf082cec70953ebd5ad002641a648db32ca37eba428cda1f89",
+        "frame_sha256": "55dc68f574c12256290e75c3b6a9e91ab118aa12ca0294082ad9bbad205dec3e",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48385801959",
+        "scope": "Independently reviewed original 1280x720 PPM guest scene after mock PadRead Plus/A/A and guest NPad publications; clean lifecycle. Qualifies real guest frame, NOT continuous gameplay or PS5.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "scene_observation": {
+        "run_id": 48385801959,
+        "artifact_id": 16325494024,
+        "frame_sha256": "55dc68f574c12256290e75c3b6a9e91ab118aa12ca0294082ad9bbad205dec3e",
+        "scene": "Rendu invité du terrain TIL NX: cercle rouge, score et compteur de manches visibles; une seule image, pas de gameplay soutenu.",
+        "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
+      }
     },
     {
       "number": 46,
@@ -1468,7 +1522,7 @@
       "generation": "NS1",
       "repo": "Manurocker95/WhatsInTheBoxNX",
       "url": "https://github.com/Manurocker95/WhatsInTheBoxNX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-whatsbox",
       "disqualified_validation": {
         "reason": "2026-12-09 review: same near-flat white/dithered 4-color PPM observed in three unrelated NS1 games; no game imagery established.",
@@ -1558,7 +1612,34 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "gameplay_pending": true
+      "gameplay_pending": true,
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-whatsbox",
+        "runtime": "linux_vulkan",
+        "run_id": 48385801959,
+        "run_attempt": 1,
+        "artifact_id": 16325494024,
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "558e808c98bb07dd16a0f77c25815ccfb6a22f72"
+        },
+        "guest_sha256": "e06a141a5f9b9ae05e7ecd5fff6710d44b54e4350cca56fdf9b2a97e9eb59e83",
+        "frame_sha256": "7ddfb172a47485e6bffa058815d6b1a7a75a6b4639481fbb8199eeaec278764b",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48385801959",
+        "scope": "Independently reviewed original 1280x720 PPM guest scene after mock PadRead Plus/A/A and guest NPad publications; clean lifecycle. Qualifies real guest frame, NOT continuous gameplay or PS5.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "scene_observation": {
+        "run_id": 48385801959,
+        "artifact_id": 16325494024,
+        "frame_sha256": "7ddfb172a47485e6bffa058815d6b1a7a75a6b4639481fbb8199eeaec278764b",
+        "scene": "Rendu invité de la scène What's in the Box: affichage Taps: 2 après les entrées, image isolée sans validation de la séquence de jeu.",
+        "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
+      }
     },
     {
       "number": 48,
