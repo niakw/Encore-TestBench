@@ -1305,6 +1305,16 @@ def validate_vulkan_frame(result, stderr, guest_log, image, *, expected_generati
     generation = observed_process_generation(stderr)
     if generation != expected_generation:
         raise ValueError(f"Vulkan capture KProcess={generation}; expected {expected_generation}")
+    if expected_generation == "NS2":
+        # An NS2 startup logo/clear is not a qualified guest frame merely
+        # because it has pixels. Require the ORIGINAL renderer's bounded
+        # steady-composition receipt, not a TestBench-assumed delay.
+        steady = re.findall(
+            r"^EDEN_HOST_FRAME stage=ns2_steady_frame frames=(\\d+) age_ms=(\\d+) nonuniform=([01])$",
+            stderr, re.MULTILINE)
+        if (len(steady) != 1 or int(steady[0][0]) < 30 or
+                int(steady[0][1]) < 10_000 or steady[0][2] != "1"):
+            raise ValueError("NS2 screenshot lacks sustained post-startup presentation proof")
     # A rendered image alone cannot establish provenance or a clean shutdown.
     # The memory summary is emitted by the selected Vulkan device owner.
     lines = [line for line in lifecycle_receipt(result).splitlines()
