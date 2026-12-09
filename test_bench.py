@@ -264,7 +264,7 @@ class Gate(unittest.TestCase):
             for name in ("result.tsv", "stderr.log"):
                 (root / name).write_text("")
             (root / "eden_log.txt").write_text(
-                original + "\\n" + original.replace("0x1103f0", "0x1104f0") + "\\n")
+                original + "\n" + original.replace("0x1103f0", "0x1104f0") + "\n")
             frontier = scan_runtime_streams(
                 root / "result.tsv", root / "stderr.log", root / "eden_log.txt")
             self.assertEqual(frontier["first_unmapped_write"], original)
