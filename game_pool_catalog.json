@@ -1215,17 +1215,22 @@
             "run_id": 48406450549,
             "artifact_id": 16335577833,
             "outcome": "HID trace: guest ARUID 0x51 registered=true assigned=true; 16 SetNpadMode requests still have null NPad controller shared_memory; ExitProcess before first frame. Applet creation failure and NPad activation skipped warning absent."
+          },
+          {
+            "run_id": 48407623844,
+            "artifact_id": 16336661244,
+            "outcome": "Causal C++ per-ARUID NPad memory fix compiled and executed; 16 null shared-memory warnings dropped to zero, but 2Planes still exited before first Vulkan frame (surface_no_layers). No CreateManagedDisplayLayer in guest log."
           }
         ],
         "source_upstream": "mactec0/2Planes_SWITCH src/Game.cpp",
-        "cause": "HID system ARUID 0 shared-memory creation gap confirmed in active C++ and corrected in vendor 5098d0fd (engine gitlink 5825781b). This is a CODE fix, not yet proof that the 2Planes guest exit is resolved. Original game also requires SDL_JoystickOpen(0) and (1), and earlier texture/font/audio stages may fail.",
+        "cause": "CONFIRMED C++ defect: guest ARUID 0x51 controller memory was not bound; vendor c44066fb (engine 4c0a633e) reduced null NPad warnings from 16 to 0 in TestBench #199. GAME EXIT UNRESOLVED: no managed VI layer nor first Vulkan image; source SDL2 init/video/resource stages remain to discriminate. No PS5 validation.",
         "candidate_validation": {
           "scope": "ns1-graphics",
           "host_players": 2,
           "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
           "console": "not tested",
-          "diagnostic_goal": "Verify per-ARUID NPad memory binding and guest frame after active ResourceManager activation fix"
+          "diagnostic_goal": "HID null pointer fixed on Linux; next unproven milestone is SDL2 video / default NWindow initialization before CreateManagedDisplayLayer"
         }
       }
     },
