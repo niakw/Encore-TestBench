@@ -137,7 +137,10 @@ def complete_inventory(report, expected, selected=None):
         raise ValueError("invalid focused inventory")
     seen={c["id"] for c in report["cases"]}
     missing=sorted(selected-seen)
-    unexpected=sorted(seen-selected)
+    # A focused run may execute additional genuine host checks. Those are
+    # valid evidence, not unexpected receipts; only IDs absent from the
+    # complete manifest are invalid.
+    unexpected=sorted(seen-expected)
     for ident in sorted(expected-seen):
         report["cases"].append({"id":ident,"status":"NOT_TESTED",
                                 "reason":("Contrôle prévu mais reçu absent." if ident in selected

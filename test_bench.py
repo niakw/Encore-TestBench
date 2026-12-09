@@ -499,6 +499,22 @@ class Gate(unittest.TestCase):
             self.assertEqual(syncpoint_evidence([p,p]), [query,last,target,other])
             self.assertEqual(syncpoint_evidence([Path(tmp)/"missing.log"]), [])
 
+    def test_focused_host_coverage_does_not_reject_extra_known_checks(self):
+        # Actual run #48299445046: 51 host checks ran even though the
+        # graphical scope designated five mandatory checks. Preserve all
+        # authentic receipts without marking the report as malformed.
+        complete = {"ns2-vi2", "ns2-gpfifo", "host-optional"}
+        focused = {"ns2-vi2", "ns2-gpfifo"}
+        report = {"cases": [{"id": name, "status": "PASS"} for name in sorted(complete)],
+                  "status": "PASS"}
+        complete_inventory(report, complete, focused)
+        self.assertNotIn("errors", report)
+        self.assertEqual(suite_status(report, "host"), "PASS")
+        poisoned = {"cases": [{"id": "unknown", "status": "PASS"}], "status": "PASS"}
+        complete_inventory(poisoned, complete, focused)
+        self.assertTrue(poisoned.get("errors"))
+        self.assertEqual(poisoned["status"], "BLOCKED")
+
     def test_focused_inventory_is_not_full_qualification(self):
         report={"cases":[{"id":"gpu","status":"PASS"}],"status":"PASS"}
         complete_inventory(report, {"gpu","cpu"}, {"gpu"})
