@@ -15,6 +15,7 @@ from report_markdown import findings, location, runtime_frontier, scan_runtime_s
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
 from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, FOCUSED_GAME_LIMIT, RECEIPTS, GATES
 from retire_passed import retire_verified
+from frame_evidence import qualifies_frame
 from guest import guest_suite_status
 
 ROOT=Path(__file__).resolve().parent
@@ -271,7 +272,11 @@ class Gate(unittest.TestCase):
         entry = next(e for e in data["entries"] if e.get("witness_id") == "ns1-pixelwheels")
         self.assertEqual(entry["state"], "active")
         guest = next(x for x in manifest if x["id"] == "ns1-pixelwheels")
-        ppm = b"P6\n1280 720\n255\n" + bytes(1280 * 720 * 3)
+        # A real two-color scene qualifies (Pong-style monochrome);
+        # a one-pixel difference or a dithered white clear does not.
+        ppm = (b"P6\n1280 720\n255\n" +
+               b"\x00\x00\x00" * (1280 * 720 - 500) +
+               b"\xff\xff\xff" * 500)
         frame_sha = hashlib.sha256(ppm).hexdigest()
         report = {"build": "PASS", "binary_sha256": "c" * 64,
                   "source_pair": {"engine": "a" * 40, "vendor": "d" * 40},
@@ -725,8 +730,22 @@ class Gate(unittest.TestCase):
         log = "Render.Vulkan <Info> Device: llvmpipe\n"
         header = b"P6\n1280 720\n255\n"
         blank = b"\x00" * (1280 * 720 * 3)
-        frame = header + b"\x01" + blank[1:]
+        frame = (header + b"\x00\x00\x00" * (1280 * 720 - 500) +
+                 b"\xff\xff\xff" * 500)
         validate_vulkan_frame(receipt, stderr, log, frame)
+        # Reproduce the four-color off-white captures independently of
+        # source byte ordering (no hard-coded frame SHA or title).
+        white = bytes((255, 255, 255)) * 874845
+        white += bytes((255, 254, 252)) * 39861
+        white += bytes((255, 254, 253)) * 4626
+        white += bytes((255, 255, 254)) * 2268
+        self.assertEqual(len(white), len(blank))
+        self.assertFalse(qualifies_frame(header + white))
+        with self.assertRaisesRegex(ValueError, "near-flat"):
+            validate_vulkan_frame(receipt, stderr, log, header + white)
+        one_pixel = header + b"\xff\xff\xff" + blank[3:]
+        self.assertFalse(qualifies_frame(one_pixel))
+        self.assertTrue(qualifies_frame(frame))
         # The NS2 first-frame oracle now requires *real* sustained
         # compositor activity. Do not weaken the host validator to make this
         # formerly startup-only fixture pass.
@@ -752,6 +771,23 @@ class Gate(unittest.TestCase):
                      (receipt, stderr, "Null renderer", frame)):
             with self.assertRaises(ValueError):
                 validate_vulkan_frame(*args)
+
+    def test_focused_consolidated_status_never_reuses_full_audit(self):
+        suite = {"status": "PASS",
+                 "cases": [{"id": "executed", "status": "PASS"},
+                           {"id": "skipped", "status": "NOT_TESTED"}]}
+        self.assertEqual(suite_status(suite, "guest"), "BLOCKED")
+        self.assertEqual(suite_status(suite, "guest", {"executed"}), "PASS")
+        self.assertEqual(suite_status(suite, "host", {"executed"}), "PASS")
+        self.assertEqual(suite_status({"status": "BLOCKED", "cases": []},
+                                      "radv", set()), "NOT_TESTED")
+        suite["cases"][0]["status"] = "FAIL"
+        self.assertEqual(suite_status(suite, "guest", {"executed"}), "FAIL")
+        suite["cases"][0]["status"] = "PASS"
+        suite["errors"] = ["missing selected receipt"]
+        self.assertEqual(suite_status(suite, "guest", {"executed"}), "BLOCKED")
+        suite.pop("errors")
+        self.assertEqual(suite_status(suite, "guest", {"missing"}), "BLOCKED")
 
     def test_inventory(self):
         report={"status":"PASS","cases":[{"id":"a","status":"PASS"}]}

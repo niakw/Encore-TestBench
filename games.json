@@ -271,7 +271,7 @@
     "url": "https://github.com/Manurocker95/T-Rekt-NX/releases/download/1.1/T-Rekt_NX.nro",
     "sha256": null,
     "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-whatsbox",
@@ -284,6 +284,6 @@
     "url": "https://github.com/Manurocker95/WhatsInTheBoxNX/releases/download/1.1/Whats_In_The_Box_NX.nro",
     "sha256": null,
     "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   }
 ]

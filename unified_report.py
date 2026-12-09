@@ -152,10 +152,27 @@ def complete_inventory(report, expected, selected=None):
             report["status"]="BLOCKED"
     return report
 
-def suite_status(report, kind):
-    if any(c["status"] in ("FAIL","TIMEOUT") for c in report["cases"]):
+def suite_status(report, kind, selected=None):
+    """Distinguish a completed targeted suite from out-of-scope NOT_TESTED.
+
+    The full suite still requires ALL expected receipts. In a targeted run,
+    only explicitly selected requirements may contribute to a targeted PASS;
+    any real failure or inventory error remains blocking.
+    """
+    cases = report.get("cases", [])
+    if any(c.get("status") in ("FAIL", "TIMEOUT") for c in cases):
         return "FAIL"
-    if kind=="guest" or report["status"]!="PASS" or any(c["status"]!="PASS" for c in report["cases"]):
+    if report.get("errors"):
+        return "BLOCKED"
+    if selected is not None and len(selected) == 0:
+        return "NOT_TESTED" if not cases else "BLOCKED"
+    if report.get("status") != "PASS":
+        return "BLOCKED"
+    expected = set(selected) if selected is not None else {c["id"] for c in cases}
+    observed = {c["id"]: c.get("status") for c in cases}
+    if not expected or any(observed.get(key) != "PASS" for key in expected):
+        return "BLOCKED"
+    if selected is None and any(c.get("status") != "PASS" for c in cases):
         return "BLOCKED"
     return "PASS"
 
@@ -202,11 +219,15 @@ def main():
         suites["radv"]={"source_pair":None,"cases":[],"status":"BLOCKED"}
     for k,s in suites.items():
         complete_inventory(s,expected[k],selected[k])
-        s["status"]=suite_status(s,k)
+        s["status"]=suite_status(s,k,selected[k] if focused else None)
     pairs=[s["source_pair"] for s in suites.values() if s.get("source_pair")]
     same=len(pairs)==(2 if focused else 3) and all(x==pairs[0] for x in pairs)
     ctx=load_context(root/"source-context.json") if same else {}
-    overall="FAIL" if any(s["status"]=="FAIL" for s in suites.values()) else "BLOCKED" if not same or a.job_result!="success" or any(s["status"]!="PASS" for s in suites.values()) else "PASS"
+    required_suites=("host","guest") if focused else ("host","guest","radv")
+    overall=("FAIL" if any(s["status"]=="FAIL" for s in suites.values())
+             else "BLOCKED" if not same or a.job_result!="success" or
+                     any(suites[k]["status"]!="PASS" for k in required_suites)
+             else "PASS")
     out=["# Encore TestBench — Rapport automatique", "",
          f"## {MARK[overall]} — Run {run} / tentative {attempt}", "",
          f"Généré automatiquement par [GitHub Actions](https://github.com/{repo}/actions/runs/{run}). Compilation Linux conditionnelle ; aucun build PS5 ni modification des dépôts liés.", "",
@@ -216,7 +237,7 @@ def main():
         out[2] += (" — qualification VI2 NS2 uniquement (sans relecture des crashs NS1)"
                    if a.scope == "ns2-vi2" else
                    " — qualification graphique ciblée (rotation NS1/NS2, sans témoins déjà validés)")
-        out[8:8] = ["> Les contrôles hors périmètre sont NON TESTÉS pour ce SHA ; aucun ancien PASS n’est réutilisé. Un résultat ciblé ne valide pas l’audit intégral."]
+        out[8:8] = ["> **PASS ciblé uniquement** : le statut global concerne les contrôles réellement sélectionnés. RADV, PS5 et tout contrôle hors périmètre restent NON TESTÉS ; ce n’est PAS une validation de l’audit intégral."]
     for k,s in suites.items():
         n=Counter(c["status"] for c in s["cases"])
         out.append(f"| {LABEL[k]} | {MARK.get(s['status'],s['status'])} | {n['PASS']}/{len(s['cases'])} | {n['FAIL']+n['TIMEOUT']} | {len(s['cases'])-n['PASS']-n['FAIL']-n['TIMEOUT']} |")

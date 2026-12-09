@@ -22,6 +22,7 @@ import urllib.request
 
 from bench import provenance
 from report_markdown import bounded_capture, scan_runtime_streams, archive_runtime_streams
+from frame_evidence import qualifies_frame
 
 BUILD_ID = "host-runtime-link"
 FIXTURE_ID = "host-runtime-ipc-fixture"
@@ -1524,12 +1525,10 @@ def validate_vulkan_frame(result, stderr, guest_log, image, *, expected_generati
                ("llvmpipe" in l.lower() or "lavapipe" in l.lower())
                for l in guest_log.splitlines()):
         raise ValueError("Actual Mesa software Vulkan device not confirmed")
-    header = b"P6\n1280 720\n255\n"
-    if not image.startswith(header):
-        raise ValueError("Unexpected captured frame format or dimensions")
-    pixels = image[len(header):]
-    if len(pixels) != 1280 * 720 * 3 or pixels == pixels[:3] * (1280 * 720):
-        raise ValueError("Captured frame missing, truncated or uniform")
+    if not qualifies_frame(image):
+        raise ValueError(
+            "Captured frame missing, truncated, uniform or near-flat "
+            "(clear/dither is not verified game imagery)")
 
 
 NS2_GRAPH_OWNERS = (

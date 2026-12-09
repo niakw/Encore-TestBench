@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 from game_pool import HEX40, HEX64, load_catalog, require_validation
+from frame_evidence import qualifies_frame
 
 FRAME = re.compile(r"frame SHA-256=([0-9a-f]{64})(?:[;,]|$)")
 NRO = re.compile(r"\bSHA-256 ([0-9a-f]{64})\b")
@@ -79,6 +80,10 @@ def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
             continue
         pixels = image.read_bytes()
         if not pixels.startswith(HEADER) or hashlib.sha256(pixels).hexdigest() != frame_sha:
+            continue
+        # The independent retirement owner must inspect the original pixels.
+        # A previous PASS receipt cannot promote a near-white dithered clear.
+        if not qualifies_frame(pixels):
             continue
         proof = {
             "tier": "vulkan_frame", "case_id": gid, "runtime": "linux_vulkan",
