@@ -623,9 +623,14 @@ class Gate(unittest.TestCase):
     def test_manifest(self):
         self.assertGreaterEqual(len(load_cases(ROOT/"cases.json")),41)
         games=json.loads((ROOT/"games.json").read_text())
-        self.assertEqual(len({g["id"] for g in games}),8)
-        self.assertEqual(sum(g["generation"]=="NS1" for g in games),4)
-        self.assertEqual(sum(g["generation"]=="NS2" for g in games),4)
+        catalogue=load_catalog(ROOT)
+        mapped={e["witness_id"]:e for e in catalogue if e.get("witness_id")}
+        ids=[g["id"] for g in games]
+        self.assertEqual(len(ids),len(set(ids)), "duplicate executable fixture IDs")
+        self.assertEqual(set(ids),set(mapped), "executable fixtures and catalogue diverged")
+        for game in games:
+            self.assertEqual(game["generation"],mapped[game["id"]]["generation"])
+            self.assertIn(mapped[game["id"]]["state"],("active","validated"))
         self.assertEqual(len(CHECKS),5)
 
 if __name__=="__main__":
