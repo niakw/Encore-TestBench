@@ -1210,6 +1210,11 @@
             "run_id": 48405092299,
             "artifact_id": 16336506612,
             "outcome": "System ARUID core shared-memory allocation C++ fix built on Linux; 2Planes still exited before frame with 16 null NPad warnings. Guest root cause unresolved"
+          },
+          {
+            "run_id": 48406450549,
+            "artifact_id": 16335577833,
+            "outcome": "HID trace: guest ARUID 0x51 registered=true assigned=true; 16 SetNpadMode requests still have null NPad controller shared_memory; ExitProcess before first frame. Applet creation failure and NPad activation skipped warning absent."
           }
         ],
         "source_upstream": "mactec0/2Planes_SWITCH src/Game.cpp",
@@ -1217,10 +1222,10 @@
         "candidate_validation": {
           "scope": "ns1-graphics",
           "host_players": 2,
-          "engine": "d4e55bf0e80633342dbbc5c69a42bb599b5d57fd",
-          "vendor": "895ff0c579f09af0055dee211ddc42652c1942ed",
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
           "console": "not tested",
-          "diagnostic_goal": "Identify actual HID applet allocation result, ARUID, and whether NPad activation skipped assignment"
+          "diagnostic_goal": "Verify per-ARUID NPad memory binding and guest frame after active ResourceManager activation fix"
         }
       }
     },
