@@ -206,13 +206,18 @@ def select_games(root, runnable, focused=False, rotation=0):
 
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
-    if scope not in ("full", "ns2-graphics", "ns2-vi2"):
+    if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns1-gdx"):
         raise ValueError("Invalid TestBench scope")
     selected = select_games(root, runnable, focused=scope != "full", rotation=rotation)
     if scope == "ns2-vi2":
         selected = [g for g in selected if g["generation"] == "NS2"]
         if not selected:
             raise ValueError("No active NS2 VI2 witnesses to execute")
+    if scope == "ns1-gdx":
+        selected = [g for g in selected if g["id"] in (
+            "ns1-pixelwheels", "ns1-unlucky", "ns1-peppercarrot")]
+        if not selected:
+            raise ValueError("No active SwitchGDX memory witnesses to execute")
     return selected
 
 
