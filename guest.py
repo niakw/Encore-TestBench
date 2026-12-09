@@ -228,18 +228,21 @@ def main():
                                      input_probe=(game["id"] == "ns2-cavestory"),
                                      timeout=ns2_capture_timeout)
             elif game["generation"] == "NS1":
-                # Additional NS1 titles, including the Switch 1 side of
-                # Button Break, must exercise *real* graphics. Null-only
-                # lifecycle evidence is not a playable game qualification.
+                # The first-frame GDX witness passed with authentic RomFS.
+                # This independent bounded pass requests Plus/A/A through
+                # the original host PadRead, then waits for a new compositor
+                # callback AFTER the last stimulus. A changed screenshot is
+                # evidence of progression, not by itself gameplay completion.
+                post_input_gdx = args.scope == "ns1-gdx"
+                if post_input_gdx:
+                    item["capture_stage"] = "post-pad-stimulus"
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=game["name"],
                                      expected_generation="NS1",
-                                     input_probe=(game["id"] == "ns1-buttonbreak"),
-                                     capture_after_pad=(game["id"] == "ns1-buttonbreak"),
-                                     # One bounded NS1-GDX pass to recover genuine Java
-                                     # exception output, not a bypass of the frame oracle.
-                                     nxlink_capture=(args.scope == "ns1-gdx"),
+                                     input_probe=(game["id"] == "ns1-buttonbreak" or post_input_gdx),
+                                     capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_gdx),
+                                     nxlink_capture=post_input_gdx,
                                      timeout=ns2_capture_timeout if focused else 90)
             elif game["generation"] == "NS2":
                 # Every additional Switch 2 NRO must run the same actual
