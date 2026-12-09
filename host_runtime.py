@@ -1746,9 +1746,15 @@ def _capture_nxlink_stdio(work):
 
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
                          guest_args=None, setup=None, expected_generation="NS1", timeout=90,
-                         input_probe=False, capture_after_pad=False, nxlink_capture=False):
+                         input_probe=False, capture_after_pad=False, nxlink_capture=False,
+                         host_players=1):
     if expected_generation not in ("NS1", "NS2"):
         raise ValueError("Invalid expected guest generation")
+    if type(host_players) is not int or host_players not in (1, 2):
+        raise ValueError("Linux host player fixture must specify one or two real mock pad slots")
+    if host_players == 2 and expected_generation != "NS1":
+        raise ValueError("Two-player fixture is not qualified for NS2")
+    case["host_players"] = host_players
     if capture_after_pad and not input_probe:
         raise ValueError("Post-input capture requires real host PadRead stimulus")
     if nxlink_capture and expected_generation != "NS1":
@@ -1825,6 +1831,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # different-process GDB replay, this retains the real
                     # crash exit status; it never qualifies a frame.
                     command = 'exec "$@" >result.tsv 2>stderr.log'
+                    if host_players == 2:
+                        # Two signed-in mock users drive the normal Pad -> HID
+                        # connection path. Only the Linux host shim reads this.
+                        command = 'export EDEN_HOST_MOCK_SIGNED_IN_USERS=2; ' + command
                     if input_probe:
                         command = 'export EDEN_HOST_PAD_STIMULUS=confirm; ' + command
                     if capture_after_pad:
