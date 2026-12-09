@@ -287,6 +287,18 @@ class Gate(unittest.TestCase):
                 root / "result.tsv", root / "stderr.log", root / "eden_log.txt")
             self.assertEqual(frontier["first_gpu_map_rejection"], first)
             self.assertEqual(frontier["first_guest_fatal"], fatal)
+            # If the legacy padded reservation is still rejected, its
+            # detailed geometry is retained instead of losing the owner.
+            padded = ("[   1.820195] Service.NVDRV <Warning> "
+                      "core/hle/service/nvdrv/devices/nvhost_as_gpu.cpp:2240:"
+                      "MapBufferEx: Legacy private NVMap mapping refused: "
+                      "pin=0x10000 gpu_va=0x200000 size=0x10000 "
+                      "physical_reserved=0x20000 page_size=0x20000 fixed=true "
+                      "destination_allocation=0x10000 in_heap=false")
+            (root / "eden_log.txt").write_text(padded + "\n" + fatal + "\n")
+            frontier = scan_runtime_streams(
+                root / "result.tsv", root / "stderr.log", root / "eden_log.txt")
+            self.assertEqual(frontier["first_gpu_map_rejection"], padded)
 
     def test_first_low_unmapped_write_is_preserved_once_with_producer_pc(self):
         # The real G11 callback emits this one-shot receipt. Check the

@@ -86,6 +86,7 @@ def scan_runtime_streams(result, stderr, guest_log):
                     # NVMap/GMMU range rejection instead of reducing a genuine
                     # ioctl failure to an opaque xvfb-run exit status.
                     if ("MapBufferEx rejected: subrange outside NvMap allocation" in line
+                            or "Legacy private NVMap mapping refused:" in line
                             or "Fixed GPU map outside allocation" in line):
                         found.setdefault("first_gpu_map_rejection", line[:1000])
                     if "ThrowFatalError: Threw fatal error" in line:
