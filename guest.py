@@ -11,6 +11,7 @@ import io
 import shutil
 import zipfile
 from game_input import inspect_release
+from game_pool import select_games
 import urllib.request
 import urllib.error
 from urllib.parse import urlparse
@@ -70,12 +71,10 @@ def main():
     # Observe the first compositor transition within one bounded, uniform window.
     # Keep the independent NS1 control at 30 seconds; never relax the frame oracle.
     ns2_capture_timeout = 60 if focused else 90
-    games = json.loads((ROOT / "games.json").read_text())
-    if focused:
-        focused_ids = {"ns1-2048", "ns2-nces", "ns2-cavestory", "ns2-doom"}
-        games = [game for game in games if game["id"] in focused_ids]
-        if {game["id"] for game in games} != focused_ids:
-            p.error("focused reference inputs missing from game manifest")
+    # Retire titles from repeated diagnostic loops only when the reviewed
+    # guest gameplay receipts satisfy the fail-closed graduation contract.
+    # An NS1 2048 smoke witness remains even after future graduation.
+    games = select_games(ROOT, json.loads((ROOT / "games.json").read_text()), focused=focused)
     engine, out = args.engine.resolve(), args.output.resolve()
     if out.is_relative_to(engine):
         p.error("output must be outside engine")
@@ -237,7 +236,10 @@ def main():
     passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
     failed = any(c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
     required = expected | {BUILD_ID, FIXTURE_ID, FRAME_ID}
-    required |= {"ns2-nces", "ns2-cavestory", "ns2-doom"} if focused else {EXEFS_ID}
+    # Evaluate all *currently active* focused NS2 titles, not an outdated
+    # hard-coded list that would reintroduce a fully graduated test case.
+    required |= ({g["id"] for g in games if g["generation"] == "NS2"}
+                 if focused else {EXEFS_ID})
     return 0 if expected and required <= passed and data["source_pair"] and not data.get("error") and not failed else 1
 
 if __name__ == "__main__":
