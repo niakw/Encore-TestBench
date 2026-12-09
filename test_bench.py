@@ -11,7 +11,7 @@ from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
-from game_pool import load_catalog, select_games, require_proof, FAST_WITNESSES
+from game_pool import load_catalog, select_games, require_proof, FAST_WITNESSES, RECEIPTS, GATES
 
 ROOT=Path(__file__).resolve().parent
 
@@ -79,6 +79,42 @@ class Gate(unittest.TestCase):
             (Path(tmp) / "game_pool_catalog.json").write_text(json.dumps(pool))
             with self.assertRaisesRegex(ValueError, "invalid integrated runtime"):
                 select_games(Path(tmp), json.loads((ROOT / "games.json").read_text()))
+
+    def test_game_pool_graduation_needs_full_proof_and_retires_only_that_game(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        data = json.loads((ROOT / "game_pool_catalog.json").read_text())
+        nces = next(entry for entry in data["entries"] if entry["id"] == "g001")
+        nces["state"] = "graduated"
+        nces["graduation"] = {
+            "runtime": "linux_vulkan", "run_id": 123,
+            "source_pair": {"engine": "a" * 40, "vendor": "b" * 40,
+                            "testbench": "c" * 40},
+            "guest_sha256": "d" * 64,
+            "duration_seconds": 30, "post_input_frames": 30,
+            "distinct_post_input_rgb_frames": 3,
+            "gates": {key: True for key in GATES},
+            "receipts": {key: ("1" if key != "gameplay_after_sha256" else "2") * 64
+                         for key in RECEIPTS},
+            "reviewed_by": "SYNTHETIC TEST ONLY, NOT A REAL PLAYABILITY RESULT",
+        }
+        with tempfile.TemporaryDirectory(prefix="encore-pool-graduation-test-") as tmp:
+            root = Path(tmp)
+            (root / "game_pool_catalog.json").write_text(json.dumps(data))
+            selected = select_games(root, manifest)
+            self.assertNotIn("ns2-nces", {g["id"] for g in selected})
+            self.assertIn("ns1-2048", {g["id"] for g in selected})
+            self.assertEqual(len(selected), len(manifest) - 1)
+            focused = select_games(root, manifest, focused=True)
+            self.assertNotIn("ns2-nces", {g["id"] for g in focused})
+            nces["graduation"]["gates"]["no_timeout"] = False
+            (root / "game_pool_catalog.json").write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "gameplay gates unverified"):
+                select_games(root, manifest)
+            nces["graduation"]["gates"]["no_timeout"] = True
+            nces["graduation"]["receipts"]["gameplay_after_sha256"] = "1" * 64
+            (root / "game_pool_catalog.json").write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "identical screenshots"):
+                select_games(root, manifest)
 
     def test_guest_first_low_read_records_real_pc_without_guest_success(self):
         record = ("[  7.649990] Core.ARM <Error> "
