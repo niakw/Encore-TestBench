@@ -17,6 +17,7 @@ jobs:
           python3 - <<'PY'
           import hashlib, io, json, zipfile, stat, urllib.request, concurrent.futures
           from pathlib import Path
+          # Exact original distributor ZIPs, not arbitrary catalogue variants.
           archives=[
               ("ns1-quakespasmnx","QuakespasmNX","58ae34e5fbcced7abafeb132915a95c7"),
               ("ns1-nxquake2","nxquake2","ab1380e6862a82dc4e970d311cf6b43c"),
