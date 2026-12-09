@@ -42,7 +42,7 @@ def require_proof(entry):
     for key in ("engine", "vendor", "testbench"):
         if not isinstance(shas, dict) or not HEX40.fullmatch(shas.get(key, "")):
             raise ValueError(f"{entry['id']}: missing exact {key} source SHA")
-    if not HEX64.fullmatch(proof.get("guest_sha256", "")):
+    if not isinstance(proof.get("guest_sha256"), str) or not HEX64.fullmatch(proof["guest_sha256"]):
         raise ValueError(f"{entry['id']}: missing authenticated NRO digest")
     if type(proof.get("duration_seconds")) not in (int, float) or proof["duration_seconds"] < 30:
         raise ValueError(f"{entry['id']}: insufficient observed guest duration")
@@ -55,7 +55,8 @@ def require_proof(entry):
         raise ValueError(f"{entry['id']}: one or more integrated gameplay gates unverified")
     receipts = proof.get("receipts", {})
     if not isinstance(receipts, dict) or any(
-        not HEX64.fullmatch(receipts.get(k, "")) for k in RECEIPTS
+        not isinstance(receipts.get(k), str) or not HEX64.fullmatch(receipts[k])
+        for k in RECEIPTS
     ):
         raise ValueError(f"{entry['id']}: missing raw input/frame/log checksums")
     if receipts["gameplay_before_sha256"] == receipts["gameplay_after_sha256"]:

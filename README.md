@@ -12,6 +12,32 @@ The publisher runs separately with write access only to TestBench; the source te
 
 Optional Actions variables ENCORE_ENGINE_REPO and ENCORE_VENDOR_REPO select compatible linked repositories. Defaults are the two original Encore repositories. The versioned installer in install/ skips already installed packages. The workflow reuses a single checkout of the exact source pair.
 
+## Pool NS1/NS2 : 91 références, retrait uniquement après jeu réel
+
+Le recensement est conservé dans game_pool_catalog.json :
+82 références de jeux (70 NS1, 12 NS2) et 9 témoins techniques. Ce **catalogue de découverte**
+ne prétend pas disposer de 91 exécutables testés. Les binaires vérifiables restent
+définis dans games.json avec leur release, taille et empreinte quand disponible.
+Le témoin NS2 *Button Break* v1.0 utilise l'empreinte SHA-256 fournie par sa release GitHub.
+
+Le sélecteur game_pool.py maintient trois états séparés :
+* candidate : dépôt connu, binaire/licences/ressources encore à qualifier ;
+* active : entrée NRO épinglée, toujours dans le banc tant que le gameplay ne réussit pas ;
+* graduated : **sortie automatique des tests répétitifs** seulement après ajout d'une
+  preuve de lancement, entrée réellement consommée, scène jouable après cette entrée,
+  au moins 30 frames post-entrée, évolution de l'image RGB, 30 secondes représentatives,
+  absence de crash, corruption et timeout, fin propre, SHA des artefacts et revue explicite.
+
+Une CI verte, un framebuffer non uniforme ou un menu ne constituent jamais cette preuve.
+Le passage à graduated est une décision fondée sur les artefacts vérifiés, pas sur un
+compteur ou sur le simple statut PASS d'un test. Le jeu reste dans le catalogue et ses
+preuves sont conservées ; le témoin NS1 **2048** reste exécuté comme smoke test minimal,
+indépendamment des retraits du pool principal. La réussite hôte ne démontre pas la
+compatibilité PS5, qui nécessite toujours sa propre validation console.
+
+Pour consulter la sélection : python3 -B game_pool.py. Le contrôle du catalogue
+est couvert par test_bench.py avant tout banc lourd. Aucun build PS5 n'est déclenché.
+
 ## Limits
 
 Homebrew game candidates are recorded in games.json. The input witness downloads only the original author releases into a temporary directory, verifies the asset size and publisher digest when supplied, then compiles and exercises the exact maintained NRO IdentifyType function with a minimal file adapter. Wrong magic and truncated header must be rejected. This is format recognition, not guest execution; the NRO files are never committed or uploaded. A linked, SHA-verified Linux build is required before execution can be certified; a PS5 package is not a Linux executable. No proprietary games, keys or firmware are redistributed.

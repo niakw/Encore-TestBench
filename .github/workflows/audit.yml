@@ -6,6 +6,7 @@ on:
       - '*.py'
       - cases.json
       - games.json
+      - game_pool_catalog.json
       - 'install/**'
       - .github/workflows/audit.yml
   schedule:

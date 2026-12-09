@@ -515,9 +515,9 @@ class Gate(unittest.TestCase):
     def test_manifest(self):
         self.assertGreaterEqual(len(load_cases(ROOT/"cases.json")),41)
         games=json.loads((ROOT/"games.json").read_text())
-        self.assertEqual(len({g["id"] for g in games}),6)
-        for generation in ("NS1","NS2"):
-            self.assertEqual(sum(g["generation"]==generation for g in games),3)
+        self.assertEqual(len({g["id"] for g in games}),7)
+        self.assertEqual(sum(g["generation"]=="NS1" for g in games),3)
+        self.assertEqual(sum(g["generation"]=="NS2" for g in games),4)
         self.assertEqual(len(CHECKS),5)
 
 if __name__=="__main__":
