@@ -178,13 +178,19 @@ def main():
             if game.get("archive") == "zip":
                 def stage_archive(work, game_id=game["id"]):
                     prepared = Path(retained.name) / (game_id + "-archive-stage") / "sdmc"
-                    source_nros = list(prepared.rglob("*.nro"))
+                    source_nros = [p for p in prepared.rglob("*")
+                                   if p.is_file() and p.suffix.lower() == ".nro"]
                     if len(source_nros) != 1:
                         raise ValueError("Qualified ZIP lost its unique NRO")
                     rel = source_nros[0].relative_to(prepared)
                     target = work / "user/sdmc"
                     shutil.copytree(prepared, target, dirs_exist_ok=True)
-                    return target / rel
+                    staged_nro = target / rel
+                    original_nro = Path(retained.name) / (game_id + ".nro")
+                    with staged_nro.open("rb") as staged, original_nro.open("rb") as original:
+                        if hashlib.file_digest(staged, "sha256").digest() != hashlib.file_digest(original, "sha256").digest():
+                            raise ValueError("SD-staged NRO differs from authenticated release")
+                    return staged_nro
                 item["stage_contract"] = (
                     "SHA-256-pinned official ZIP; one NRO and original game "
                     "data copied into the private virtual sdmc:/switch tree")
