@@ -10,11 +10,25 @@ from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
-from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_native_late_rgb_screenshot_is_evidence_not_a_pass(self):
+        first = "EDEN_HOST_FRAME stage=unverified_frame_saved success=1\n"
+        callback = "EDEN_HOST_FRAME stage=capture_callback varied=0\n"
+        late = "EDEN_HOST_FRAME stage=capture_callback varied=1\n"
+        early = ns2_unverified_capture_history(first + callback)
+        after = ns2_unverified_capture_history(first + callback + first + late)
+        self.assertEqual(early["successful_readbacks"], 1)
+        self.assertFalse(early["late_rgb_readback_replaced_initial"])
+        self.assertEqual(after["successful_readbacks"], 2)
+        self.assertTrue(after["late_rgb_readback_replaced_initial"])
+        self.assertIn("DIAGNOSTIC ONLY", after["qualification"])
+        with self.assertRaisesRegex(ValueError, "Unbounded"):
+            ns2_unverified_capture_history(first * 25)
+
     def test_native_tic_resolution_requires_actual_draw_bindings(self):
         def receipt(null, first_index, first_view):
             return ("EDEN_HOST_GPU_TIC stage=resolved pipeline=a2119cff35055351"

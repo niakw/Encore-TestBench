@@ -1300,6 +1300,22 @@ def observed_process_generation(stderr):
 
 
 
+
+def ns2_unverified_capture_history(stderr):
+    """Report already completed screenshot writes, never infer guest gameplay."""
+    writes = re.findall(
+        r"^EDEN_HOST_FRAME stage=unverified_frame_saved success=([01])$",
+        stderr, re.MULTILINE)
+    if len(writes) > 24:
+        raise ValueError("Unbounded native screenshot receipts")
+    successful = writes.count("1")
+    return {
+        "successful_readbacks": successful,
+        "late_rgb_readback_replaced_initial": successful > 1,
+        "qualification": "DIAGNOSTIC ONLY; not guest gameplay or lifecycle proof",
+    }
+
+
 def ns2_gpu_image_boundary(stderr):
     """Classify the *guest RT before VI2*; no screenshot or gameplay certification.
 
@@ -1629,10 +1645,15 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                     name = f"{case['id']}-unverified-frame-{sample}.ppm"
                                     (out/name).write_bytes(raw_pixels)
                                     pixels = raw_pixels[len(expected_header):]
+                                    capture_history = ns2_unverified_capture_history(
+                                        stderr.read_text(errors="replace") if stderr.is_file() else "")
                                     case.setdefault("unverified_frame_artifacts", []).append({
                                         "file": name,
                                         "sha256": hashlib.sha256(raw_pixels).hexdigest(),
                                         "nonuniform": pixels != pixels[:3] * (1280 * 720),
+                                        "successful_readbacks": capture_history["successful_readbacks"],
+                                        "late_rgb_readback_replaced_initial":
+                                            capture_history["late_rgb_readback_replaced_initial"],
                                         "qualification": "UNVERIFIED; guest lifecycle not established",
                                     })
                         except OSError as error:
