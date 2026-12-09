@@ -210,6 +210,7 @@ def main():
                                      samples=1, title=game["name"],
                                      expected_generation="NS1",
                                      input_probe=(game["id"] == "ns1-buttonbreak"),
+                                     capture_after_pad=(game["id"] == "ns1-buttonbreak"),
                                      timeout=ns2_capture_timeout if focused else 90)
             elif game["generation"] == "NS2":
                 # Every additional Switch 2 NRO must run the same actual
@@ -221,6 +222,7 @@ def main():
                                      samples=1, title=game["name"],
                                      expected_generation="NS2",
                                      input_probe=(game["id"] == "ns2-buttonbreak"),
+                                     capture_after_pad=(game["id"] == "ns2-buttonbreak"),
                                      timeout=ns2_capture_timeout)
             else:
                 observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)

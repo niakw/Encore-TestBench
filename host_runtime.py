@@ -1597,9 +1597,11 @@ def require_ns2_graph(graph):
 
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
                          guest_args=None, setup=None, expected_generation="NS1", timeout=90,
-                         input_probe=False):
+                         input_probe=False, capture_after_pad=False):
     if expected_generation not in ("NS1", "NS2"):
         raise ValueError("Invalid expected guest generation")
+    if capture_after_pad and not input_probe:
+        raise ValueError("Post-input capture requires real host PadRead stimulus")
     if input_probe:
         case["host_pad_stimulus"] = "One bounded Plus/A/A mock PadRead sequence; guest reception unverified"
     started = time.monotonic()
@@ -1647,6 +1649,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     command = 'exec "$@" >result.tsv 2>stderr.log'
                     if input_probe:
                         command = 'export EDEN_HOST_PAD_STIMULUS=confirm; ' + command
+                    if capture_after_pad:
+                        # Native host waits for three actual PadRead emissions
+                        # before even requesting the first qualified screenshot.
+                        command = 'export EDEN_HOST_CAPTURE_AFTER_PAD_STIMULUS=confirm; ' + command
                     if expected_generation == "NS2":
                         helper = work/"no-core.so"
                         build = subprocess.run(
@@ -1800,6 +1806,17 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
             hashes.append(hashlib.sha256(pixels).hexdigest())
             name = case["id"] + (".ppm" if sample == 1 else f"-{sample}.ppm")
             (out/name).write_bytes(pixels)
+        if capture_after_pad:
+            evidence = case.get("host_pad_input_path", {})
+            if evidence.get("mock_read_steps") != [1, 2, 3]:
+                raise ValueError("Paired post-input capture lacks complete native PadRead sequence")
+            published = {int(edge["rising"], 16) for edge in evidence.get("guest_hid_edges", [])
+                         if edge["first_applet_written"]}
+            if not {0x400, 0x1}.issubset(published):
+                raise ValueError("Paired post-input capture lacks Plus and A in guest NPad shared memory")
+            case["paired_input_boundary"] = (
+                "Host PadRead Plus/A/A and guest NPad Plus/A written BEFORE screenshot; "
+                "guest input consumption and gameplay not yet established")
         limitation = ("; no gameplay or PS5 proof" if expected_generation == "NS2"
                       else "; no gameplay, NS2 or PS5 proof")
         case.update(status="PASS", reason=f"{title} {expected_generation}: {samples}/{samples} independent non-uniform Vulkan screenshots on Mesa software device, clean lifecycles; frame SHA-256="+", ".join(hashes)+limitation,

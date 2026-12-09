@@ -31,6 +31,13 @@ class Gate(unittest.TestCase):
         self.assertEqual(after["boundary"], "GUEST_NPAD_PUBLISHED")
         self.assertEqual(after["guest_hid_edges"][0]["sample"], 813)
         self.assertIn("not game consumption", after["qualification"])
+        guest_a = ("[  9.101] Service.HID <Info> "
+                   "EDEN_HOST_GUEST_HID_EDGE buttons=0000000000000001"
+                   " rising=0000000000000001 sample=912 wrote=true\n")
+        paired = ns2_host_pad_stimulus_receipt(mock, guest + guest_a)
+        self.assertEqual(paired["boundary"], "GUEST_NPAD_PUBLISHED")
+        self.assertEqual({int(edge["rising"], 16) for edge in paired["guest_hid_edges"]},
+                         {0x400, 0x1})
         with self.assertRaisesRegex(ValueError, "Duplicated"):
             ns2_host_pad_stimulus_receipt(mock + mock.splitlines()[0] + "\n", "")
         with self.assertRaisesRegex(ValueError, "Invalid"):
