@@ -572,7 +572,8 @@
       "generation": "NS1",
       "repo": "Saaaahil/shiromino",
       "url": "https://github.com/Saaaahil/shiromino",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-shiromino"
     },
     {
       "number": 34,
@@ -759,7 +760,8 @@
       "generation": "NS1",
       "repo": "Manurocker95/TIL_NX",
       "url": "https://github.com/Manurocker95/TIL_NX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-tilnx"
     },
     {
       "number": 46,

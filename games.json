@@ -8,7 +8,8 @@
     "asset_id": 243805662,
     "size": 1365830,
     "url": "https://github.com/BernardoGiordano/2048/releases/download/1.1.0/2048.nro",
-    "sha256": null
+    "sha256": null,
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-space-nx",
@@ -21,7 +22,8 @@
     "url": "https://github.com/vgmoose/space-nx/releases/download/1.1/spacenx.nro",
     "sha256": null,
     "note": "Historical first homebrew demonstrated by yuzu (2018); current corpus uses author release 1.1, not necessarily the identical historical build.",
-    "reference": "https://yuzu-mirror.github.io/entry/yuzu-progress-report-2018-p1/"
+    "reference": "https://yuzu-mirror.github.io/entry/yuzu-progress-report-2018-p1/",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-clanbomber",
@@ -33,7 +35,8 @@
     "size": 13516106,
     "url": "https://github.com/Mayo0x0/Clanbomber2-Nintendo-Switch-Port/releases/download/v1.1/clanbomber.nro",
     "sha256": "d865eeafc61ee10ba7fbfe479880c07ce8f4618a0b620736a9475c972b47453a",
-    "note": "SDL homebrew game and UI/input workload."
+    "note": "SDL homebrew game and UI/input workload.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-buttonbreak",
@@ -45,7 +48,8 @@
     "size": 305104,
     "url": "https://github.com/StrongEnough295/ButtonBreakSwitch/releases/download/v1.0/ButtonBreakSwitch.nro",
     "sha256": "f0e3d4ade58ea20cc2e3d03d8104dfb548bbb07b40cb0b5a686ea4ce8081e487",
-    "note": "Publisher's v1.0 NRO and SHA-256 from GitHub release asset. Use as a cross-generation graphics/HID paired witness; never infer playability from release metadata."
+    "note": "Publisher's v1.0 NRO and SHA-256 from GitHub release asset. Use as a cross-generation graphics/HID paired witness; never infer playability from release metadata.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns2-nces",
@@ -56,7 +60,8 @@
     "asset_id": 748935474,
     "size": 22086845,
     "url": "https://github.com/PennyLoafer5/nces-switch2/releases/download/release/nces-switch2.nro",
-    "sha256": "92325e17e71faa6d8f74a9e941c0b82b19118b31d0024c2131ebd3ec6b8fa384"
+    "sha256": "92325e17e71faa6d8f74a9e941c0b82b19118b31d0024c2131ebd3ec6b8fa384",
+    "diagnostic_priority": false
   },
   {
     "id": "ns2-buttonbreak",
@@ -68,7 +73,8 @@
     "size": 525828,
     "url": "https://github.com/StrongEnough295/ButtonBreakSwitch2/releases/download/v1.0/ButtonBreakSwitch2.nro",
     "sha256": "9b294f303d44dc0e5c71f18087609e1be9e6cf8897bc1366ba785c31743c2947",
-    "note": "Publisher's v1.0 NRO and SHA-256 from GitHub release asset. Release existence != runtime/playability proof."
+    "note": "Publisher's v1.0 NRO and SHA-256 from GitHub release asset. Release existence != runtime/playability proof.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns2-cavestory",
@@ -80,7 +86,8 @@
     "size": 58013138,
     "url": "https://github.com/ya-v-ia/ounce-nxengine-evo/releases/download/v2.6.5-oz/Ounce-NXEngine-Evo-2.6.5.nro",
     "sha256": "47d456b3b221db54b6a2f8ada0d0c56549f90f9d0a8808df1ce1bb440256e30f",
-    "note": "Native Ounce port of freeware Cave Story engine. No redistribution; original game asset rights separate from engine license."
+    "note": "Native Ounce port of freeware Cave Story engine. No redistribution; original game asset rights separate from engine license.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns2-doom",
@@ -92,7 +99,8 @@
     "size": 19391430,
     "url": "https://github.com/kurumuz/chocolate-doom-nx/releases/download/20261114/doom.nro",
     "sha256": "fead81ce9a3c6303f874453c6e402a62a350c9b42a9b5a3384b3fbfb56310108",
-    "note": "Native Switch 2 OpenGL ES port. Graphical Linux observation uses separately downloaded, SHA-256-pinned BSD-licensed Freedoom 0.13.0 and publisher configuration. NRO default process metadata is not NS2 proof."
+    "note": "Native Switch 2 OpenGL ES port. Graphical Linux observation uses separately downloaded, SHA-256-pinned BSD-licensed Freedoom 0.13.0 and publisher configuration. NRO default process metadata is not NS2 proof.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-bouncy-brawl",
@@ -104,7 +112,8 @@
     "size": 21521337,
     "url": "https://github.com/TechMaster85/bouncy_brawl/releases/download/release/bouncy_brawl.nro",
     "sha256": "5c1baa72e9a13a37edab6edf23567291805eaf47c6e91079fc9bde6c4f287be8",
-    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication."
+    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-pixelwheels",
@@ -116,7 +125,8 @@
     "size": 52409606,
     "url": "https://github.com/SwitchGDX/pixelwheels-switchgdx/releases/download/v0.22.0/pixelwheels.nro",
     "sha256": null,
-    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication."
+    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-unlucky",
@@ -128,7 +138,8 @@
     "size": 29212165,
     "url": "https://github.com/SwitchGDX/Unlucky-SwitchGDX/releases/download/1.0/Unlucky.nro",
     "sha256": null,
-    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication."
+    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-haxagon",
@@ -140,7 +151,8 @@
     "size": 31144297,
     "url": "https://github.com/RedTopper/Super-Haxagon/releases/download/3.8.3/SuperHaxagon.nro",
     "sha256": null,
-    "note": "Pinned publisher standalone Switch NRO 3.8.3 (2025); later 3.9.x releases use ZIP containers and are not silently substituted."
+    "note": "Pinned publisher standalone Switch NRO 3.8.3 (2025); later 3.9.x releases use ZIP containers and are not silently substituted.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-tootall-2048",
@@ -152,7 +164,8 @@
     "size": 7817135,
     "url": "https://github.com/TooTallNate/switch-2048/releases/download/v1.2.0/2048.nro",
     "sha256": "51f6588000d899c58faadc4443f9550f4e4bcc93719fabb3dc0537ec11037ff5",
-    "note": "Independent maintained Switch 2048 implementation; NOT a rerun of already validated BernardoGiordano/2048."
+    "note": "Independent maintained Switch 2048 implementation; NOT a rerun of already validated BernardoGiordano/2048.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-peppercarrot",
@@ -164,7 +177,8 @@
     "size": 39981312,
     "url": "https://github.com/SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX/releases/download/1.0/PepperAndCarrotRunningGame.nro",
     "sha256": null,
-    "note": "SwitchGDX libGDX gameplay stress test; publisher release exists, run still unqualified."
+    "note": "SwitchGDX libGDX gameplay stress test; publisher release exists, run still unqualified.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-sudokunx",
@@ -206,7 +220,8 @@
     "size": 26435006,
     "url": "https://github.com/SwitchGDX/Klooni1010-SwitchGDX/releases/download/0.8.6/Klooni1010.nro",
     "sha256": null,
-    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim."
+    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim.",
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-arkanoidnx",
@@ -258,7 +273,7 @@
     "url": "https://github.com/SwitchGDX/Bomberman-SwitchGDX/releases/download/v2.2/Bomberman_libGdx.nro",
     "sha256": null,
     "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-trekt",
@@ -285,5 +300,31 @@
     "sha256": null,
     "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
     "diagnostic_priority": false
+  },
+  {
+    "id": "ns1-tilnx",
+    "repo": "Manurocker95/TIL_NX",
+    "name": "TIL NX",
+    "generation": "NS1",
+    "license": "GPL-3.0",
+    "asset_id": 10182188,
+    "size": 24115704,
+    "url": "https://github.com/Manurocker95/TIL_NX/releases/download/1.0/TIL_NX.nro",
+    "sha256": null,
+    "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; runtime validates NRO digest before execution. Not a gameplay claim.",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-shiromino",
+    "repo": "Saaaahil/shiromino",
+    "name": "Shiromino",
+    "generation": "NS1",
+    "license": "MIT",
+    "asset_id": 31133006,
+    "size": 29443040,
+    "url": "https://github.com/Saaaahil/shiromino/releases/download/1.0.2/Shiromino.nro",
+    "sha256": null,
+    "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; runtime validates NRO digest before execution. Not a gameplay claim.",
+    "diagnostic_priority": true
   }
 ]
