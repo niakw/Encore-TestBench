@@ -48,7 +48,7 @@
     {
       "number": 3,
       "id": "g003",
-      "name": "Cave Story \u2014 Ounce NXEngine",
+      "name": "Cave Story — Ounce NXEngine",
       "kind": "game",
       "generation": "NS2",
       "repo": "ya-v-ia/ounce-nxengine-evo",
@@ -70,7 +70,7 @@
     {
       "number": 5,
       "id": "g005",
-      "name": "Sonic Robo Blast 2 \u2014 Ounce",
+      "name": "Sonic Robo Blast 2 — Ounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "misshexa66/SRB2-Ounce",
@@ -133,7 +133,7 @@
     {
       "number": 9,
       "id": "g009",
-      "name": "ounsu! \u2014 osu!lazer NS2",
+      "name": "ounsu! — osu!lazer NS2",
       "kind": "game",
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
@@ -155,7 +155,7 @@
     {
       "number": 11,
       "id": "g011",
-      "name": "Tower of Slop \u2014 Tower of Heaven",
+      "name": "Tower of Slop — Tower of Heaven",
       "kind": "game",
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
@@ -299,7 +299,7 @@
     {
       "number": 19,
       "id": "g019",
-      "name": "2048 \u2014 TooTallNate",
+      "name": "2048 — TooTallNate",
       "kind": "game",
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
@@ -458,12 +458,13 @@
       "generation": "NS1",
       "repo": "SwitchGDX/Klooni1010-SwitchGDX",
       "url": "https://github.com/SwitchGDX/Klooni1010-SwitchGDX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-klooni"
     },
     {
       "number": 27,
       "id": "g027",
-      "name": "Flare \u2014 Empyrean Campaign",
+      "name": "Flare — Empyrean Campaign",
       "kind": "game",
       "generation": "NS1",
       "repo": "Riviera71/Flare-Switch",
@@ -473,7 +474,7 @@
     {
       "number": 28,
       "id": "g028",
-      "name": "2048 \u2014 Bernardo Giordano",
+      "name": "2048 — Bernardo Giordano",
       "kind": "game",
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
@@ -530,7 +531,8 @@
       "generation": "NS1",
       "repo": "ZetaDesigns/SudokuNX",
       "url": "https://github.com/ZetaDesigns/SudokuNX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-sudokunx"
     },
     {
       "number": 32,
@@ -570,7 +572,8 @@
       "generation": "NS1",
       "repo": "Teddy312/Snakey-NX",
       "url": "https://github.com/Teddy312/Snakey-NX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-snakey-nx"
     },
     {
       "number": 36,
@@ -846,7 +849,7 @@
     {
       "number": 63,
       "id": "g063",
-      "name": "Cave Story \u2014 NXEngine-evo (NS1)",
+      "name": "Cave Story — NXEngine-evo (NS1)",
       "kind": "game",
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
@@ -907,7 +910,7 @@
     {
       "number": 69,
       "id": "g069",
-      "name": "NZ:P \u2014 Zombies Portable",
+      "name": "NZ:P — Zombies Portable",
       "kind": "game",
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
@@ -958,7 +961,7 @@
     {
       "number": 74,
       "id": "g074",
-      "name": "FNF \u2014 Switch Funkin'",
+      "name": "FNF — Switch Funkin'",
       "kind": "game",
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
@@ -1031,7 +1034,7 @@
     {
       "number": 79,
       "id": "g079",
-      "name": "QuakespasmNX \u2014 Quake Shareware",
+      "name": "QuakespasmNX — Quake Shareware",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
@@ -1042,7 +1045,7 @@
     {
       "number": 80,
       "id": "g080",
-      "name": "NXQuake2 \u2014 Quake II Demo",
+      "name": "NXQuake2 — Quake II Demo",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
@@ -1063,7 +1066,7 @@
     {
       "number": 82,
       "id": "g082",
-      "name": "IZDOOM \u2014 version NS2 (format \u00e0 qualifier)",
+      "name": "IZDOOM — version NS2 (format à qualifier)",
       "kind": "game",
       "generation": "NS2",
       "repo": "byizmysh/IZDOOM",
@@ -1094,7 +1097,7 @@
     {
       "number": 85,
       "id": "t085",
-      "name": "Ounce Devkit \u2014 Examples",
+      "name": "Ounce Devkit — Examples",
       "kind": "technical",
       "generation": "NS2",
       "repo": "ouncebrew/ounce-devkit",

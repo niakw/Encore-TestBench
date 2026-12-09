@@ -165,5 +165,41 @@
     "url": "https://github.com/SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX/releases/download/1.0/PepperAndCarrotRunningGame.nro",
     "sha256": null,
     "note": "SwitchGDX libGDX gameplay stress test; publisher release exists, run still unqualified."
+  },
+  {
+    "id": "ns1-sudokunx",
+    "repo": "ZetaDesigns/SudokuNX",
+    "name": "SudokuNX",
+    "generation": "NS1",
+    "license": "GPL-3.0",
+    "asset_id": 14923569,
+    "size": 8611511,
+    "url": "https://github.com/ZetaDesigns/SudokuNX/releases/download/1.0.1/SudokuNX.nro",
+    "sha256": null,
+    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim."
+  },
+  {
+    "id": "ns1-snakey-nx",
+    "repo": "Teddy312/Snakey-NX",
+    "name": "Snakey NX",
+    "generation": "NS1",
+    "license": "MIT",
+    "asset_id": 12429339,
+    "size": 15745482,
+    "url": "https://github.com/Teddy312/Snakey-NX/releases/download/Snakey_NX-0.4.0/Snakey_NX.nro",
+    "sha256": null,
+    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim."
+  },
+  {
+    "id": "ns1-klooni",
+    "repo": "SwitchGDX/Klooni1010-SwitchGDX",
+    "name": "Klooni 1010",
+    "generation": "NS1",
+    "license": "GPL-3.0",
+    "asset_id": 68992930,
+    "size": 26435006,
+    "url": "https://github.com/SwitchGDX/Klooni1010-SwitchGDX/releases/download/0.8.6/Klooni1010.nro",
+    "sha256": null,
+    "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim."
   }
 ]
