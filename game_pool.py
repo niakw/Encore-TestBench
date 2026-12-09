@@ -246,7 +246,7 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         return chosen
     selected = select_games(
         root, runnable,
-        focused=scope not in ("full", "ns1-graphics"),
+        focused=scope not in ("full", "ns1-graphics", "ns2-graphics", "ns2-vi2"),
         rotation=rotation)
     if scope == "ns2-graphics":
         # Keep the graphical NS2 scope strictly NS2, including after the last

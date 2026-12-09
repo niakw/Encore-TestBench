@@ -489,7 +489,7 @@ class Gate(unittest.TestCase):
         manifest = json.loads((ROOT / "games.json").read_text())
         # VI2 must retain ALL original active NS2 witnesses, even if a
         # new-title first-frame scope temporarily prioritizes a fresh NRO.
-        normal = select_games(ROOT, manifest, focused=True, rotation=0)
+        normal = select_games(ROOT, manifest, focused=False, rotation=0)
         vi2 = select_scope_games(ROOT, manifest, scope="ns2-vi2", rotation=0)
         self.assertTrue(vi2)
         self.assertEqual({g["id"] for g in vi2},
