@@ -1,0 +1,938 @@
+{
+  "schema": 1,
+  "policy": "candidate -> active only with an exact publisher release/NRO or extracted pinned archive, size and SHA-256; active -> graduated only with verified boot, genuine input-to-gameplay transitions, sustained correct frames, no crash/timeout and a reviewed immutable proof receipt. A menu, screenshot, compilation or CI success alone never graduates a title.",
+  "entries": [
+    {
+      "number": 1,
+      "id": "g001",
+      "name": "Nic Cage Eats Stuff (NCES)",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "PennyLoafer5/nces-switch2",
+      "url": "https://github.com/PennyLoafer5/nces-switch2",
+      "state": "active",
+      "witness_id": "ns2-nces"
+    },
+    {
+      "number": 2,
+      "id": "g002",
+      "name": "Chocolate Doom NX2",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "kurumuz/chocolate-doom-nx",
+      "url": "https://github.com/kurumuz/chocolate-doom-nx",
+      "state": "active",
+      "witness_id": "ns2-doom",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 3,
+      "id": "g003",
+      "name": "Cave Story — Ounce NXEngine",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "ya-v-ia/ounce-nxengine-evo",
+      "url": "https://github.com/ya-v-ia/ounce-nxengine-evo",
+      "state": "active",
+      "witness_id": "ns2-cavestory",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 4,
+      "id": "g004",
+      "name": "Celeste Classic NS2",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "justinthebergejr/Celeste-Classic-NS2",
+      "url": "https://github.com/justinthebergejr/Celeste-Classic-NS2",
+      "state": "candidate"
+    },
+    {
+      "number": 5,
+      "id": "g005",
+      "name": "Sonic Robo Blast 2 — Ounce",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "misshexa66/SRB2-Ounce",
+      "url": "https://github.com/misshexa66/SRB2-Ounce",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 6,
+      "id": "g006",
+      "name": "Dr. Robotnik's Ring Racers",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "misshexa66/RingRacers-Ounce",
+      "url": "https://github.com/misshexa66/RingRacers-Ounce",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 7,
+      "id": "g007",
+      "name": "Button Break Switch 2",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "StrongEnough295/ButtonBreakSwitch2",
+      "url": "https://github.com/StrongEnough295/ButtonBreakSwitch2",
+      "state": "active",
+      "witness_id": "ns2-buttonbreak"
+    },
+    {
+      "number": 8,
+      "id": "g008",
+      "name": "Super Mario War NS2",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "HunterMario/supermariowar-oz",
+      "url": "https://github.com/HunterMario/supermariowar-oz",
+      "state": "candidate"
+    },
+    {
+      "number": 9,
+      "id": "g009",
+      "name": "ounsu! — osu!lazer NS2",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "NoelleTGS/ounsu",
+      "url": "https://github.com/NoelleTGS/ounsu",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 10,
+      "id": "g010",
+      "name": "YataiDON",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "Yonokid/YataiDON",
+      "url": "https://github.com/Yonokid/YataiDON",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 11,
+      "id": "g011",
+      "name": "Tower of Slop — Tower of Heaven",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "oracleofseasons/tower-of-slop",
+      "url": "https://github.com/oracleofseasons/tower-of-slop",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 12,
+      "id": "g012",
+      "name": "SuperTuxKart",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "supertuxkart/stk-code",
+      "url": "https://github.com/supertuxkart/stk-code",
+      "state": "candidate"
+    },
+    {
+      "number": 13,
+      "id": "g013",
+      "name": "ClanBomber 2",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Mayo0x0/Clanbomber2-Nintendo-Switch-Port",
+      "url": "https://github.com/Mayo0x0/Clanbomber2-Nintendo-Switch-Port",
+      "state": "active",
+      "witness_id": "ns1-clanbomber"
+    },
+    {
+      "number": 14,
+      "id": "g014",
+      "name": "Super Haxagon",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "RedTopper/Super-Haxagon",
+      "url": "https://github.com/RedTopper/Super-Haxagon",
+      "state": "candidate"
+    },
+    {
+      "number": 15,
+      "id": "g015",
+      "name": "Bouncy Brawl",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "TechMaster85/bouncy_brawl",
+      "url": "https://github.com/TechMaster85/bouncy_brawl",
+      "state": "candidate"
+    },
+    {
+      "number": 16,
+      "id": "g016",
+      "name": "Hurrican",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "rsn8887/Hurrican",
+      "url": "https://github.com/rsn8887/Hurrican",
+      "state": "candidate"
+    },
+    {
+      "number": 17,
+      "id": "g017",
+      "name": "Triplane Turmoil",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "sergiou87/triplane-turmoil",
+      "url": "https://github.com/sergiou87/triplane-turmoil",
+      "state": "candidate"
+    },
+    {
+      "number": 18,
+      "id": "g018",
+      "name": "SuperTux Milestone 1",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "headshot2017/supertux-switch",
+      "url": "https://github.com/headshot2017/supertux-switch",
+      "state": "candidate"
+    },
+    {
+      "number": 19,
+      "id": "g019",
+      "name": "2048 — TooTallNate",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "TooTallNate/switch-2048",
+      "url": "https://github.com/TooTallNate/switch-2048",
+      "state": "candidate"
+    },
+    {
+      "number": 20,
+      "id": "g020",
+      "name": "Brogue Community Edition",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "capsterx-switch/BrogueCE",
+      "url": "https://github.com/capsterx-switch/BrogueCE",
+      "state": "candidate"
+    },
+    {
+      "number": 21,
+      "id": "g021",
+      "name": "Enigma",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "rsn8887/Enigma",
+      "url": "https://github.com/rsn8887/Enigma",
+      "state": "candidate"
+    },
+    {
+      "number": 22,
+      "id": "g022",
+      "name": "OpenTTD",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "rsn8887/OpenTTD",
+      "url": "https://github.com/rsn8887/OpenTTD",
+      "state": "candidate"
+    },
+    {
+      "number": 23,
+      "id": "g023",
+      "name": "Pixel Wheels",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "SwitchGDX/pixelwheels-switchgdx",
+      "url": "https://github.com/SwitchGDX/pixelwheels-switchgdx",
+      "state": "candidate"
+    },
+    {
+      "number": 24,
+      "id": "g024",
+      "name": "Unlucky",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "SwitchGDX/Unlucky-SwitchGDX",
+      "url": "https://github.com/SwitchGDX/Unlucky-SwitchGDX",
+      "state": "candidate"
+    },
+    {
+      "number": 25,
+      "id": "g025",
+      "name": "Pepper & Carrot Running Game",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX",
+      "url": "https://github.com/SwitchGDX/PepperAndCarrotRunningGame-SwitchGDX",
+      "state": "candidate"
+    },
+    {
+      "number": 26,
+      "id": "g026",
+      "name": "Klooni 1010",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "SwitchGDX/Klooni1010-SwitchGDX",
+      "url": "https://github.com/SwitchGDX/Klooni1010-SwitchGDX",
+      "state": "candidate"
+    },
+    {
+      "number": 27,
+      "id": "g027",
+      "name": "Flare — Empyrean Campaign",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Riviera71/Flare-Switch",
+      "url": "https://github.com/Riviera71/Flare-Switch",
+      "state": "candidate"
+    },
+    {
+      "number": 28,
+      "id": "g028",
+      "name": "2048 — Bernardo Giordano",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "BernardoGiordano/2048",
+      "url": "https://github.com/BernardoGiordano/2048",
+      "state": "active",
+      "witness_id": "ns1-2048"
+    },
+    {
+      "number": 29,
+      "id": "g029",
+      "name": "Space Game NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "vgmoose/space-nx",
+      "url": "https://github.com/vgmoose/space-nx",
+      "state": "active",
+      "witness_id": "ns1-space-nx"
+    },
+    {
+      "number": 30,
+      "id": "g030",
+      "name": "SuDokuL",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Mode8fx/SuDokuL",
+      "url": "https://github.com/Mode8fx/SuDokuL",
+      "state": "candidate"
+    },
+    {
+      "number": 31,
+      "id": "g031",
+      "name": "SudokuNX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "ZetaDesigns/SudokuNX",
+      "url": "https://github.com/ZetaDesigns/SudokuNX",
+      "state": "candidate"
+    },
+    {
+      "number": 32,
+      "id": "g032",
+      "name": "TetrisNX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "KranKRival/TetrisNX",
+      "url": "https://github.com/KranKRival/TetrisNX",
+      "state": "candidate"
+    },
+    {
+      "number": 33,
+      "id": "g033",
+      "name": "Shiromino",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Saaaahil/shiromino",
+      "url": "https://github.com/Saaaahil/shiromino",
+      "state": "candidate"
+    },
+    {
+      "number": 34,
+      "id": "g034",
+      "name": "SDL Snake",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "ev-wilt/SDL-Snake-Switch",
+      "url": "https://github.com/ev-wilt/SDL-Snake-Switch",
+      "state": "candidate"
+    },
+    {
+      "number": 35,
+      "id": "g035",
+      "name": "Snakey NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Teddy312/Snakey-NX",
+      "url": "https://github.com/Teddy312/Snakey-NX",
+      "state": "candidate"
+    },
+    {
+      "number": 36,
+      "id": "g036",
+      "name": "Pong NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "TheKgg/switch-pong",
+      "url": "https://github.com/TheKgg/switch-pong",
+      "state": "candidate"
+    },
+    {
+      "number": 37,
+      "id": "g037",
+      "name": "SDL Pong",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "I-EAT-CHEEZE-YO/switch_sdl_pong",
+      "url": "https://github.com/I-EAT-CHEEZE-YO/switch_sdl_pong",
+      "state": "candidate"
+    },
+    {
+      "number": 38,
+      "id": "g038",
+      "name": "ArkanoidNX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Manurocker95/ArkanoidNX",
+      "url": "https://github.com/Manurocker95/ArkanoidNX",
+      "state": "candidate"
+    },
+    {
+      "number": 39,
+      "id": "g039",
+      "name": "Connect 4 Dual Edition",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "LiquidFenrir/Connect-4-Dual-Edition",
+      "url": "https://github.com/LiquidFenrir/Connect-4-Dual-Edition",
+      "state": "candidate"
+    },
+    {
+      "number": 40,
+      "id": "g040",
+      "name": "SlitherlinkNX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Tardigrade-nx/SlitherlinkNX",
+      "url": "https://github.com/Tardigrade-nx/SlitherlinkNX",
+      "state": "candidate"
+    },
+    {
+      "number": 41,
+      "id": "g041",
+      "name": "Simon NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "K3yn/simon-nx",
+      "url": "https://github.com/K3yn/simon-nx",
+      "state": "candidate"
+    },
+    {
+      "number": 42,
+      "id": "g042",
+      "name": "Memory Game NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "K3yn/memory-game-nx",
+      "url": "https://github.com/K3yn/memory-game-nx",
+      "state": "candidate"
+    },
+    {
+      "number": 43,
+      "id": "g043",
+      "name": "Pickr",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "BernardoGiordano/Pickr",
+      "url": "https://github.com/BernardoGiordano/Pickr",
+      "state": "candidate"
+    },
+    {
+      "number": 44,
+      "id": "g044",
+      "name": "Tiles NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Cid2mizard/Tiles_NX",
+      "url": "https://github.com/Cid2mizard/Tiles_NX",
+      "state": "candidate"
+    },
+    {
+      "number": 45,
+      "id": "g045",
+      "name": "TIL NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Manurocker95/TIL_NX",
+      "url": "https://github.com/Manurocker95/TIL_NX",
+      "state": "candidate"
+    },
+    {
+      "number": 46,
+      "id": "g046",
+      "name": "T-Rekt NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Manurocker95/T-Rekt-NX",
+      "url": "https://github.com/Manurocker95/T-Rekt-NX",
+      "state": "candidate"
+    },
+    {
+      "number": 47,
+      "id": "g047",
+      "name": "What's in the Box NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Manurocker95/WhatsInTheBoxNX",
+      "url": "https://github.com/Manurocker95/WhatsInTheBoxNX",
+      "state": "candidate"
+    },
+    {
+      "number": 48,
+      "id": "g048",
+      "name": "MazeNX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "simontime/MazeNX",
+      "url": "https://github.com/simontime/MazeNX",
+      "state": "candidate"
+    },
+    {
+      "number": 49,
+      "id": "g049",
+      "name": "SDL Lopan",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Nop90-Switch/SDLLopan-SWITCH",
+      "url": "https://github.com/Nop90-Switch/SDLLopan-SWITCH",
+      "state": "candidate"
+    },
+    {
+      "number": 50,
+      "id": "g050",
+      "name": "PushA NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Maschell/PushA_NX",
+      "url": "https://github.com/Maschell/PushA_NX",
+      "state": "candidate"
+    },
+    {
+      "number": 51,
+      "id": "g051",
+      "name": "Dr. Driller",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "llakssz/Dr-Driller",
+      "url": "https://github.com/llakssz/Dr-Driller",
+      "state": "candidate"
+    },
+    {
+      "number": 52,
+      "id": "g052",
+      "name": "BomberManNX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "KranKRival/BomberManNX",
+      "url": "https://github.com/KranKRival/BomberManNX",
+      "state": "candidate"
+    },
+    {
+      "number": 53,
+      "id": "g053",
+      "name": "NX-DungeonRush",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "abysphalt/nx-DungeonRush",
+      "url": "https://github.com/abysphalt/nx-DungeonRush",
+      "state": "candidate"
+    },
+    {
+      "number": 54,
+      "id": "g054",
+      "name": "DinoRunNX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "HarryPeach/DinoRunNX",
+      "url": "https://github.com/HarryPeach/DinoRunNX",
+      "state": "candidate"
+    },
+    {
+      "number": 55,
+      "id": "g055",
+      "name": "Chunk Intercept",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "PappaSoul/ChunkIntercept",
+      "url": "https://github.com/PappaSoul/ChunkIntercept",
+      "state": "candidate"
+    },
+    {
+      "number": 56,
+      "id": "g056",
+      "name": "2Planes",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "mactec0/2Planes_SWITCH",
+      "url": "https://github.com/mactec0/2Planes_SWITCH",
+      "state": "candidate"
+    },
+    {
+      "number": 57,
+      "id": "g057",
+      "name": "A Square Astray",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "TheLogicMaster/A-Square-Astray-SwitchGDX",
+      "url": "https://github.com/TheLogicMaster/A-Square-Astray-SwitchGDX",
+      "state": "candidate"
+    },
+    {
+      "number": 58,
+      "id": "g058",
+      "name": "OpenSupaplex",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "sergiou87/open-supaplex",
+      "url": "https://github.com/sergiou87/open-supaplex",
+      "state": "candidate"
+    },
+    {
+      "number": 59,
+      "id": "g059",
+      "name": "Rocks'n'Diamonds",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "rsn8887/rocksndiamonds",
+      "url": "https://github.com/rsn8887/rocksndiamonds",
+      "state": "candidate"
+    },
+    {
+      "number": 60,
+      "id": "g060",
+      "name": "MirrorMagic",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "rsn8887/rocksndiamonds",
+      "url": "https://github.com/rsn8887/rocksndiamonds",
+      "state": "candidate",
+      "note": "Shares a repository with Rocks'n'Diamonds; distinct game behavior."
+    },
+    {
+      "number": 61,
+      "id": "g061",
+      "name": "Sonic Robo Blast 2 (NS1)",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Craftyawesome/SRB2",
+      "url": "https://github.com/Craftyawesome/SRB2",
+      "state": "candidate"
+    },
+    {
+      "number": 62,
+      "id": "g062",
+      "name": "Super Mario War NX (NS1)",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "p-sam/supermariowar-nx",
+      "url": "https://github.com/p-sam/supermariowar-nx",
+      "state": "candidate"
+    },
+    {
+      "number": 63,
+      "id": "g063",
+      "name": "Cave Story — NXEngine-evo (NS1)",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "carstene1ns/nxengine-evo",
+      "url": "https://github.com/carstene1ns/nxengine-evo",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 64,
+      "id": "g064",
+      "name": "Hydra Castle Labyrinth",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Rinnegatamante/HCL-Switch",
+      "url": "https://github.com/Rinnegatamante/HCL-Switch",
+      "state": "candidate"
+    },
+    {
+      "number": 65,
+      "id": "g065",
+      "name": "Super Methane Brothers",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "carstene1ns/super-methane-brothers",
+      "url": "https://github.com/carstene1ns/super-methane-brothers",
+      "state": "candidate"
+    },
+    {
+      "number": 66,
+      "id": "g066",
+      "name": "Taisei Project",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "taisei-project/taisei",
+      "url": "https://github.com/taisei-project/taisei",
+      "state": "candidate"
+    },
+    {
+      "number": 67,
+      "id": "g067",
+      "name": "OpenTyrian NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "theflippedbit/opentyrian-nx",
+      "url": "https://github.com/theflippedbit/opentyrian-nx",
+      "state": "candidate"
+    },
+    {
+      "number": 68,
+      "id": "g068",
+      "name": "Wiiero Switch",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "KeeganatorP/wiiero-switch",
+      "url": "https://github.com/KeeganatorP/wiiero-switch",
+      "state": "candidate"
+    },
+    {
+      "number": 69,
+      "id": "g069",
+      "name": "NZ:P — Zombies Portable",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "nzp-team/nzportable",
+      "url": "https://github.com/nzp-team/nzportable",
+      "state": "candidate"
+    },
+    {
+      "number": 70,
+      "id": "g070",
+      "name": "Mindustry",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "SwitchGDX/Mindustry-SwitchGDX",
+      "url": "https://github.com/SwitchGDX/Mindustry-SwitchGDX",
+      "state": "candidate"
+    },
+    {
+      "number": 71,
+      "id": "g071",
+      "name": "Shattered Pixel Dungeon",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "SwitchGDX/shattered-pixel-dungeon-switchgdx",
+      "url": "https://github.com/SwitchGDX/shattered-pixel-dungeon-switchgdx",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 72,
+      "id": "g072",
+      "name": "Bomberman GDX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "SwitchGDX/Bomberman-SwitchGDX",
+      "url": "https://github.com/SwitchGDX/Bomberman-SwitchGDX",
+      "state": "candidate"
+    },
+    {
+      "number": 73,
+      "id": "g073",
+      "name": "Friday Night Funkin'",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Slushi-Github/funkin-nx",
+      "url": "https://github.com/Slushi-Github/funkin-nx",
+      "state": "candidate"
+    },
+    {
+      "number": 74,
+      "id": "g074",
+      "name": "FNF — Switch Funkin'",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "Slushi-Github/Switch-Funkin",
+      "url": "https://github.com/Slushi-Github/Switch-Funkin",
+      "state": "candidate"
+    },
+    {
+      "number": 75,
+      "id": "g075",
+      "name": "McOsu NX",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "McKay42/McOsu-NX",
+      "url": "https://github.com/McKay42/McOsu-NX",
+      "state": "candidate"
+    },
+    {
+      "number": 76,
+      "id": "g076",
+      "name": "Button Break (NS1)",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "StrongEnough295/ButtonBreakSwitch",
+      "url": "https://github.com/StrongEnough295/ButtonBreakSwitch",
+      "state": "candidate"
+    },
+    {
+      "number": 77,
+      "id": "g077",
+      "name": "Doki Doki Literature Club LOVE",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "LukeZGD/DDLC-LOVE",
+      "url": "https://github.com/LukeZGD/DDLC-LOVE",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 78,
+      "id": "g078",
+      "name": "Chocolate Doom NX (NS1)",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "lantus/chocolate-doom-nx",
+      "url": "https://github.com/lantus/chocolate-doom-nx",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 79,
+      "id": "g079",
+      "name": "QuakespasmNX — Quake Shareware",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "fgsfdsfgs/QuakespasmNX",
+      "url": "https://github.com/fgsfdsfgs/QuakespasmNX",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 80,
+      "id": "g080",
+      "name": "NXQuake2 — Quake II Demo",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "fgsfdsfgs/nxquake2",
+      "url": "https://github.com/fgsfdsfgs/nxquake2",
+      "state": "candidate",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+    },
+    {
+      "number": 81,
+      "id": "g081",
+      "name": "StepMania",
+      "kind": "game",
+      "generation": "NS1",
+      "repo": "retronx-team/stepmania-nx",
+      "url": "https://github.com/retronx-team/stepmania-nx",
+      "state": "candidate"
+    },
+    {
+      "number": 82,
+      "id": "g082",
+      "name": "IZDOOM — version NS2 (format à qualifier)",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "byizmysh/IZDOOM",
+      "url": "https://github.com/byizmysh/IZDOOM",
+      "state": "candidate",
+      "note": "NS2 package format must be qualified; do not assume conventional NRO."
+    },
+    {
+      "number": 83,
+      "id": "t083",
+      "name": "OunceDonut",
+      "kind": "technical",
+      "generation": "NS2",
+      "repo": "Rix565/ouncedonut",
+      "url": "https://github.com/Rix565/ouncedonut",
+      "state": "candidate"
+    },
+    {
+      "number": 84,
+      "id": "t084",
+      "name": "Bad Apple!",
+      "kind": "technical",
+      "generation": "NS2",
+      "repo": "souldbminerr/bad-apple-switch",
+      "url": "https://github.com/souldbminerr/bad-apple-switch",
+      "state": "candidate"
+    },
+    {
+      "number": 85,
+      "id": "t085",
+      "name": "Ounce Devkit — Examples",
+      "kind": "technical",
+      "generation": "NS2",
+      "repo": "ouncebrew/ounce-devkit",
+      "url": "https://github.com/ouncebrew/ounce-devkit",
+      "state": "candidate"
+    },
+    {
+      "number": 86,
+      "id": "t086",
+      "name": "Switch Examples",
+      "kind": "technical",
+      "generation": "NS1",
+      "repo": "switchbrew/switch-examples",
+      "url": "https://github.com/switchbrew/switch-examples",
+      "state": "candidate"
+    },
+    {
+      "number": 87,
+      "id": "t087",
+      "name": "Dear ImGui Deko3D",
+      "kind": "technical",
+      "generation": "NS1",
+      "repo": "scturtle/imgui_deko3d_example",
+      "url": "https://github.com/scturtle/imgui_deko3d_example",
+      "state": "candidate"
+    },
+    {
+      "number": 88,
+      "id": "t088",
+      "name": "Game of Life",
+      "kind": "technical",
+      "generation": "NS1",
+      "repo": "Srynetix/libnx-gol",
+      "url": "https://github.com/Srynetix/libnx-gol",
+      "state": "candidate"
+    },
+    {
+      "number": 89,
+      "id": "t089",
+      "name": "Game Example",
+      "kind": "technical",
+      "generation": "NS1",
+      "repo": "Dontwait00/game-example",
+      "url": "https://github.com/Dontwait00/game-example",
+      "state": "candidate"
+    },
+    {
+      "number": 90,
+      "id": "t090",
+      "name": "LovePotion",
+      "kind": "technical",
+      "generation": "NS1",
+      "repo": "TurtleP/LovePotion",
+      "url": "https://github.com/TurtleP/LovePotion",
+      "state": "candidate"
+    },
+    {
+      "number": 91,
+      "id": "t091",
+      "name": "SwitchGDX",
+      "kind": "technical",
+      "generation": "NS1",
+      "repo": "SwitchGDX/switch-gdx",
+      "url": "https://github.com/SwitchGDX/switch-gdx",
+      "state": "candidate"
+    }
+  ]
+}
