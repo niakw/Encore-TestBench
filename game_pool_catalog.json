@@ -3010,7 +3010,7 @@
       "generation": "NS1",
       "repo": "LukeZGD/DDLC-LOVE",
       "url": "https://github.com/LukeZGD/DDLC-LOVE",
-      "state": "active",
+      "state": "validated",
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
       "witness_id": "ns1-ddlc",
       "runtime_diagnostic": {
@@ -3048,6 +3048,26 @@
         "original_ppm_verified": true,
         "reason": "Exactly two colors: 919040 black pixels and 2560 white pixels, all white confined to x=0..255,y=710..719 (256x10 bottom edge). No recognizable guest scene; video/composition milestone only.",
         "review_date": "2026-12-10"
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-ddlc",
+        "runtime": "linux_vulkan",
+        "run_id": 48433254578,
+        "run_attempt": 1,
+        "artifact_id": 16347886707,
+        "source_pair": {
+          "engine": "0ae5afce6194e8f44398491b52f25055171439fc",
+          "vendor": "203b21efe19f883400a5b5987b36f02b15248ef2",
+          "testbench": "2d187d574c6709a5b94c8aac377ce6074f3b7b9c"
+        },
+        "guest_sha256": "1e7cd43beee26ef28640a5cfaa4e33be86894bb2b07f3dcf08c5322cb5416992",
+        "frame_sha256": "b87b0999cf398988a9410126eea608179c3a2651721a8b7162b47723fd8fe517",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48433254578",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
