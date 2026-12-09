@@ -23,7 +23,8 @@
     "sha256": null,
     "note": "Historical first homebrew demonstrated by yuzu (2018); current corpus uses author release 1.1, not necessarily the identical historical build.",
     "reference": "https://yuzu-mirror.github.io/entry/yuzu-progress-report-2018-p1/",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-clanbomber",
@@ -193,7 +194,8 @@
     "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim.",
     "capture_nxlink": true,
     "diagnostic_note": "Single bounded guest stderr capture after confirmed clean ExitProcess before first frame; not gameplay proof.",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-snakey-nx",
@@ -208,7 +210,8 @@
     "note": "Publisher's exact standalone NRO release, asset ID and byte size verified from GitHub Releases. SHA-256 verified at download and retained in runtime proof; no gameplay claim.",
     "capture_nxlink": true,
     "diagnostic_note": "Single bounded guest stderr capture after confirmed clean ExitProcess before first frame; not gameplay proof.",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-klooni",
@@ -533,8 +536,9 @@
     "url": "https://github.com/KranKRival/BomberManNX/releases/download/1.0.0/BomberManNX.zip",
     "sha256": "7221fde305b6254e5607b12c9c55a05ce46b1e8eb135a6ecbd0676a75ccf95d3",
     "archive": "zip",
-    "diagnostic_priority": true,
-    "candidate_asset_nro": "BomberManNX/BomberManNX.nro"
+    "diagnostic_priority": false,
+    "candidate_asset_nro": "BomberManNX/BomberManNX.nro",
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-slitherlinknx",
@@ -678,6 +682,112 @@
     "url": "https://github.com/Riviera71/Flare-Switch/releases/download/1.11/flare-v1.11.zip",
     "archive": "zip",
     "candidate_asset_nro": "flare/flare.nro",
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
+  },
+  {
+    "id": "ns1-rocksndiamonds",
+    "name": "Rocks'n'Diamonds",
+    "generation": "NS1",
+    "repo": "rsn8887/rocksndiamonds",
+    "url": "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/rocksndiamonds.nro",
+    "size": 11260669,
+    "sha256": "a57db2583164f88823b89ef7fdf077f7bbea8ce11d474e3419ce3457b301034b",
+    "asset_sidecar": {
+      "url": "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/rocksndiamonds_data.zip",
+      "size": 1506209,
+      "sha256": "fea13389e5e5f828b726fab1299fc23c77c680c88b1ff53424d2b6c628947af1",
+      "folder": "rocksndiamonds",
+      "nro_filename": "rocksndiamonds.nro"
+    },
+    "asset_id": 37345906,
+    "license": "Verified official author release; guest input only, no redistribution",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-mirrormagic",
+    "name": "MirrorMagic",
+    "generation": "NS1",
+    "repo": "rsn8887/rocksndiamonds",
+    "url": "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/mirrormagic.nro",
+    "size": 11255096,
+    "sha256": "c55e1d4d3768912eb2d0561c7430b8472e16051e8ae6c9cbbd5bfab2aced51de",
+    "asset_sidecar": {
+      "url": "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/mirrormagic_data.zip",
+      "size": 1571524,
+      "sha256": "8128889374c9aed4bd2b3e0c94ff691d05be639f95de989b682a8fd490c2ccd4",
+      "folder": "mirrormagic",
+      "nro_filename": "mirrormagic.nro"
+    },
+    "asset_id": 37345866,
+    "license": "Verified official author release; guest input only, no redistribution",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-mindustry",
+    "name": "Mindustry",
+    "generation": "NS1",
+    "repo": "SwitchGDX/Mindustry-SwitchGDX",
+    "url": "https://github.com/SwitchGDX/Mindustry-SwitchGDX/releases/download/v147/Mindustry.nro",
+    "size": 186513277,
+    "sha256": "e3757341a4b809e002dd58401f2173185cfe239e279b1b8ce37a6ab108310b2d",
+    "asset_id": 233998905,
+    "license": "Verified official author release; guest input only, no redistribution",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-shattered",
+    "name": "Shattered Pixel Dungeon",
+    "generation": "NS1",
+    "repo": "SwitchGDX/shattered-pixel-dungeon-switchgdx",
+    "url": "https://github.com/SwitchGDX/shattered-pixel-dungeon-switchgdx/releases/download/v1.4.3/shattered-pixel-dungeon.nro",
+    "size": 177563802,
+    "sha256": "07f220d52631e88b4f2af40e3308c30c188fc985a66b59d7d20fa104b16844c9",
+    "asset_id": 92006971,
+    "license": "Verified official author release; guest input only, no redistribution",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-nzp",
+    "name": "NZ:P — Zombies Portable",
+    "generation": "NS1",
+    "repo": "nzp-team/nzportable",
+    "url": "https://github.com/nzp-team/nzportable/releases/download/nightly/nzportable-switch.zip",
+    "size": 85471701,
+    "sha256": "c7e3b083afa28de18f58475a447b1028e376dce0d1e7ed6af90fb82ef893efd6",
+    "asset_id": 820565298,
+    "archive": "zip",
+    "candidate_asset_nro": "nzportable/nzportable.nro",
+    "license": "Verified official author release; guest input only, no redistribution",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-srb2",
+    "name": "Sonic Robo Blast 2 (NS1)",
+    "generation": "NS1",
+    "repo": "Craftyawesome/SRB2",
+    "url": "https://github.com/Craftyawesome/SRB2/releases/download/v2.2.15-r4-switch/srb2switch22_2.2.15_r4.zip",
+    "size": 178285896,
+    "sha256": "b896638adb7bf4563b40042e22db875bb84a1589741332612e7b7961af2c9e31",
+    "asset_id": 525526903,
+    "archive": "zip",
+    "candidate_asset_nro": "switch/srb2switch22/srb2switch22.nro",
+    "license": "Verified official author release; guest input only, no redistribution",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-taisei",
+    "name": "Taisei Project",
+    "generation": "NS1",
+    "repo": "taisei-project/taisei",
+    "url": "https://github.com/taisei-project/taisei/releases/download/v1.4.6/Taisei-1.4.6-switch-aarch64.zip",
+    "size": 227759144,
+    "sha256": "eebf7b772ffdab2f27b9e34740f5321ae5d7bcbb85ea42eb9c66ecdf5ce992ad",
+    "asset_id": 499030296,
+    "archive": "zip",
+    "archive_sd_root": "taisei",
+    "candidate_asset_nro": "taisei.nro",
+    "license": "Verified official author release; guest input only, no redistribution",
     "diagnostic_priority": true
   }
 ]

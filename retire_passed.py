@@ -108,6 +108,13 @@ def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
         guest_sha = verified_nro_digest(game, nro_reason)
         if not frame or not guest_sha:
             continue
+        sidecar = game.get("asset_sidecar")
+        if sidecar is not None and (
+                not isinstance(sidecar, dict) or
+                case.get("asset_sidecar_sha256") != sidecar.get("sha256")):
+            # Successful executable recognition cannot establish that the
+            # original companion game data was present in the guest SD tree.
+            continue
         frame_sha = frame.group(1)
         image = archived / (str(gid) + ".ppm")
         if not image.is_file() or image.is_symlink() or image.stat().st_size != FRAME_BYTES:
@@ -131,6 +138,9 @@ def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
                       "NRO SHA-256 verified; not guest gameplay or PS5 proof."),
             "full_gameplay": False, "ps5_validated": False,
         }
+        if sidecar is not None:
+            proof["asset_sidecar_sha256"] = sidecar["sha256"]
+            proof["asset_sidecar_folder"] = sidecar["folder"]
         next_entry = dict(entry, state="validated", validation=proof)
         require_validation(next_entry)
         entry.update(state="validated", validation=proof)

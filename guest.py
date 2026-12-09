@@ -3,7 +3,8 @@
 import argparse
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import stat
 import sys
 import subprocess
 import tempfile
@@ -97,6 +98,66 @@ def prepare_doom_assets(folder):
     ):
         (folder / name).write_bytes(fetch_pinned(base + name, size, digest))
     return hashlib.sha256(wad).hexdigest()
+
+
+def prepare_sidecar_assets(game, folder):
+    """Unpack only a publisher-pinned game-data ZIP, preserving its SD layout.
+
+    The official game NRO is verified separately and never provided by the
+    sidecar. Reject unsafe paths, symlinks, duplicate/colliding names and
+    unbounded expansion before copying to any guest-visible staging tree.
+    """
+    sidecar = game["asset_sidecar"]
+    name = sidecar["folder"]
+    nro_name = sidecar["nro_filename"]
+    if (not isinstance(name, str) or not name or
+            not name.replace("-", "").replace("_", "").isalnum() or
+            not isinstance(nro_name, str) or not nro_name.endswith(".nro")
+            or "/" in nro_name or "\\" in nro_name):
+        raise ValueError("Invalid pinned sidecar folder or NRO filename")
+    payload = fetch_pinned(sidecar["url"], sidecar["size"], sidecar["sha256"])
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        files = []
+        seen = set()
+        total = 0
+        for member in archive.infolist():
+            pathname = member.filename
+            parts = PurePosixPath(pathname).parts
+            mode = stat.S_IFMT(member.external_attr >> 16)
+            if (not pathname or pathname.startswith("/") or
+                    "\\" in pathname or ":" in pathname or
+                    any(p in (".", "..") for p in parts) or
+                    len(pathname) > 240 or mode not in
+                    (0, stat.S_IFDIR, stat.S_IFREG)):
+                raise ValueError("Unsafe game sidecar ZIP member")
+            if member.is_dir():
+                continue
+            if (len(parts) < 2 or parts[0] != name or
+                    parts[-1].lower().endswith(".nro") or
+                    member.file_size > 32 * 1024 * 1024 or
+                    (member.compress_size == 0 and member.file_size != 0)):
+                raise ValueError("Invalid game data member or NRO in sidecar")
+            canonical = pathname.casefold()
+            if canonical in seen:
+                raise ValueError("Casefold collision in game sidecar")
+            seen.add(canonical)
+            total += member.file_size
+            if total > 64 * 1024 * 1024 or len(files) >= 4096:
+                raise ValueError("Game data ZIP expansion exceeds budget")
+            files.append((member, parts))
+        if not files:
+            raise ValueError("Empty game data ZIP")
+        # No writes are made before the whole sidecar path/type inventory
+        # has been validated. Files are staged in an isolated temporary tree.
+        for member, parts in files:
+            destination = folder.joinpath(*parts)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(member) as stream:
+                raw = stream.read(member.file_size + 1)
+            if len(raw) != member.file_size:
+                raise ValueError("Truncated game data member")
+            destination.write_bytes(raw)
+    return hashlib.sha256(payload).hexdigest()
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -287,6 +348,39 @@ def main():
                                      input_probe=(game["id"] == "ns2-cavestory"),
                                      timeout=ns2_capture_timeout)
             elif game["generation"] == "NS1":
+                stage_sidecar = None
+                if game.get("asset_sidecar") is not None:
+                    try:
+                        data_root = Path(retained.name) / (game["id"] + "-sidecar")
+                        item["asset_sidecar_sha256"] = prepare_sidecar_assets(
+                            game, data_root)
+                    except urllib.error.URLError as exc:
+                        item["reason"] = "Official game data unavailable: " + str(exc)
+                        continue
+                    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+                        item.update(status="FAIL",
+                                    reason="Pinned game data invalid: " + str(exc))
+                        continue
+                    sidecar = game["asset_sidecar"]
+                    def stage_sidecar(work, game_id=game["id"],
+                                      sidecar_folder=sidecar["folder"],
+                                      nro_filename=sidecar["nro_filename"]):
+                        original_nro = Path(retained.name) / (game_id + ".nro")
+                        directory = work / "user/sdmc/switch"
+                        shutil.copytree(
+                            Path(retained.name) / (game_id + "-sidecar"),
+                            directory, dirs_exist_ok=True)
+                        guest_nro = directory / sidecar_folder / nro_filename
+                        guest_nro.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(original_nro, guest_nro)
+                        with guest_nro.open("rb") as staged, original_nro.open("rb") as original:
+                            if hashlib.file_digest(staged, "sha256").digest() != hashlib.file_digest(original, "sha256").digest():
+                                raise ValueError("Sidecar-staged NRO changed")
+                        return guest_nro
+                    item["stage_contract"] = (
+                        "Official SHA-256-pinned sidecar unpacked under "
+                        "sdmc:/switch/" + sidecar["folder"] +
+                        " with separately verified original NRO")
                 # The first-frame GDX witness passed with authentic RomFS.
                 # This independent bounded pass requests Plus/A/A through
                 # the original host PadRead, then waits for a new compositor
@@ -298,7 +392,7 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=game["name"],
-                                     setup=stage_archive,
+                                     setup=stage_archive or stage_sidecar,
                                      expected_generation="NS1",
                                      host_players=game.get("host_players", 1),
                                      input_probe=(game["id"] == "ns1-buttonbreak" or post_input_probe),

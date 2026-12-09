@@ -692,7 +692,14 @@
       "url": "https://github.com/Riviera71/Flare-Switch",
       "state": "active",
       "witness_id": "ns1-flare",
-      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 136242238 bytes SHA-256 c42f36f9af0c72fa15f2759280a4f41eab1808590ee1c1bd7887e717d2d4e02e; source archive includes one NRO flare/flare.nro and associated game files. No guest Vulkan result yet."
+      "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 136242238 bytes SHA-256 c42f36f9af0c72fa15f2759280a4f41eab1808590ee1c1bd7887e717d2d4e02e; source archive includes one NRO flare/flare.nro and associated game files. No guest Vulkan result yet.",
+      "runtime_diagnostic": {
+        "run_id": 48414863188,
+        "artifact_id": 16339649469,
+        "status": "FIRST_FRAME_FAILED",
+        "reason": "Managed layer creation followed by exit before a completed guest image; require first-failure ownership check before rerun",
+        "ps5_validation": false
+      }
     },
     {
       "number": 28,
@@ -1526,7 +1533,14 @@
       "url": "https://github.com/KranKRival/BomberManNX",
       "state": "active",
       "witness_id": "ns1-bombermannx",
-      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 6032065 bytes, SHA-256 7221fde305b6254e5607b12c9c55a05ce46b1e8eb135a6ecbd0676a75ccf95d3, unique NRO BomberManNX/BomberManNX.nro; not yet executed in guest."
+      "note": "Official publisher ZIP verified by Actions #48412013591 (artifact #16338249419): exact 6032065 bytes, SHA-256 7221fde305b6254e5607b12c9c55a05ce46b1e8eb135a6ecbd0676a75ccf95d3, unique NRO BomberManNX/BomberManNX.nro; not yet executed in guest.",
+      "runtime_diagnostic": {
+        "run_id": 48414863188,
+        "artifact_id": 16339649469,
+        "status": "FIRST_FRAME_FAILED",
+        "reason": "Clean guest exit before a managed layer or guest image; require source-side startup failure classification before rerun",
+        "ps5_validation": false
+      }
     },
     {
       "number": 53,
@@ -1668,7 +1682,9 @@
       "generation": "NS1",
       "repo": "rsn8887/rocksndiamonds",
       "url": "https://github.com/rsn8887/rocksndiamonds",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-rocksndiamonds",
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet."
     },
     {
       "number": 60,
@@ -1678,8 +1694,9 @@
       "generation": "NS1",
       "repo": "rsn8887/rocksndiamonds",
       "url": "https://github.com/rsn8887/rocksndiamonds",
-      "state": "candidate",
-      "note": "Shares a repository with Rocks'n'Diamonds; distinct game behavior."
+      "state": "active",
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
+      "witness_id": "ns1-mirrormagic"
     },
     {
       "number": 61,
@@ -1689,7 +1706,9 @@
       "generation": "NS1",
       "repo": "Craftyawesome/SRB2",
       "url": "https://github.com/Craftyawesome/SRB2",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-srb2",
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet."
     },
     {
       "number": 62,
@@ -1770,7 +1789,9 @@
       "generation": "NS1",
       "repo": "taisei-project/taisei",
       "url": "https://github.com/taisei-project/taisei",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-taisei",
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet."
     },
     {
       "number": 67,
@@ -1830,7 +1851,9 @@
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
       "url": "https://github.com/nzp-team/nzportable",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-nzp",
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet."
     },
     {
       "number": 70,
@@ -1840,7 +1863,9 @@
       "generation": "NS1",
       "repo": "SwitchGDX/Mindustry-SwitchGDX",
       "url": "https://github.com/SwitchGDX/Mindustry-SwitchGDX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-mindustry",
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet."
     },
     {
       "number": 71,
@@ -1850,8 +1875,9 @@
       "generation": "NS1",
       "repo": "SwitchGDX/shattered-pixel-dungeon-switchgdx",
       "url": "https://github.com/SwitchGDX/shattered-pixel-dungeon-switchgdx",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
+      "witness_id": "ns1-shattered"
     },
     {
       "number": 72,

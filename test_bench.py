@@ -160,34 +160,87 @@ class Gate(unittest.TestCase):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
                      if e.get("witness_id")}
-        fresh = {"ns1-opentyrian", "ns1-supertux", "ns1-supermariowar",
-                 "ns1-hurrican", "ns1-openttd", "ns1-flare"}
-        former = {"ns1-broguece", "ns1-sdl-pong", "ns1-tilesnx",
-                  "ns1-triplane"}
+        fresh = {"ns1-rocksndiamonds", "ns1-mirrormagic",
+                 "ns1-mindustry", "ns1-shattered", "ns1-nzp",
+                 "ns1-srb2", "ns1-taisei"}
+        active_fresh = {gid for gid in fresh
+                        if catalogue[gid]["state"] == "active"}
         selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
-        ids = {x["id"] for x in selected}
-        self.assertTrue(ids <= {g["id"] for g in manifest
-                                if catalogue[g["id"]]["state"] == "active"})
-        self.assertFalse(ids & former)
-        self.assertFalse(ids & {"ns1-drdriller", "ns1-2planes",
-                                "ns1-sdl-lopan", "ns1-tetrisnx",
-                                "ns1-slitherlinknx"})
-        self.assertTrue(all(catalogue[g["id"]]["state"] == "validated"
-                            and catalogue[g["id"]]["post_input_pending"]
-                            for g in manifest if g["id"] in former))
+        selected_ids = {g["id"] for g in selected}
+        self.assertTrue(all(catalogue[gid]["state"] == "active"
+                            for gid in selected_ids))
+        self.assertTrue(all(not g.get("diagnostic_hold") for g in selected))
+        self.assertTrue(all(catalogue[gid].get("splash_only_observation") is None
+                            for gid in selected_ids))
+        if len(active_fresh) >= FOCUSED_GAME_LIMIT:
+            self.assertEqual(selected_ids, active_fresh)
         for game in manifest:
             if game["id"] in fresh:
-                self.assertEqual(game["archive"], "zip")
                 self.assertEqual(len(game["sha256"]), 64)
                 self.assertIn(catalogue[game["id"]]["state"],
                               ("active", "validated"))
+        for gid, folder in (("ns1-rocksndiamonds", "rocksndiamonds"),
+                            ("ns1-mirrormagic", "mirrormagic")):
+            game = next(g for g in manifest if g["id"] == gid)
+            self.assertEqual(game["asset_sidecar"]["folder"], folder)
+            self.assertEqual(len(game["asset_sidecar"]["sha256"]), 64)
+            self.assertTrue(game["asset_sidecar"]["url"].endswith("_data.zip"))
         self.assertEqual(catalogue["ns1-openttd"]["state"], "active")
-        self.assertTrue(catalogue["ns1-openttd"]["rejected_first_frame"]
-                        ["qualifying_pixels"] is False)
+        self.assertFalse(catalogue["ns1-openttd"]["rejected_first_frame"]
+                         ["qualifying_pixels"])
         self.assertTrue(next(g for g in manifest
                              if g["id"] == "ns1-openttd")["diagnostic_hold"])
-        self.assertTrue(fresh & {g["id"] for g in manifest})
+
+    def test_sidecar_zip_is_staged_with_data_and_never_accepted_unpinned(self):
+        import io
+        import zipfile
+        from unittest.mock import patch
+        from guest import prepare_sidecar_assets
+        from retire_passed import retire_verified
+
+        game = {
+            "id": "ns1-rocksndiamonds",
+            "asset_sidecar": {
+                "folder": "rocksndiamonds",
+                "nro_filename": "rocksndiamonds.nro",
+                "size": 100,
+                "sha256": "a" * 64,
+                "url": "https://github.com/rsn8887/rocksndiamonds/releases/download/1.15/rocksndiamonds_data.zip",
+            },
+        }
+        def archive_of(members):
+            stream = io.BytesIO()
+            with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
+                for path, data in members.items():
+                    archive.writestr(path, data)
+            return stream.getvalue()
+
+        with tempfile.TemporaryDirectory(prefix="encore-sidecar-test-") as tmp:
+            root = Path(tmp)
+            valid = archive_of({"rocksndiamonds/music/music.mod": b"original",
+                                "rocksndiamonds/levels/level1": b"one"})
+            with patch("guest.fetch_pinned", return_value=valid) as fetch:
+                result = prepare_sidecar_assets(game, root / "switch")
+            fetch.assert_called_once_with(
+                game["asset_sidecar"]["url"],
+                game["asset_sidecar"]["size"],
+                game["asset_sidecar"]["sha256"])
+            self.assertEqual(result, hashlib.sha256(valid).hexdigest())
+            self.assertEqual(
+                (root/"switch/rocksndiamonds/music/music.mod").read_bytes(),
+                b"original")
+            for bad in (
+                archive_of({"../escape": b"x"}),
+                archive_of({"mirrormagic/music/sound": b"wrong game"}),
+                archive_of({"rocksndiamonds/music/a.nro": b"wrong executable"}),
+                archive_of({"rocksndiamonds/music/Sound": b"one",
+                            "rocksndiamonds/music/sound": b"two"}),
+                archive_of({}),
+            ):
+                with patch("guest.fetch_pinned", return_value=bad):
+                    with self.assertRaises((ValueError, zipfile.BadZipFile)):
+                        prepare_sidecar_assets(game, root/"invalid")
 
     def test_guest_suite_status_matches_exact_executed_receipts(self):
         # Before the fix a successful 3-game run returned exit code 0 but
@@ -263,7 +316,7 @@ class Gate(unittest.TestCase):
         self.assertNotIn("ns1-klooni", {g["id"] for g in selected})
         without_priority = [dict(g, diagnostic_priority=False) for g in manifest]
         ordinary = select_scope_games(ROOT, without_priority, scope="ns1-graphics")
-        self.assertIn("ns1-space-nx", {g["id"] for g in ordinary})
+        self.assertNotIn("ns1-space-nx", {g["id"] for g in ordinary})
         self.assertNotIn("ns1-klooni", {g["id"] for g in ordinary})
         self.assertLessEqual(len(ordinary), FOCUSED_GAME_LIMIT)
 
@@ -483,6 +536,27 @@ class Gate(unittest.TestCase):
                 dict(c, reason="invalid NRO") if c["id"] == guest["id"] + "-input" else c
                 for c in report["cases"]])
             self.assertEqual(run(candidate, damaged), [])
+            # The presence of original game data must be authenticated
+            # independently from the NRO and PPM before automatic retirement.
+            with_data = [dict(g, asset_sidecar={"sha256": "f" * 64,
+                                                "folder": "pixelwheels"})
+                         if g["id"] == guest["id"] else g for g in manifest]
+            candidate = fresh_candidate()
+            self.assertEqual(retire_verified(
+                candidate, with_data, report, root, run_id=123,
+                attempt=1, artifact_id=456, testbench_sha="e" * 40), [])
+            marked = dict(report, cases=[
+                dict(c, asset_sidecar_sha256="f" * 64)
+                if c["id"] == guest["id"] else c
+                for c in report["cases"]])
+            self.assertEqual(retire_verified(
+                candidate, with_data, marked, root, run_id=123,
+                attempt=1, artifact_id=456, testbench_sha="e" * 40),
+                [guest["id"]])
+            validated = next(e for e in candidate["entries"]
+                             if e.get("witness_id") == guest["id"])
+            self.assertEqual(validated["validation"]["asset_sidecar_sha256"],
+                             "f" * 64)
 
 
     def test_zip_first_frame_retirement_requires_independent_archive_and_nro_receipts(self):

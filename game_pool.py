@@ -280,9 +280,14 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
             raise ValueError("No active NS2 VI2 witnesses to execute")
     if scope == "ns1-graphics":
         # Only unfinished authenticated NS1 NROs enter first-frame runs.
-        selected = [g for g in selected if g["generation"] == "NS1"]
+        catalogue = {e["witness_id"]: e for e in load_catalog(root)
+                     if e.get("witness_id")}
+        selected = [g for g in selected
+                    if g["generation"] == "NS1"
+                    and not g.get("diagnostic_hold")
+                    and catalogue[g["id"]].get("splash_only_observation") is None]
         if not selected:
-            raise ValueError("No active NS1 graphics witnesses to execute")
+            raise ValueError("No active unheld NS1 first-frame witnesses")
         # A known failed first frame is not an excuse to rerun it during
         # new-title qualification. Explicitly prioritize a bounded cohort
         # of *authenticated, still-active* NROs from the verified manifest.
