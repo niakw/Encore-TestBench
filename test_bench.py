@@ -377,7 +377,6 @@ class Gate(unittest.TestCase):
     def test_post_splash_input_scope_only_selects_existing_unfinished_witnesses(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
-        selected = select_scope_games(ROOT, manifest, scope="ns1-after-splash")
         expected = {id_ for id_, e in catalogue.items()
                     if ((e["state"] == "active"
                          and e.get("splash_only_observation") is not None)
@@ -385,6 +384,14 @@ class Gate(unittest.TestCase):
                             and e.get("post_input_pending") is True))
                     and e["generation"] == "NS1"
                     and e.get("post_input_observation") is None}
+        if not expected:
+            # Empty unfinished pool must fail closed instead of re-running
+            # seven previously reviewed post-input menus or stalling.
+            with self.assertRaisesRegex(
+                    ValueError, "No unfinished NS1 post-splash witnesses"):
+                select_scope_games(ROOT, manifest, scope="ns1-after-splash")
+            return
+        selected = select_scope_games(ROOT, manifest, scope="ns1-after-splash")
         self.assertEqual(len(selected), min(len(expected), FOCUSED_GAME_LIMIT))
         if len(expected) <= FOCUSED_GAME_LIMIT:
             self.assertEqual({g["id"] for g in selected}, expected)
