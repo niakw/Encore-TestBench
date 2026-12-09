@@ -1314,7 +1314,9 @@
       "generation": "NS1",
       "repo": "K3yn/memory-game-nx",
       "url": "https://github.com/K3yn/memory-game-nx",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-memorygame",
+      "note": "Homebrew App Store curator ZIP authenticated by published MD5 and pinned SHA-256 in TestBench #48418977329 artifact #16340159373; a single native NRO plus all packaged SD data, no first-frame/gameplay claim."
     },
     {
       "number": 43,
@@ -1324,7 +1326,9 @@
       "generation": "NS1",
       "repo": "BernardoGiordano/Pickr",
       "url": "https://github.com/BernardoGiordano/Pickr",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-pickr",
+      "note": "Homebrew App Store curator ZIP authenticated by published MD5 and pinned SHA-256 in TestBench #48418977329 artifact #16340159373; a single native NRO plus all packaged SD data, no first-frame/gameplay claim."
     },
     {
       "number": 44,
@@ -1824,7 +1828,9 @@
       "generation": "NS1",
       "repo": "abysphalt/nx-DungeonRush",
       "url": "https://github.com/abysphalt/nx-DungeonRush",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-dungeonrush",
+      "note": "Original GitHub release v1.2.1 NRO, size and SHA-256 verified by TestBench #48414522392 artifact; original NRO contains embedded RomFS per active upstream Makefile, untested in guest."
     },
     {
       "number": 54,
@@ -2124,8 +2130,9 @@
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
       "url": "https://github.com/carstene1ns/nxengine-evo",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Homebrew App Store curator ZIP authenticated by published MD5 and pinned SHA-256 in TestBench #48418977329 artifact #16340159373; a single native NRO plus all packaged SD data, no first-frame/gameplay claim.",
+      "witness_id": "ns1-nxengine"
     },
     {
       "number": 64,
@@ -2135,7 +2142,9 @@
       "generation": "NS1",
       "repo": "Rinnegatamante/HCL-Switch",
       "url": "https://github.com/Rinnegatamante/HCL-Switch",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-hcl",
+      "note": "Homebrew App Store curator ZIP authenticated by published MD5 and pinned SHA-256 in TestBench #48418977329 artifact #16340159373; a single native NRO plus all packaged SD data, no first-frame/gameplay claim."
     },
     {
       "number": 65,
@@ -2145,7 +2154,9 @@
       "generation": "NS1",
       "repo": "carstene1ns/super-methane-brothers",
       "url": "https://github.com/carstene1ns/super-methane-brothers",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-methanebros",
+      "note": "Homebrew App Store curator ZIP authenticated by published MD5 and pinned SHA-256 in TestBench #48418977329 artifact #16340159373; a single native NRO plus all packaged SD data, no first-frame/gameplay claim."
     },
     {
       "number": 66,
@@ -2526,8 +2537,9 @@
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
       "url": "https://github.com/fgsfdsfgs/nxquake2",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Homebrew App Store curator ZIP authenticated by published MD5 and pinned SHA-256 in TestBench #48418977329 artifact #16340159373; a single native NRO plus all packaged SD data, no first-frame/gameplay claim.",
+      "witness_id": "ns1-nxquake2"
     },
     {
       "number": 81,

@@ -118,6 +118,12 @@ def unpack_official_archive(archive, game, retained_path):
                 raise ValueError("Unsafe ZIP member file type")
             if member.is_dir():
                 continue
+            # The Homebrew App Store adds two install-manifest records outside
+            # the Switch SD layout. Verify the archive hash in full, but do
+            # not pass storefront metadata into the emulated game's SD card.
+            if (game.get("source_distribution") == "homebrew_appstore"
+                    and parts in (("manifest.install",), ("info.json",))):
+                continue
             if (member.file_size > 256 * 1024 * 1024 or
                     member.compress_size == 0 and member.file_size != 0):
                 raise ValueError("Oversized or invalid ZIP member")
@@ -246,6 +252,10 @@ static const char* DeclaredTarget(const std::vector<u8>& bytes) {
         release_digest=hashlib.sha256(data).hexdigest()
         if game["sha256"] and release_digest!=game["sha256"]:
             raise ValueError("Official release SHA-256 mismatch")
+        if game.get("source_distribution") == "homebrew_appstore":
+            if (not game.get("source_md5") or
+                    hashlib.md5(data).hexdigest() != game["source_md5"]):
+                raise ValueError("Homebrew store published MD5 mismatch")
         release_details = ""
         if game.get("archive") == "zip":
             if not game["sha256"]:

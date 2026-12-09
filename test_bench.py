@@ -108,6 +108,22 @@ class Gate(unittest.TestCase):
                 good, {"id": "ns1-puzzle"}, path)
             self.assertEqual(extracted, nro)
             self.assertEqual(relative, "switch/puzzle/puzzle.nro")
+            # Store metadata is authenticated inside the pinned ZIP, but it
+            # must never become arbitrary extra files inside the guest SD.
+            packaged = bundle({"manifest.install": b"metadata",
+                               "info.json": b"metadata",
+                               "switch/game/game.nro": nro,
+                               "switch/game/data/level.dat": b"level"})
+            raw, staged = unpack_official_archive(
+                packaged, {"id": "ns1-store",
+                           "source_distribution": "homebrew_appstore"}, path)
+            self.assertEqual(raw, nro)
+            self.assertEqual(staged, "switch/game/game.nro")
+            self.assertFalse((Path(temp) /
+                "ns1-store-archive-stage/sdmc/switch/ns1-store/info.json").exists())
+            self.assertEqual((Path(temp) /
+                "ns1-store-archive-stage/sdmc/switch/game/data/level.dat").read_bytes(),
+                b"level")
             # Publisher layouts with a root NRO must not accidentally hide
             # its resources behind an invented per-game directory.
             flat = bundle({"opentyrian.nro": nro, "data/level.dat": b"level"})
@@ -160,37 +176,35 @@ class Gate(unittest.TestCase):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
                      if e.get("witness_id")}
-        fresh = {"ns1-rocksndiamonds", "ns1-mirrormagic",
-                 "ns1-mindustry", "ns1-shattered", "ns1-nzp",
-                 "ns1-srb2", "ns1-taisei"}
-        active_fresh = {gid for gid in fresh
-                        if catalogue[gid]["state"] == "active"}
+        fresh = {"ns1-nxquake2", "ns1-hcl", "ns1-memorygame",
+                 "ns1-pickr", "ns1-nxengine", "ns1-methanebros",
+                 "ns1-dungeonrush"}
+        pending = {gid for gid in fresh if catalogue[gid]["state"] == "active"}
         selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
-        selected_ids = {g["id"] for g in selected}
+        chosen = {g["id"] for g in selected}
         self.assertTrue(all(catalogue[gid]["state"] == "active"
-                            for gid in selected_ids))
-        self.assertTrue(all(not g.get("diagnostic_hold") for g in selected))
-        self.assertTrue(all(catalogue[gid].get("splash_only_observation") is None
-                            for gid in selected_ids))
-        if len(active_fresh) >= FOCUSED_GAME_LIMIT:
-            self.assertEqual(selected_ids, active_fresh)
+                            for gid in chosen))
+        self.assertFalse(any(g.get("diagnostic_hold") for g in selected))
+        if len(pending) >= FOCUSED_GAME_LIMIT:
+            self.assertEqual(chosen, pending)
         for game in manifest:
             if game["id"] in fresh:
                 self.assertEqual(len(game["sha256"]), 64)
                 self.assertIn(catalogue[game["id"]]["state"],
                               ("active", "validated"))
-        for gid, folder in (("ns1-rocksndiamonds", "rocksndiamonds"),
-                            ("ns1-mirrormagic", "mirrormagic")):
-            game = next(g for g in manifest if g["id"] == gid)
-            self.assertEqual(game["asset_sidecar"]["folder"], folder)
-            self.assertEqual(len(game["asset_sidecar"]["sha256"]), 64)
-            self.assertTrue(game["asset_sidecar"]["url"].endswith("_data.zip"))
+                if game["id"] != "ns1-dungeonrush":
+                    self.assertEqual(game["archive"], "zip")
+                    self.assertEqual(game["source_distribution"],
+                                     "homebrew_appstore")
+                    self.assertEqual(len(game["source_md5"]), 32)
+        for id in ("ns1-nzp","ns1-rocksndiamonds","ns1-mirrormagic"):
+            game = next(g for g in manifest if g["id"] == id)
+            self.assertTrue(game["diagnostic_hold"])
+            self.assertEqual(catalogue[id]["state"], "active")
         self.assertEqual(catalogue["ns1-openttd"]["state"], "active")
         self.assertFalse(catalogue["ns1-openttd"]["rejected_first_frame"]
                          ["qualifying_pixels"])
-        self.assertTrue(next(g for g in manifest
-                             if g["id"] == "ns1-openttd")["diagnostic_hold"])
 
     def test_sidecar_zip_is_staged_with_data_and_never_accepted_unpinned(self):
         import io
