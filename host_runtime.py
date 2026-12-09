@@ -1310,21 +1310,42 @@ def ns2_gpu_image_boundary(stderr):
     pattern = (r"^EDEN_HOST_GPU_SOURCE stage=pre_vi2_readback visit=(1|4|120)"
                r" width=(\d+) height=(\d+) pixels=(\d+)"
                r" different=(\d+) first=([0-9a-f]{2}):([0-9a-f]{2}):"
-               r"([0-9a-f]{2}):([0-9a-f]{2})$")
-    # The source log never qualifies the guest's finished screenshot.
+               r"([0-9a-f]{2}):([0-9a-f]{2})"
+               r" format=(\d+) rgb_valid=([01]) alpha_valid=([01])"
+               r" rgb_diff=(\d+) alpha_diff=(\d+)"
+               r" rgb_nonzero=(\d+) alpha_nonzero=(\d+)$")
+    # Full-pixel variation can be caused entirely by alpha. Only a
+    # supported unpacked RGB8 format may certify variation in color data.
+    # Neither fact qualifies an actual frame captured after VI2.
     result = []
     observed = set()
     for match in re.finditer(pattern, stderr, re.MULTILINE):
         visit, width, height, pixels, different = (int(match[i]) for i in range(1, 6))
+        fmt, rgb_valid, alpha_valid, rgb_diff, alpha_diff, rgb_nonzero, alpha_nonzero = (
+            int(match[i]) for i in range(10, 17))
         if (visit in observed or width == 0 or height == 0 or
-                pixels != width * height or different > pixels):
+                pixels != width * height or different > pixels or
+                rgb_diff > pixels or alpha_diff > pixels or
+                rgb_nonzero > pixels or alpha_nonzero > pixels or
+                (not rgb_valid and (rgb_diff or rgb_nonzero)) or
+                (not alpha_valid and (alpha_diff or alpha_nonzero)) or
+                (alpha_valid and not rgb_valid)):
             raise ValueError("Invalid/duplicate NS2 GPU source readback receipt")
         observed.add(visit)
         result.append({
             "layer_visit": visit, "width": width, "height": height,
             "pixels": pixels, "different_from_first_pixel": different,
             "source_image": "NONUNIFORM" if different else "UNIFORM",
-            "first_pixel_raw": ":".join(match.groups()[5:]),
+            "first_pixel_raw": ":".join(match.groups()[5:9]),
+            "pixel_format": fmt,
+            "rgb_image": ("UNKNOWN" if not rgb_valid else
+                          "NONUNIFORM" if rgb_diff else "UNIFORM"),
+            "alpha_image": ("UNKNOWN" if not alpha_valid else
+                            "NONUNIFORM" if alpha_diff else "UNIFORM"),
+            "rgb_different_from_first": rgb_diff if rgb_valid else None,
+            "alpha_different_from_first": alpha_diff if alpha_valid else None,
+            "rgb_nonzero_pixels": rgb_nonzero if rgb_valid else None,
+            "alpha_nonzero_pixels": alpha_nonzero if alpha_valid else None,
             "qualification": "GPU-SOURCE DIAGNOSTIC ONLY; not a rendered guest frame",
         })
     return result
