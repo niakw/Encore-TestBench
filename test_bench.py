@@ -250,6 +250,26 @@ class Gate(unittest.TestCase):
                 for c in report["cases"]])
             self.assertEqual(run(candidate, damaged), [])
 
+    def test_first_low_unmapped_write_is_preserved_once_with_producer_pc(self):
+        # The real G11 callback emits this one-shot receipt. Check the
+        # on-disk scanner that will preserve it after a large noisy guest log.
+        original = ("[   2.454903] Core.ARM <Error> "
+                    "core/arm/dynarmic/g11/arm_dynarmic_64_host_normal.cpp:101:MemoryWrite64: "
+                    "EDEN_GUEST_FIRST_UNMAPPED_WRITE core=1 pc=0x00000080fcae1c "
+                    "lr=0x00000080fcae1c sp=0x000010a2a37b10 "
+                    "address=0x1103f0 bytes=8 value=0x00002102b9d810 "
+                    "x0=0x00000000001103e0 x1=0x0000000000000001")
+        with tempfile.TemporaryDirectory(prefix="encore-first-unmapped-write-") as tmp:
+            root = Path(tmp)
+            for name in ("result.tsv", "stderr.log"):
+                (root / name).write_text("")
+            (root / "eden_log.txt").write_text(
+                original + "\\n" + original.replace("0x1103f0", "0x1104f0") + "\\n")
+            frontier = scan_runtime_streams(
+                root / "result.tsv", root / "stderr.log", root / "eden_log.txt")
+            self.assertEqual(frontier["first_unmapped_write"], original)
+            self.assertEqual(frontier["last_record"].count("EDEN_GUEST_FIRST_UNMAPPED_WRITE"), 1)
+
     def test_guest_first_low_read_records_real_pc_without_guest_success(self):
         record = ("[  7.649990] Core.ARM <Error> "
                   "EDEN_GUEST_FIRST_UNMAPPED_READ core=2"

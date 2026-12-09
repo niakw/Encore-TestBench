@@ -298,6 +298,7 @@ def main():
                     ("last_stage", "Dernier jalon observé (stderr ; début ≠ fin)"),
                     ("first_critical", "Premier Critical conservé (journal invité)"),
                     ("first_error", "Premier Error conservé (peut être récupérable)"),
+                    ("first_unmapped_write", "Première écriture non mappée : PC producteur invité"),
                     ("last_ipc_reply", "Dernière réponse IPC NS2 observée"),
                     ("last_syncpoint_target", "Dernière réservation de syncpoint observée"),
                     ("last_syncpoint_query", "Dernière lecture de syncpoint observée"),

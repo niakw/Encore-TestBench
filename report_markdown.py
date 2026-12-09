@@ -33,7 +33,8 @@ def diagnostic_match(line, pattern):
 
 
 FRONTIER_KEYS = ("last_pass", "first_fail", "last_stage", "first_critical", "first_error",
-                 "last_record", "last_ipc_reply", "last_syncpoint_target", "last_syncpoint_query")
+                 "first_unmapped_write", "last_record", "last_ipc_reply",
+                 "last_syncpoint_target", "last_syncpoint_query")
 
 
 def scan_runtime_streams(result, stderr, guest_log):
@@ -67,6 +68,8 @@ def scan_runtime_streams(result, stderr, guest_log):
                         found.setdefault("first_critical", line[:1000])
                     elif record.group(1) == "Error":
                         found.setdefault("first_error", line[:1000])
+                    if record.group(1) == "Error" and "EDEN_GUEST_FIRST_UNMAPPED_WRITE " in line:
+                        found.setdefault("first_unmapped_write", line[:1000])
                     for key, marker in (("last_ipc_reply", "EDEN_HOST_NS2_IPC_REPLY "),
                                         ("last_syncpoint_target", "EDEN_HOST_NS2_SYNCPT_TARGET "),
                                         ("last_syncpoint_query", "EDEN_HOST_NS2_SYNCPT_QUERY ")):
@@ -155,11 +158,15 @@ def runtime_frontier(paths):
                                if RUNTIME_RECORD.match(line).group(1) == "Critical"), None)
         first_error = next((line for line in records
                             if RUNTIME_RECORD.match(line).group(1) == "Error"), None)
+        first_unmapped_write = next((line for line in records
+                                     if RUNTIME_RECORD.match(line).group(1) == "Error"
+                                     and "EDEN_GUEST_FIRST_UNMAPPED_WRITE " in line), None)
         last_pass = next((line for line in reversed(receipts) if line.endswith("\tPASS")), None)
         if receipts or stages or records:
             return {"last_pass": last_pass, "first_fail": first_fail,
                     "last_stage": stages[-1] if stages else None,
                     "first_critical": first_critical, "first_error": first_error,
+                    "first_unmapped_write": first_unmapped_write,
                     "last_record": records[-1] if records else None}
     return {}
 
