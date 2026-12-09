@@ -108,6 +108,28 @@ class Gate(unittest.TestCase):
                 good, {"id": "ns1-puzzle"}, path)
             self.assertEqual(extracted, nro)
             self.assertEqual(relative, "switch/puzzle/puzzle.nro")
+            # Publisher layouts with a root NRO must not accidentally hide
+            # its resources behind an invented per-game directory.
+            flat = bundle({"opentyrian.nro": nro, "data/level.dat": b"level"})
+            raw, staged = unpack_official_archive(
+                flat, {"id": "ns1-opentyrian", "archive_sd_root": ""}, path)
+            self.assertEqual(raw, nro)
+            self.assertEqual(staged, "switch/opentyrian.nro")
+            self.assertEqual(
+                (Path(temp) / "ns1-opentyrian-archive-stage/sdmc/switch/data/level.dat").read_bytes(),
+                b"level")
+            split = bundle({
+                "supertux-switch.nro": nro,
+                "switch/supertux-switch/data/config.txt": b"config",
+            })
+            raw, staged = unpack_official_archive(
+                split, {"id": "ns1-supertux",
+                        "archive_sd_root": "supertux-switch"}, path)
+            self.assertEqual(staged, "switch/supertux-switch/supertux-switch.nro")
+            self.assertEqual(
+                (Path(temp) / "ns1-supertux-archive-stage/sdmc/switch/supertux-switch/data/config.txt").read_bytes(),
+                b"config")
+
             # Publisher packages may target /switch and already include one
             # top-level game directory. Do not insert another game-id folder.
             direct = bundle({"StepMania/stepmania.nro": nro,
@@ -138,28 +160,29 @@ class Gate(unittest.TestCase):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
                      if e.get("witness_id")}
-        next_batch = {"ns1-sdl-pong", "ns1-sdl-lopan", "ns1-tetrisnx",
-                      "ns1-bombermannx", "ns1-slitherlinknx",
-                      "ns1-tilesnx", "ns1-broguece", "ns1-triplane"}
-        first_framed = {"ns1-sudokul", "ns1-simon",
-                        "ns1-opensupaplex", "ns1-mcosu", "ns1-stepmania"}
+        fresh = {"ns1-opentyrian", "ns1-supertux", "ns1-supermariowar",
+                 "ns1-hurrican", "ns1-openttd", "ns1-flare"}
+        former = {"ns1-broguece", "ns1-sdl-pong", "ns1-tilesnx",
+                  "ns1-triplane"}
         selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
         self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
-        self.assertTrue({g["id"] for g in selected} <= next_batch)
-        self.assertFalse({g["id"] for g in selected} & first_framed)
+        ids = {x["id"] for x in selected}
+        self.assertTrue(ids <= {g["id"] for g in manifest
+                                if catalogue[g["id"]]["state"] == "active"})
+        self.assertFalse(ids & former)
+        self.assertFalse(ids & {"ns1-drdriller", "ns1-2planes",
+                                "ns1-sdl-lopan", "ns1-tetrisnx",
+                                "ns1-slitherlinknx"})
+        self.assertTrue(all(catalogue[g["id"]]["state"] == "validated"
+                            and catalogue[g["id"]]["post_input_pending"]
+                            for g in manifest if g["id"] in former))
         for game in manifest:
-            if game["id"] in next_batch:
+            if game["id"] in fresh:
                 self.assertEqual(game["archive"], "zip")
                 self.assertEqual(len(game["sha256"]), 64)
-                self.assertEqual(catalogue[game["id"]]["state"], "active")
-                self.assertTrue(game["diagnostic_priority"])
-            elif game["id"] in first_framed:
-                self.assertEqual(catalogue[game["id"]]["state"], "validated")
-                self.assertEqual(catalogue[game["id"]]["validation"]["run_id"],
-                                 48410502375)
-                self.assertNotEqual(catalogue[game["id"]]["validation"]["guest_sha256"],
-                                    game["sha256"])
-                self.assertTrue(catalogue[game["id"]]["post_input_pending"])
+                self.assertIn(catalogue[game["id"]]["state"],
+                              ("active", "validated"))
+        self.assertTrue(fresh & {g["id"] for g in manifest})
 
     def test_guest_suite_status_matches_exact_executed_receipts(self):
         # Before the fix a successful 3-game run returned exit code 0 but

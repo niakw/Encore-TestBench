@@ -146,6 +146,17 @@ def unpack_official_archive(archive, game, retained_path):
                 return PurePosixPath(*parts[1:])
             if shared_root:
                 return PurePosixPath("switch", *parts)
+            # Some official ZIPs place the NRO at archive root while storing
+            # resources under an explicit switch/title directory. A verified
+            # staging hint preserves the upstream SD path, never game bytes.
+            sd_root = game.get("archive_sd_root")
+            if sd_root is not None:
+                if (not isinstance(sd_root, str) or
+                        (sd_root and ("/" in sd_root or "\\" in sd_root or
+                                      sd_root in (".", "..") or ":" in sd_root))):
+                    raise ValueError("Invalid publisher SD root hint")
+                return (PurePosixPath("switch", sd_root, *parts) if sd_root
+                        else PurePosixPath("switch", *parts))
             return PurePosixPath("switch", game["id"], *parts)
 
         relative_nro = relative_sd_path(nro_members[0][1])

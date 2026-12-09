@@ -503,8 +503,9 @@
     "url": "https://github.com/Nop90-Switch/SDLLopan-SWITCH/releases/download/v1.0/SDLLopan-switch-v1.0.zip",
     "sha256": "9fa6e79e80a92baee628b30642b449ebe17699fdaaec63706d19bc2f15fa01ba",
     "archive": "zip",
-    "diagnostic_priority": true,
-    "candidate_asset_nro": "switch/SDLlopan/SDLLopan.nro"
+    "diagnostic_priority": false,
+    "candidate_asset_nro": "switch/SDLlopan/SDLLopan.nro",
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-tetrisnx",
@@ -517,8 +518,9 @@
     "url": "https://github.com/KranKRival/TetrisNX/releases/download/1.0.0/TetrisNX.zip",
     "sha256": "733dce4ded4baa1c756a3fe704394057a8ee78d3ed60a7877afc74678063f2dc",
     "archive": "zip",
-    "diagnostic_priority": true,
-    "candidate_asset_nro": "TetrisNX/TetrisNX.nro"
+    "diagnostic_priority": false,
+    "candidate_asset_nro": "TetrisNX/TetrisNX.nro",
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-bombermannx",
@@ -545,8 +547,9 @@
     "url": "https://github.com/Tardigrade-nx/SlitherlinkNX/releases/download/1.1/SlitherlinkNX_v1.1.zip",
     "sha256": "a77643864b54176bc825ae0e224ffc7ac56b8651aac3879c7024dc44e2dcd280",
     "archive": "zip",
-    "diagnostic_priority": true,
-    "candidate_asset_nro": "SlitherlinkNX/SlitherlinkNX.nro"
+    "diagnostic_priority": false,
+    "candidate_asset_nro": "SlitherlinkNX/SlitherlinkNX.nro",
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-tilesnx",
@@ -589,5 +592,91 @@
     "archive": "zip",
     "diagnostic_priority": true,
     "candidate_asset_nro": "switch/triplane-turmoil/triplane-turmoil.nro"
+  },
+  {
+    "id": "ns1-opentyrian",
+    "name": "OpenTyrian NX",
+    "generation": "NS1",
+    "repo": "theflippedbit/opentyrian-nx",
+    "license": "Public official publisher ZIP; used for testing, no binary redistribution",
+    "asset_id": 11362100,
+    "size": 7855344,
+    "sha256": "6a7d975b5c209e40bebcad5970f1d2ee0051bebc8620ed78162ae609f043e77f",
+    "url": "https://github.com/theflippedbit/opentyrian-nx/releases/download/v1.0.0/opentyrian-nx-v1.0.0.zip",
+    "archive": "zip",
+    "candidate_asset_nro": "opentyrian.nro",
+    "diagnostic_priority": true,
+    "archive_sd_root": ""
+  },
+  {
+    "id": "ns1-supertux",
+    "name": "SuperTux Milestone 1",
+    "generation": "NS1",
+    "repo": "headshot2017/supertux-switch",
+    "license": "Public official publisher ZIP; used for testing, no binary redistribution",
+    "asset_id": 149655142,
+    "size": 11852443,
+    "sha256": "777c1477e7c30cae373e96017a48b679540d478e722c5b04488aa1efed6879e4",
+    "url": "https://github.com/headshot2017/supertux-switch/releases/download/v0.1.1b/supertux-switch.zip",
+    "archive": "zip",
+    "candidate_asset_nro": "supertux-switch.nro",
+    "diagnostic_priority": true,
+    "archive_sd_root": "supertux-switch"
+  },
+  {
+    "id": "ns1-supermariowar",
+    "name": "Super Mario War NX NS1",
+    "generation": "NS1",
+    "repo": "p-sam/supermariowar-nx",
+    "license": "Public official publisher ZIP; used for testing, no binary redistribution",
+    "asset_id": 11021583,
+    "size": 17162450,
+    "sha256": "547ed9dc19704217174c89e1624e818881622417b148c89ac752a3dea9f58915",
+    "url": "https://github.com/p-sam/supermariowar-nx/releases/download/2.0.0-nx2/smw-2.0.0-nx2.zip",
+    "archive": "zip",
+    "candidate_asset_nro": "smw/smw.nro",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-hurrican",
+    "name": "Hurrican",
+    "generation": "NS1",
+    "repo": "rsn8887/Hurrican",
+    "license": "Public official publisher ZIP; used for testing, no binary redistribution",
+    "asset_id": 148813846,
+    "size": 42752036,
+    "sha256": "8e4773e8cdde8c08d61b40d3dc1c6bbd8f6901c169c43c9d4054e894f2613604",
+    "url": "https://github.com/rsn8887/Hurrican/releases/download/v1.04-Switch/Hurrican_1.04_switch.zip",
+    "archive": "zip",
+    "candidate_asset_nro": "Hurrican/Hurrican.nro",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-openttd",
+    "name": "OpenTTD",
+    "generation": "NS1",
+    "repo": "rsn8887/OpenTTD",
+    "license": "Public official publisher ZIP; used for testing, no binary redistribution",
+    "asset_id": 36624164,
+    "size": 75685473,
+    "sha256": "9f04df610742d5ca9df8966f5150799f76344f90f48723c7e410939d0a648c69",
+    "url": "https://github.com/rsn8887/OpenTTD/releases/download/v1.07-switch/openttd_1.07_switch.zip",
+    "archive": "zip",
+    "candidate_asset_nro": "openttd/openttd.nro",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-flare",
+    "name": "Flare — Empyrean Campaign",
+    "generation": "NS1",
+    "repo": "Riviera71/Flare-Switch",
+    "license": "Public official publisher ZIP; used for testing, no binary redistribution",
+    "asset_id": 17668587,
+    "size": 136242238,
+    "sha256": "c42f36f9af0c72fa15f2759280a4f41eab1808590ee1c1bd7887e717d2d4e02e",
+    "url": "https://github.com/Riviera71/Flare-Switch/releases/download/1.11/flare-v1.11.zip",
+    "archive": "zip",
+    "candidate_asset_nro": "flare/flare.nro",
+    "diagnostic_priority": true
   }
 ]
