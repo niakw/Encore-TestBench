@@ -351,7 +351,7 @@
     "url": "https://github.com/llakssz/Dr-Driller/releases/download/0.6/DrDriller.nro",
     "sha256": "bf7a9203068b66946fe333758de65e37080480e63f5f041bad17fff8cb55df4c",
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
-    "diagnostic_priority": true,
+    "diagnostic_priority": false,
     "capture_nxlink": true
   },
   {
@@ -365,7 +365,8 @@
     "url": "https://github.com/mactec0/2Planes_SWITCH/releases/download/1.0.1/2PlanesSwitch.nro",
     "sha256": "52e22ed7c8c07ae157576d436c35e897b9c62a4f08d9f32323912537020311cb",
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
-    "diagnostic_priority": false
+    "diagnostic_priority": true,
+    "host_players": 2
   },
   {
     "id": "ns2-izdoom",
