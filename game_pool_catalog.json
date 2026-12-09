@@ -665,7 +665,7 @@
       "generation": "NS1",
       "repo": "Manurocker95/ArkanoidNX",
       "url": "https://github.com/Manurocker95/ArkanoidNX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-arkanoidnx",
       "disqualified_validation": {
         "reason": "2026-12-09 review: same near-flat white/dithered 4-color PPM observed in three unrelated NS1 games; no game imagery established.",
@@ -689,6 +689,26 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-arkanoidnx",
+        "runtime": "linux_vulkan",
+        "run_id": 48384266338,
+        "run_attempt": 1,
+        "artifact_id": 16325712462,
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "961c65b1e82a00d5b1f0e940e9e8554c513d530d"
+        },
+        "guest_sha256": "78ed9d66dcf21ab3484f484cdb1bceaaefee83011c8bbff8196db2a5bcc55a5b",
+        "frame_sha256": "4cbc925b23a9dcaac83c98233297cc687835719dcbbe2129f7158bac558d6105",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48384266338",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -780,8 +800,28 @@
       "generation": "NS1",
       "repo": "Manurocker95/TIL_NX",
       "url": "https://github.com/Manurocker95/TIL_NX",
-      "state": "active",
-      "witness_id": "ns1-tilnx"
+      "state": "validated",
+      "witness_id": "ns1-tilnx",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-tilnx",
+        "runtime": "linux_vulkan",
+        "run_id": 48384266338,
+        "run_attempt": 1,
+        "artifact_id": 16325712462,
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "961c65b1e82a00d5b1f0e940e9e8554c513d530d"
+        },
+        "guest_sha256": "ea8042bdb7e284bf082cec70953ebd5ad002641a648db32ca37eba428cda1f89",
+        "frame_sha256": "4cbc925b23a9dcaac83c98233297cc687835719dcbbe2129f7158bac558d6105",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48384266338",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 46,
@@ -791,7 +831,7 @@
       "generation": "NS1",
       "repo": "Manurocker95/T-Rekt-NX",
       "url": "https://github.com/Manurocker95/T-Rekt-NX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-trekt",
       "disqualified_validation": {
         "reason": "2026-12-09 review: same near-flat white/dithered 4-color PPM observed in three unrelated NS1 games; no game imagery established.",
@@ -815,6 +855,26 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-trekt",
+        "runtime": "linux_vulkan",
+        "run_id": 48384266338,
+        "run_attempt": 1,
+        "artifact_id": 16325712462,
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "961c65b1e82a00d5b1f0e940e9e8554c513d530d"
+        },
+        "guest_sha256": "cc40ef5598e5cd8e21ed0856f45c998676b5cdcd550ffb407665876e7722b1d9",
+        "frame_sha256": "4cbc925b23a9dcaac83c98233297cc687835719dcbbe2129f7158bac558d6105",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48384266338",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -825,7 +885,7 @@
       "generation": "NS1",
       "repo": "Manurocker95/WhatsInTheBoxNX",
       "url": "https://github.com/Manurocker95/WhatsInTheBoxNX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-whatsbox",
       "disqualified_validation": {
         "reason": "2026-12-09 review: same near-flat white/dithered 4-color PPM observed in three unrelated NS1 games; no game imagery established.",
@@ -849,6 +909,26 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-whatsbox",
+        "runtime": "linux_vulkan",
+        "run_id": 48384266338,
+        "run_attempt": 1,
+        "artifact_id": 16325712462,
+        "source_pair": {
+          "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "961c65b1e82a00d5b1f0e940e9e8554c513d530d"
+        },
+        "guest_sha256": "e06a141a5f9b9ae05e7ecd5fff6710d44b54e4350cca56fdf9b2a97e9eb59e83",
+        "frame_sha256": "9890531cc7005c82cb4736b3d46300ef9d5276dc685063555afc6f90ce6ad0c7",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48384266338",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
