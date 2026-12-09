@@ -250,7 +250,9 @@
         "scope": "Integrated Linux Vulkan NS1 nonuniform image and clean exit; not input-driven gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "post_input_pending": true,
+      "post_input_diagnostic_intent": "First source-authenticated Linux Vulkan image already validated; now require native host PadRead guest NPad publication followed by a NEW capture. No gameplay or PS5 proof claimed."
     },
     {
       "number": 14,
@@ -1826,7 +1828,9 @@
         "frame_sha256": "9216930e8da6d5374cf68e1624c1d17bbc2ad7ff0c8d544f9636180505c0f984",
         "scene": "MazeNX real welcome screen with controls and Press A to start",
         "qualification": "First frame only; not level gameplay or PS5"
-      }
+      },
+      "post_input_pending": true,
+      "post_input_diagnostic_intent": "First source-authenticated Linux Vulkan image already validated; now require native host PadRead guest NPad publication followed by a NEW capture. No gameplay or PS5 proof claimed."
     },
     {
       "number": 49,
