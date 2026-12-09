@@ -88,7 +88,8 @@
     "url": "https://github.com/ya-v-ia/ounce-nxengine-evo/releases/download/v2.6.5-oz/Ounce-NXEngine-Evo-2.6.5.nro",
     "sha256": "47d456b3b221db54b6a2f8ada0d0c56549f90f9d0a8808df1ce1bb440256e30f",
     "note": "Native Ounce port of freeware Cave Story engine. No redistribution; original game asset rights separate from engine license.",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns2-doom",
@@ -101,7 +102,8 @@
     "url": "https://github.com/kurumuz/chocolate-doom-nx/releases/download/20261114/doom.nro",
     "sha256": "fead81ce9a3c6303f874453c6e402a62a350c9b42a9b5a3384b3fbfb56310108",
     "note": "Native Switch 2 OpenGL ES port. Graphical Linux observation uses separately downloaded, SHA-256-pinned BSD-licensed Freedoom 0.13.0 and publisher configuration. NRO default process metadata is not NS2 proof.",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-bouncy-brawl",
@@ -466,7 +468,8 @@
     "url": "https://github.com/Yonokid/YataiDON/releases/download/latest/YataiDON-Switch2.zip",
     "sha256": "2c403b7d20edf5df1464da247fc20f625dd7431b307642106cf3463f595b5da8",
     "archive": "zip",
-    "diagnostic_priority": true
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns2-supermariowar",
@@ -479,7 +482,8 @@
     "url": "https://github.com/HunterMario/supermariowar-oz/releases/download/2.0.0-oz5/supermariowar-oz.zip",
     "sha256": "baac1fb1c7df8ee4518007501c1431d677925bb5fe491236d77f11ef17f679c9",
     "archive": "zip",
-    "diagnostic_priority": true
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-sdl-pong",
@@ -1006,5 +1010,19 @@
     },
     "diagnostic_priority": true,
     "license": "Authentic public author release or verified homebrew appstore; original shareware or Freedoom independently pinned; binary not redistributed"
+  },
+  {
+    "id": "ns2-srb2-ounce",
+    "name": "Sonic Robo Blast 2 — Ounce",
+    "generation": "NS2",
+    "repo": "misshexa66/SRB2-Ounce",
+    "asset_id": 742094047,
+    "url": "https://github.com/misshexa66/SRB2-Ounce/releases/download/v2.2.15/SRB2-v2215-Ounce.zip",
+    "size": 181136482,
+    "sha256": "019885900eb5429f29c6607df1b52dc5885e6fe064a4563079bef0c763977982",
+    "archive": "zip",
+    "diagnostic_priority": true,
+    "candidate_asset_nro": "switch/srb2-ounce/srb2-ounce.nro",
+    "license": "Original publisher SHA-256-pinned native libounce release. Full game data staged under SD; no binary redistribution"
   }
 ]
