@@ -13,7 +13,7 @@ from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence,focused_guest_ids
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
-from game_pool import load_catalog, select_games, require_proof, require_validation, FOCUSED_GAME_LIMIT, RECEIPTS, GATES
+from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, FOCUSED_GAME_LIMIT, RECEIPTS, GATES
 from retire_passed import retire_verified
 
 ROOT=Path(__file__).resolve().parent
@@ -269,6 +269,24 @@ class Gate(unittest.TestCase):
                 root / "result.tsv", root / "stderr.log", root / "eden_log.txt")
             self.assertEqual(frontier["first_unmapped_write"], original)
             self.assertEqual(frontier["last_record"].count("EDEN_GUEST_FIRST_UNMAPPED_WRITE"), 1)
+
+    def test_vi2_scope_never_replays_unrelated_ns1_and_preserves_receipt_inventory(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        normal = select_scope_games(ROOT, manifest, scope="ns2-graphics", rotation=0)
+        vi2 = select_scope_games(ROOT, manifest, scope="ns2-vi2", rotation=0)
+        self.assertTrue(vi2)
+        self.assertEqual({g["id"] for g in vi2},
+                         {g["id"] for g in normal if g["generation"] == "NS2"})
+        self.assertTrue(all(g["generation"] == "NS2" for g in vi2))
+        expected = {"host-runtime-link", "host-runtime-ipc-fixture"}
+        expected.update(g["id"] for g in vi2)
+        expected.update(g["id"] + "-input" for g in vi2)
+        self.assertEqual(focused_guest_ids(ROOT, manifest, scope="ns2-vi2"),
+                         expected)
+        self.assertNotIn("ns1-space-nx", expected)
+        self.assertNotIn("ns1-pixelwheels", expected)
+        with self.assertRaisesRegex(ValueError, "Invalid TestBench scope"):
+            select_scope_games(ROOT, manifest, scope="invalid")
 
     def test_guest_first_low_read_records_real_pc_without_guest_success(self):
         record = ("[  7.649990] Core.ARM <Error> "

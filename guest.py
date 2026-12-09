@@ -12,7 +12,7 @@ import io
 import shutil
 import zipfile
 from game_input import inspect_release
-from game_pool import select_games
+from game_pool import select_scope_games
 import urllib.request
 import urllib.error
 from urllib.parse import urlparse
@@ -65,18 +65,18 @@ def main():
     p.add_argument("--engine", required=True, type=Path)
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--host-report", type=Path)
-    p.add_argument("--scope", choices=("full", "ns2-graphics"), default="full")
+    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2"), default="full")
     args = p.parse_args()
-    focused = args.scope == "ns2-graphics"
+    focused = args.scope != "full"
     # The prior 30-second NS2 witness reached QueueBuffer only at its deadline.
     # Observe the first compositor transition within one bounded, uniform window.
     # Keep the independent NS1 control at 30 seconds; never relax the frame oracle.
     ns2_capture_timeout = 60 if focused else 90
     # A reviewed bounded targeted PASS exits routine rotation. Full gameplay
     # graduation remains an independent, stricter claim; no 2048 exception.
-    games = select_games(ROOT, json.loads((ROOT / "games.json").read_text()),
-                         focused=focused,
-                         rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
+    games = select_scope_games(ROOT, json.loads((ROOT / "games.json").read_text()),
+                               scope=args.scope,
+                               rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
     engine, out = args.engine.resolve(), args.output.resolve()
     if out.is_relative_to(engine):
         p.error("output must be outside engine")

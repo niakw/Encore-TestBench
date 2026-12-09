@@ -204,6 +204,18 @@ def select_games(root, runnable, focused=False, rotation=0):
         raise ValueError("Incomplete focused rotation capacity")
     return chosen
 
+def select_scope_games(root, runnable, *, scope="full", rotation=0):
+    """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
+    if scope not in ("full", "ns2-graphics", "ns2-vi2"):
+        raise ValueError("Invalid TestBench scope")
+    selected = select_games(root, runnable, focused=scope != "full", rotation=rotation)
+    if scope == "ns2-vi2":
+        selected = [g for g in selected if g["generation"] == "NS2"]
+        if not selected:
+            raise ValueError("No active NS2 VI2 witnesses to execute")
+    return selected
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent
     entries = load_catalog(root)

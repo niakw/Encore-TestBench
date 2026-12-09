@@ -23,10 +23,11 @@ on:
         options:
           - full
           - ns2-graphics
+          - ns2-vi2
         default: full
 env:
   # Keep ordinary pushes focused; opt into a one-shot full audit with [full-bench].
-  AUDIT_SCOPE: ${{ inputs.scope || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
+  AUDIT_SCOPE: ${{ inputs.scope || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2') || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
 permissions:
   contents: read
 concurrency:

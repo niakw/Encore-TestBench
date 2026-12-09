@@ -118,11 +118,11 @@ def diagnostic_cases(report, kind, game_ids):
             if c["status"] in ("FAIL", "TIMEOUT", "BLOCKED")
             and not (kind == "guest" and c["id"] in game_ids and c["status"] == "BLOCKED")]
 
-def focused_guest_ids(root, runnable):
-    """Match guest.py's actual selected programs, not a stale report subset."""
-    from game_pool import select_games
-    games = select_games(root, runnable, focused=True,
-                         rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
+def focused_guest_ids(root, runnable, scope="ns2-graphics"):
+    """Match the EXACT game selection made by guest.py on this run."""
+    from game_pool import select_scope_games
+    games = select_scope_games(root, runnable, scope=scope,
+                               rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
     # All selected games use their own Vulkan case; no fixed 2048 receipt.
     selected = {"host-runtime-link", "host-runtime-ipc-fixture"}
     selected.update(game["id"] + "-input" for game in games)
@@ -174,9 +174,9 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--incoming",type=Path,required=True)
     p.add_argument("--job-result",required=True)
-    p.add_argument("--scope", choices=("full", "ns2-graphics"), default="full")
+    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2"), default="full")
     a=p.parse_args()
-    focused=a.scope=="ns2-graphics"
+    focused=a.scope!="full"
     run,attempt,sha=(os.environ[k] for k in ("GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","GITHUB_SHA"))
     repo=os.environ["GITHUB_REPOSITORY"]
     if not run.isdigit() or not attempt.isdigit() or not SHA.fullmatch(sha) or not REPO.fullmatch(repo):
@@ -192,7 +192,7 @@ def main():
     selected = {
         "host": {"boot-canonical-host-configure", "ns2-ampere-vulkan-semaphore",
                  "ns2-gpfifo-coherent-resume", "gpu-vulkan-present-handoff", "ns2-vi2-present-order"},
-        "guest": focused_guest_ids(Path(__file__).resolve().parent, games),
+        "guest": focused_guest_ids(Path(__file__).resolve().parent, games, scope=a.scope),
         "radv": set(),
     } if focused else expected
     if focused:
@@ -210,7 +210,9 @@ def main():
          "> [!IMPORTANT]", "> Un test de source ou un témoin compilé ne valide pas l'exécution d'un jeu. Les résultats NS1, NS2 et GPU matériel restent distincts.", "",
          "## 1. Synthèse", "", "| Périmètre | Résultat | Réussis | Échecs | Bloqués / autres |", "|---|---|---:|---:|---:|"]
     if focused:
-        out[2] += " — qualification graphique ciblée (rotation NS1/NS2, sans témoins déjà validés)"
+        out[2] += (" — qualification VI2 NS2 uniquement (sans relecture des crashs NS1)"
+                   if a.scope == "ns2-vi2" else
+                   " — qualification graphique ciblée (rotation NS1/NS2, sans témoins déjà validés)")
         out[8:8] = ["> Les contrôles hors périmètre sont NON TESTÉS pour ce SHA ; aucun ancien PASS n’est réutilisé. Un résultat ciblé ne valide pas l’audit intégral."]
     for k,s in suites.items():
         n=Counter(c["status"] for c in s["cases"])
