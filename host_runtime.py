@@ -1351,6 +1351,41 @@ def ns2_gpu_image_boundary(stderr):
     return result
 
 
+
+def ns2_gpu_tic_resolution(stderr):
+    """Report actual Vulkan image-view resolution, not shader declarations.
+
+    Native tracing samples at most twelve early draw configurations. A NULL
+    view identifies a missing sampled resource at that draw; it does not
+    establish why the guest TIC is invalid or predict the next game frame.
+    """
+    pattern = (r"^EDEN_HOST_GPU_TIC stage=resolved pipeline=([0-9a-f]{16})"
+               r" descriptors=(\d+) null=(\d+) first_index=(\d+)"
+               r" first_view=(\d+) first_sampler=(\d+)"
+               r" tic_limit=(\d+) tsc_limit=(\d+)$")
+    rows = []
+    for match in re.finditer(pattern, stderr, re.MULTILINE):
+        pipeline = match[1]
+        total, null, tic, view, sampler, tic_limit, tsc_limit = (
+            int(match[i]) for i in range(2, 9))
+        if total <= 0 or null > total or tic > tic_limit:
+            raise ValueError("Invalid native graphics TIC resolution receipt")
+        rows.append({
+            "pipeline_hash": pipeline,
+            "image_view_descriptors": total,
+            "null_image_views": null,
+            "first_tic_index": tic,
+            "first_image_view": view,
+            "first_sampler": sampler,
+            "resolution": "ALL_NULL" if null == total else
+                          "PARTIAL_NULL" if null else "ALL_RESOLVED",
+            "qualification": "GPU TIC DIAGNOSTIC ONLY; not rendered guest pixels",
+        })
+        if len(rows) > 12:
+            raise ValueError("Unbounded native graphics TIC receipts")
+    return rows
+
+
 def ns2_gpu_draw_coverage(stderr):
     """Report exact Vulkan occlusion query results, not pipeline admission.
 
@@ -1614,6 +1649,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 stderr.read_text(errors="replace"))
                             if coverage:
                                 case.setdefault("gpu_draw_coverage", []).extend(coverage)
+                            tic_receipts = ns2_gpu_tic_resolution(
+                                stderr.read_text(errors="replace"))
+                            if tic_receipts:
+                                case.setdefault("gpu_tic_resolution", []).extend(tic_receipts)
                         except (OSError, ValueError) as error:
                             case.setdefault("diagnostic_capture_errors", []).append(
                                 "GPU source: " + str(error)[:250])
