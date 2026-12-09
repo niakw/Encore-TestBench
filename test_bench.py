@@ -20,7 +20,7 @@ class Gate(unittest.TestCase):
             return ("EDEN_HOST_GPU_TIC stage=resolved pipeline=a2119cff35055351"
                     f" descriptors=1 null={null} first_index={first_index}"
                     f" first_view={first_view} first_sampler=1"
-                    " tic_limit=1023 tsc_limit=4095\\n")
+                    " tic_limit=1023 tsc_limit=4095\n")
         # A shader's texture declaration alone cannot certify a bound image.
         blank = ns2_gpu_tic_resolution(receipt(1, 0, 0))
         resolved = ns2_gpu_tic_resolution(receipt(0, 7, 42))
@@ -30,7 +30,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(resolved[0]["first_image_view"], 42)
         self.assertIn("DIAGNOSTIC ONLY", resolved[0]["qualification"])
         self.assertEqual(ns2_gpu_tic_resolution(
-            "EDEN_HOST_GPU_SHADER stage=resources textures=1\\n"), [])
+            "EDEN_HOST_GPU_SHADER stage=resources textures=1\n"), [])
         with self.assertRaisesRegex(ValueError, "Invalid"):
             ns2_gpu_tic_resolution(receipt(2, 0, 0))
         with self.assertRaisesRegex(ValueError, "Invalid"):
