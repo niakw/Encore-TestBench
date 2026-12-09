@@ -1782,13 +1782,14 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         if digest(launch_path) != before:
                             raise ValueError("Staged guest executable differs from verified input")
                 args = [str(binary), str(launch_path), "--game", "--vulkan"]
+                launch_guest_args = guest_args
                 if nxlink_capture:
                     # libnx nxlinkSetup consumes the final XXXXXXXX_NXLINK_ argv
                     # element before the game sees argv. 0100007f is 127.0.0.1
                     # in the Switch AArch64 little-endian in_addr representation.
-                    guest_args = (guest_args + " " if guest_args else "") + "0100007f_NXLINK_"
-                if guest_args is not None:
-                    args.extend(("--guest-args", guest_args))
+                    launch_guest_args = (guest_args + " " if guest_args else "") + "0100007f_NXLINK_"
+                if launch_guest_args is not None:
+                    args.extend(("--guest-args", launch_guest_args))
                 result, stderr = work/"result.tsv", work/"stderr.log"
                 guest_log = work/"user/log/eden_log.txt"
                 trace_dir = out/"runtime-traces"/case["id"]/f"capture-{sample}"
