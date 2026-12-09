@@ -48,7 +48,7 @@
     {
       "number": 3,
       "id": "g003",
-      "name": "Cave Story — Ounce NXEngine",
+      "name": "Cave Story \u2014 Ounce NXEngine",
       "kind": "game",
       "generation": "NS2",
       "repo": "ya-v-ia/ounce-nxengine-evo",
@@ -70,7 +70,7 @@
     {
       "number": 5,
       "id": "g005",
-      "name": "Sonic Robo Blast 2 — Ounce",
+      "name": "Sonic Robo Blast 2 \u2014 Ounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "misshexa66/SRB2-Ounce",
@@ -133,7 +133,7 @@
     {
       "number": 9,
       "id": "g009",
-      "name": "ounsu! — osu!lazer NS2",
+      "name": "ounsu! \u2014 osu!lazer NS2",
       "kind": "game",
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
@@ -155,7 +155,7 @@
     {
       "number": 11,
       "id": "g011",
-      "name": "Tower of Slop — Tower of Heaven",
+      "name": "Tower of Slop \u2014 Tower of Heaven",
       "kind": "game",
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
@@ -299,7 +299,7 @@
     {
       "number": 19,
       "id": "g019",
-      "name": "2048 — TooTallNate",
+      "name": "2048 \u2014 TooTallNate",
       "kind": "game",
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
@@ -484,7 +484,7 @@
     {
       "number": 27,
       "id": "g027",
-      "name": "Flare — Empyrean Campaign",
+      "name": "Flare \u2014 Empyrean Campaign",
       "kind": "game",
       "generation": "NS1",
       "repo": "Riviera71/Flare-Switch",
@@ -494,7 +494,7 @@
     {
       "number": 28,
       "id": "g028",
-      "name": "2048 — Bernardo Giordano",
+      "name": "2048 \u2014 Bernardo Giordano",
       "kind": "game",
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
@@ -603,8 +603,28 @@
       "generation": "NS1",
       "repo": "TheKgg/switch-pong",
       "url": "https://github.com/TheKgg/switch-pong",
-      "state": "active",
-      "witness_id": "ns1-pong"
+      "state": "validated",
+      "witness_id": "ns1-pong",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-pong",
+        "runtime": "linux_vulkan",
+        "run_id": 48374886529,
+        "run_attempt": 1,
+        "artifact_id": 16322480317,
+        "source_pair": {
+          "engine": "7c6e509512d4d183c2efca776a59a104b813187f",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "ca5b17ac6f8743f69505ea5ff7b0c5ab0c3ca4dd"
+        },
+        "guest_sha256": "1ea2a4fa6faadfdc02a3ea3cf4df2f17cacffbdd22b5248007ab2acc7b28ec58",
+        "frame_sha256": "8cfedaffe9ffb31d2cee89a5793322e4cdd43be992bdeda35bc1ee20d6320a73",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48374886529",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 37,
@@ -624,8 +644,28 @@
       "generation": "NS1",
       "repo": "Manurocker95/ArkanoidNX",
       "url": "https://github.com/Manurocker95/ArkanoidNX",
-      "state": "active",
-      "witness_id": "ns1-arkanoidnx"
+      "state": "validated",
+      "witness_id": "ns1-arkanoidnx",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-arkanoidnx",
+        "runtime": "linux_vulkan",
+        "run_id": 48374886529,
+        "run_attempt": 1,
+        "artifact_id": 16322480317,
+        "source_pair": {
+          "engine": "7c6e509512d4d183c2efca776a59a104b813187f",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "ca5b17ac6f8743f69505ea5ff7b0c5ab0c3ca4dd"
+        },
+        "guest_sha256": "78ed9d66dcf21ab3484f484cdb1bceaaefee83011c8bbff8196db2a5bcc55a5b",
+        "frame_sha256": "447366ed2555d39043ceef485099d72aaf6e88bba493acbd3cb7d0e2747ae7c8",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48374886529",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 39,
@@ -635,8 +675,28 @@
       "generation": "NS1",
       "repo": "LiquidFenrir/Connect-4-Dual-Edition",
       "url": "https://github.com/LiquidFenrir/Connect-4-Dual-Edition",
-      "state": "active",
-      "witness_id": "ns1-connect4"
+      "state": "validated",
+      "witness_id": "ns1-connect4",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-connect4",
+        "runtime": "linux_vulkan",
+        "run_id": 48374886529,
+        "run_attempt": 1,
+        "artifact_id": 16322480317,
+        "source_pair": {
+          "engine": "7c6e509512d4d183c2efca776a59a104b813187f",
+          "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
+          "testbench": "ca5b17ac6f8743f69505ea5ff7b0c5ab0c3ca4dd"
+        },
+        "guest_sha256": "380322a805aad33272cf961d6f525c26d1bf635d7da4d5df7b2ab130c8a69268",
+        "frame_sha256": "23ebf8ac7651411220824e1519a4d587c5b15524721f1a68c9179374f775b286",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48374886529",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 40,
@@ -872,7 +932,7 @@
     {
       "number": 63,
       "id": "g063",
-      "name": "Cave Story — NXEngine-evo (NS1)",
+      "name": "Cave Story \u2014 NXEngine-evo (NS1)",
       "kind": "game",
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
@@ -933,7 +993,7 @@
     {
       "number": 69,
       "id": "g069",
-      "name": "NZ:P — Zombies Portable",
+      "name": "NZ:P \u2014 Zombies Portable",
       "kind": "game",
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
@@ -984,7 +1044,7 @@
     {
       "number": 74,
       "id": "g074",
-      "name": "FNF — Switch Funkin'",
+      "name": "FNF \u2014 Switch Funkin'",
       "kind": "game",
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
@@ -1057,7 +1117,7 @@
     {
       "number": 79,
       "id": "g079",
-      "name": "QuakespasmNX — Quake Shareware",
+      "name": "QuakespasmNX \u2014 Quake Shareware",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
@@ -1068,7 +1128,7 @@
     {
       "number": 80,
       "id": "g080",
-      "name": "NXQuake2 — Quake II Demo",
+      "name": "NXQuake2 \u2014 Quake II Demo",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
@@ -1089,7 +1149,7 @@
     {
       "number": 82,
       "id": "g082",
-      "name": "IZDOOM — version NS2 (format à qualifier)",
+      "name": "IZDOOM \u2014 version NS2 (format \u00e0 qualifier)",
       "kind": "game",
       "generation": "NS2",
       "repo": "byizmysh/IZDOOM",
@@ -1120,7 +1180,7 @@
     {
       "number": 85,
       "id": "t085",
-      "name": "Ounce Devkit — Examples",
+      "name": "Ounce Devkit \u2014 Examples",
       "kind": "technical",
       "generation": "NS2",
       "repo": "ouncebrew/ounce-devkit",
