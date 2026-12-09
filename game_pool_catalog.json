@@ -1200,6 +1200,16 @@
             "run_id": 48391538714,
             "artifact_id": 16329157480,
             "outcome": "NS1 guest ExitProcess before first Vulkan frame; no GPU crash confirmed"
+          },
+          {
+            "run_id": 48404163530,
+            "artifact_id": 16336011357,
+            "outcome": "NS1 guest exited before Vulkan frame with two signed-in host pads; both pads opened; 16 null NPad shared-memory warnings"
+          },
+          {
+            "run_id": 48405092299,
+            "artifact_id": 16336506612,
+            "outcome": "System ARUID core shared-memory allocation C++ fix built on Linux; 2Planes still exited before frame with 16 null NPad warnings. Guest root cause unresolved"
           }
         ],
         "source_upstream": "mactec0/2Planes_SWITCH src/Game.cpp",
@@ -1207,9 +1217,10 @@
         "candidate_validation": {
           "scope": "ns1-graphics",
           "host_players": 2,
-          "engine": "5825781b1cd0fd1087e99104d79db311d515faa9",
-          "vendor": "5098d0fd246c6783d42a56dd64f3872557adcf18",
-          "console": "not tested"
+          "engine": "d4e55bf0e80633342dbbc5c69a42bb599b5d57fd",
+          "vendor": "895ff0c579f09af0055dee211ddc42652c1942ed",
+          "console": "not tested",
+          "diagnostic_goal": "Identify actual HID applet allocation result, ARUID, and whether NPad activation skipped assignment"
         }
       }
     },
