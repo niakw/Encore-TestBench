@@ -63,7 +63,7 @@
     {
       "number": 3,
       "id": "g003",
-      "name": "Cave Story — Ounce NXEngine",
+      "name": "Cave Story \u2014 Ounce NXEngine",
       "kind": "game",
       "generation": "NS2",
       "repo": "ya-v-ia/ounce-nxengine-evo",
@@ -79,7 +79,7 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
         },
         "ppm_sha256": "516aae883660dd1e5920012c274fec48acd17e566a8de06f8db8c731beb9b0bb",
-        "scene": "Cave Story NS2 LOADING… in unverified host capture",
+        "scene": "Cave Story NS2 LOADING\u2026 in unverified host capture",
         "runtime_frontier": "VI2 session and syncpoint traffic, timeout after startup; no proven post-loading progression",
         "status": "DIAGNOSTIC_ONLY_TIMEOUT",
         "first_frame_qualified": false,
@@ -100,7 +100,7 @@
     {
       "number": 5,
       "id": "g005",
-      "name": "Sonic Robo Blast 2 — Ounce",
+      "name": "Sonic Robo Blast 2 \u2014 Ounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "misshexa66/SRB2-Ounce",
@@ -169,7 +169,7 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
         },
         "ppm_sha256": "d27a34e2b977bedaf933de68712266786ca97042cce1ba4257c91432775107c0",
-        "scene": "Super Mario War NS2 logo, credits and Loading… in unverified host capture",
+        "scene": "Super Mario War NS2 logo, credits and Loading\u2026 in unverified host capture",
         "runtime_frontier": "GPU syncpoint id1 last observed guest=56 retired=56, later target=64; no completed final frame or lifecycle",
         "status": "DIAGNOSTIC_ONLY_TIMEOUT",
         "first_frame_qualified": false,
@@ -180,7 +180,7 @@
     {
       "number": 9,
       "id": "g009",
-      "name": "ounsu! — osu!lazer NS2",
+      "name": "ounsu! \u2014 osu!lazer NS2",
       "kind": "game",
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
@@ -203,7 +203,7 @@
     {
       "number": 11,
       "id": "g011",
-      "name": "Tower of Slop — Tower of Heaven",
+      "name": "Tower of Slop \u2014 Tower of Heaven",
       "kind": "game",
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
@@ -457,14 +457,14 @@
         "run_id": 48414863188,
         "artifact_id": 16339649469,
         "frame_sha256": "e53042336ac622561a1fa69e576ee7e88da77494742d5d3c9daf9bab63b6635b",
-        "scene": "SuperTux black screen with centered Loading… text, not gameplay",
+        "scene": "SuperTux black screen with centered Loading\u2026 text, not gameplay",
         "qualification": "Real Linux/Vulkan first image only; no input-driven gameplay or PS5 proof"
       }
     },
     {
       "number": 19,
       "id": "g019",
-      "name": "2048 — TooTallNate",
+      "name": "2048 \u2014 TooTallNate",
       "kind": "game",
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
@@ -739,7 +739,7 @@
     {
       "number": 27,
       "id": "g027",
-      "name": "Flare — Empyrean Campaign",
+      "name": "Flare \u2014 Empyrean Campaign",
       "kind": "game",
       "generation": "NS1",
       "repo": "Riviera71/Flare-Switch",
@@ -758,7 +758,7 @@
     {
       "number": 28,
       "id": "g028",
-      "name": "2048 — Bernardo Giordano",
+      "name": "2048 \u2014 Bernardo Giordano",
       "kind": "game",
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
@@ -1473,7 +1473,7 @@
       "post_input_observation": {
         "tier": "post_input_scene_snapshot",
         "classification": "LOADING_SCREEN",
-        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affiché",
+        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affich\u00e9",
         "source_pair": {
           "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
           "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
@@ -1924,9 +1924,29 @@
       "generation": "NS1",
       "repo": "Craftyawesome/SRB2",
       "url": "https://github.com/Craftyawesome/SRB2",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-srb2",
-      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet."
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-srb2",
+        "runtime": "linux_vulkan",
+        "run_id": 48417159709,
+        "run_attempt": 1,
+        "artifact_id": 16342015182,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "a1d4c9f3039f5a8b0e0da81793d62deedf08985a"
+        },
+        "guest_sha256": "9f36439b0ce7995310a955b4d4bb4d61255f23502f4b6c90a92beeb58045bd71",
+        "frame_sha256": "82d3cc5dfd97c74834eaa55c290dcac9ed46c04f93166499588a1713f2efec96",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48417159709",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 62,
@@ -1971,7 +1991,7 @@
     {
       "number": 63,
       "id": "g063",
-      "name": "Cave Story — NXEngine-evo (NS1)",
+      "name": "Cave Story \u2014 NXEngine-evo (NS1)",
       "kind": "game",
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
@@ -2007,9 +2027,29 @@
       "generation": "NS1",
       "repo": "taisei-project/taisei",
       "url": "https://github.com/taisei-project/taisei",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-taisei",
-      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet."
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-taisei",
+        "runtime": "linux_vulkan",
+        "run_id": 48417159709,
+        "run_attempt": 1,
+        "artifact_id": 16342015182,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "a1d4c9f3039f5a8b0e0da81793d62deedf08985a"
+        },
+        "guest_sha256": "37174b1f183d939836bf5615cbaca87dfc864adad539c46378821a47f63ee924",
+        "frame_sha256": "040fe9f9bf80f5a44013b674da1b701e5d3abe8fbce9f6a04c46e94fe2ae446c",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48417159709",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 67,
@@ -2064,7 +2104,7 @@
     {
       "number": 69,
       "id": "g069",
-      "name": "NZ:P — Zombies Portable",
+      "name": "NZ:P \u2014 Zombies Portable",
       "kind": "game",
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
@@ -2081,9 +2121,29 @@
       "generation": "NS1",
       "repo": "SwitchGDX/Mindustry-SwitchGDX",
       "url": "https://github.com/SwitchGDX/Mindustry-SwitchGDX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-mindustry",
-      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet."
+      "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-mindustry",
+        "runtime": "linux_vulkan",
+        "run_id": 48417159709,
+        "run_attempt": 1,
+        "artifact_id": 16342015182,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "a1d4c9f3039f5a8b0e0da81793d62deedf08985a"
+        },
+        "guest_sha256": "e3757341a4b809e002dd58401f2173185cfe239e279b1b8ce37a6ab108310b2d",
+        "frame_sha256": "a5994b69a5f223857c6c182f9cbb80ef981340819837e7ebd9575c8b011ea658",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48417159709",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 71,
@@ -2093,9 +2153,29 @@
       "generation": "NS1",
       "repo": "SwitchGDX/shattered-pixel-dungeon-switchgdx",
       "url": "https://github.com/SwitchGDX/shattered-pixel-dungeon-switchgdx",
-      "state": "active",
+      "state": "validated",
       "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
-      "witness_id": "ns1-shattered"
+      "witness_id": "ns1-shattered",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-shattered",
+        "runtime": "linux_vulkan",
+        "run_id": 48417159709,
+        "run_attempt": 1,
+        "artifact_id": 16342015182,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "a1d4c9f3039f5a8b0e0da81793d62deedf08985a"
+        },
+        "guest_sha256": "07f220d52631e88b4f2af40e3308c30c188fc985a66b59d7d20fa104b16844c9",
+        "frame_sha256": "3b1af0335e03ae6f918343871083447c029ac15079b3e630725462ca430d511d",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48417159709",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 72,
@@ -2141,7 +2221,7 @@
     {
       "number": 74,
       "id": "g074",
-      "name": "FNF — Switch Funkin'",
+      "name": "FNF \u2014 Switch Funkin'",
       "kind": "game",
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
@@ -2246,7 +2326,7 @@
     {
       "number": 79,
       "id": "g079",
-      "name": "QuakespasmNX — Quake Shareware",
+      "name": "QuakespasmNX \u2014 Quake Shareware",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
@@ -2257,7 +2337,7 @@
     {
       "number": 80,
       "id": "g080",
-      "name": "NXQuake2 — Quake II Demo",
+      "name": "NXQuake2 \u2014 Quake II Demo",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
@@ -2310,7 +2390,7 @@
     {
       "number": 82,
       "id": "g082",
-      "name": "IZDOOM — native Switch 2 libounce",
+      "name": "IZDOOM \u2014 native Switch 2 libounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "byizmysh/IZDOOM",
@@ -2370,7 +2450,7 @@
     {
       "number": 85,
       "id": "t085",
-      "name": "Ounce Devkit — Examples",
+      "name": "Ounce Devkit \u2014 Examples",
       "kind": "technical",
       "generation": "NS2",
       "repo": "ouncebrew/ounce-devkit",
