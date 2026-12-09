@@ -948,8 +948,9 @@
     "archive": "zip",
     "source_distribution": "homebrew_appstore",
     "source_md5": "b797258ca520c59e0695b7f79ec974e2",
-    "diagnostic_priority": true,
-    "license": "Authentic public author release or verified homebrew appstore; original shareware or Freedoom independently pinned; binary not redistributed"
+    "diagnostic_priority": false,
+    "license": "Authentic public author release or verified homebrew appstore; original shareware or Freedoom independently pinned; binary not redistributed",
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-ddlc",
