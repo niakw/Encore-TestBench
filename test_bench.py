@@ -533,6 +533,21 @@ class Gate(unittest.TestCase):
 
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
+        catalogue_by_id = {e["witness_id"]: e for e in load_catalog(ROOT)
+                           if e.get("witness_id")}
+        eligible = {g["id"] for g in manifest
+                    if g["generation"] == "NS2"
+                    and catalogue_by_id[g["id"]]["state"] == "active"
+                    and not g.get("diagnostic_hold")}
+        if not eligible:
+            # First-frame rotation is exhausted after the last reviewed
+            # title; its selector and reporting inventory must fail closed,
+            # while the separate post-title scope retains its own witnesses.
+            with self.assertRaisesRegex(ValueError, "No active unheld NS2"):
+                select_scope_games(ROOT, manifest, scope="ns2-graphics")
+            with self.assertRaisesRegex(ValueError, "No active unheld NS2"):
+                focused_guest_ids(ROOT, manifest)
+            return
         selected_games = select_scope_games(
             ROOT, manifest, scope="ns2-graphics",
             rotation=int(os.environ.get("GITHUB_RUN_NUMBER", "0")))
