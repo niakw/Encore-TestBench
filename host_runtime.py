@@ -1441,6 +1441,9 @@ NS2_GRAPH_OWNERS = (
     # Native Ampere shader translation must compile in the same Linux Vulkan
     # source graph WITH the host trace definition; otherwise all shader ids
     # silently disappear and a Maxwell fallback can escape attribution.
+    # The same active texture uploader must be compiled for both generations:
+    # its UnswizzleImage call now passes the channel's Ampere/Maxwell GOB mode.
+    "video_core/texture_cache/util.cpp",
     "video_core/renderer_vulkan/vk_graphics_pipeline.cpp",
     "video_core/renderer_vulkan/vk_pipeline_cache.cpp",
     "video_core/renderer_vulkan/present/layer.cpp",
