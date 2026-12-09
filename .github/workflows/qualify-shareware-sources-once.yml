@@ -58,6 +58,7 @@ jobs:
              return result
           with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             result=list(pool.map(check,archives))
+          # Authentic shareware data is checked independently of source port code.
           Path("shareware-sources.json").write_text(json.dumps(result,indent=2)+"\n")
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
