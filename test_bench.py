@@ -301,6 +301,16 @@ class Gate(unittest.TestCase):
                          expected)
         self.assertNotIn("ns1-space-nx", expected)
         self.assertNotIn("ns1-pixelwheels", expected)
+        ns1 = select_scope_games(ROOT, manifest, scope="ns1-graphics", rotation=0)
+        self.assertTrue(ns1)
+        self.assertTrue(all(g["generation"] == "NS1" for g in ns1))
+        self.assertFalse({g["id"] for g in ns1} &
+                         {e["witness_id"] for e in load_catalog(ROOT)
+                          if e["state"] in ("validated", "graduated")})
+        self.assertEqual(
+            focused_guest_ids(ROOT, manifest, scope="ns1-graphics"),
+            {"host-runtime-link", "host-runtime-ipc-fixture"} |
+            {gid for g in ns1 for gid in (g["id"], g["id"] + "-input")})
         # A reviewed graphics PASS leaves ordinary rotation but retains
         # a dedicated, explicit input-to-gameplay follow-up opportunity.
         gdx = select_scope_games(ROOT, manifest, scope="ns1-gdx", rotation=0)

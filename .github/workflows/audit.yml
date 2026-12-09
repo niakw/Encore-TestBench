@@ -2,7 +2,7 @@ name: Encore TestBench — audit consolidé
 # The run label must expose whether this is a full campaign or a targeted
 # GPU/VI2 check; a targeted PASS is not a full-game qualification.
 run-name: >-
-  Encore TestBench — ${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2')) || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
+  Encore TestBench — ${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2')) || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
 on:
   push:
     branches: [main]
@@ -29,17 +29,18 @@ on:
           - ns2-graphics
           - ns2-vi2
           - ns1-gdx
+          - ns1-graphics
         default: full
 env:
   # Keep ordinary pushes focused; opt into a one-shot full audit with [full-bench].
-  AUDIT_SCOPE: ${{ inputs.scope || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2')) || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
+  AUDIT_SCOPE: ${{ inputs.scope || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2')) || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
 permissions:
   contents: read
 concurrency:
   # GitHub keeps only one pending run per group, even when cancel-in-progress
   # is false. Separate the already bounded P0 scopes so an NS2 follow-up
   # cannot silently cancel a queued SwitchGDX qualification (or vice versa).
-  group: encore-unified-audit-${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2') || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
+  group: encore-unified-audit-${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2') || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
   cancel-in-progress: false
 jobs:
   audit:
@@ -122,7 +123,7 @@ jobs:
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD" ENCORE_TEST_VULKAN_BACKEND=Mesa-Lavapipe
           cases=()
-          if [ "$AUDIT_SCOPE" = ns2-graphics ] || [ "$AUDIT_SCOPE" = ns2-vi2 ] || [ "$AUDIT_SCOPE" = ns1-gdx ]; then
+          if [ "$AUDIT_SCOPE" = ns2-graphics ] || [ "$AUDIT_SCOPE" = ns2-vi2 ] || [ "$AUDIT_SCOPE" = ns1-gdx ] || [ "$AUDIT_SCOPE" = ns1-graphics ]; then
             cases=(--case boot-canonical-host-configure --case ns2-ampere-vulkan-semaphore --case ns2-gpfifo-coherent-resume --case gpu-vulkan-present-handoff --case ns2-vi2-present-order)
           fi
           python3 -B bench.py --engine engine --report audit-data/host/report.json "${cases[@]}" 2>&1 | tee -a audit-data/host/suite.log

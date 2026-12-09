@@ -206,7 +206,7 @@ def select_games(root, runnable, focused=False, rotation=0):
 
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
-    if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns1-gdx"):
+    if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics"):
         raise ValueError("Invalid TestBench scope")
     if scope == "ns1-gdx":
         # Explicit follow-up AFTER authenticated first-frame qualification.
@@ -233,6 +233,12 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         selected = [g for g in selected if g["generation"] == "NS2"]
         if not selected:
             raise ValueError("No active NS2 VI2 witnesses to execute")
+    if scope == "ns1-graphics":
+        # Strict first-frame-only regression scope: already validated titles
+        # are excluded; only unfinished authenticated NS1 NROs get a slot.
+        selected = [g for g in selected if g["generation"] == "NS1"]
+        if not selected:
+            raise ValueError("No active NS1 graphics witnesses to execute")
     return selected
 
 

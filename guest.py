@@ -65,7 +65,7 @@ def main():
     p.add_argument("--engine", required=True, type=Path)
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--host-report", type=Path)
-    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx"), default="full")
+    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics"), default="full")
     args = p.parse_args()
     focused = args.scope != "full"
     # The prior 30-second NS2 witness reached QueueBuffer only at its deadline.
