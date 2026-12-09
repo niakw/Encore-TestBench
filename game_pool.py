@@ -260,8 +260,15 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         # Doom/Cave Story timeouts. Neither priority nor a past validation
         # bypasses the real Vulkan and guest-lifecycle assertions.
         priority = [g for g in selected if g.get("diagnostic_priority") is True]
+        backlog = [g for g in selected if not g.get("diagnostic_priority")
+                   and not g.get("diagnostic_hold")]
         if priority:
-            selected = priority[:FOCUSED_GAME_LIMIT]
+            offset = rotation % len(priority)
+            priority = priority[offset:] + priority[:offset]
+        if backlog:
+            offset = rotation % len(backlog)
+            backlog = backlog[offset:] + backlog[:offset]
+        selected = (priority + backlog)[:FOCUSED_GAME_LIMIT]
     if scope == "ns2-vi2":
         selected = [g for g in selected if g["generation"] == "NS2"]
         if not selected:
@@ -277,12 +284,15 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         # The priority is independent of optional NXLink stderr collection.
         # Without a priority, rotate over all unfinished NS1 witnesses.
         priority = [g for g in selected if g.get("diagnostic_priority") is True]
-        cohort = priority or selected
-        if len(cohort) > FOCUSED_GAME_LIMIT:
-            selected = [cohort[(rotation + i) % len(cohort)]
-                        for i in range(FOCUSED_GAME_LIMIT)]
-        else:
-            selected = cohort
+        backlog = [g for g in selected if not g.get("diagnostic_priority")
+                   and not g.get("diagnostic_hold")]
+        if priority:
+            offset = rotation % len(priority)
+            priority = priority[offset:] + priority[:offset]
+        if backlog:
+            offset = rotation % len(backlog)
+            backlog = backlog[offset:] + backlog[:offset]
+        selected = (priority + backlog)[:FOCUSED_GAME_LIMIT]
     return selected
 
 

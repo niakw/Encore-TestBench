@@ -174,6 +174,20 @@ def main():
         # own full renderer witness. Historical 2048 stays in the catalogue.
         for game in games:
             item = states[game["id"]]
+            stage_archive = None
+            if game.get("archive") == "zip":
+                def stage_archive(work, game_id=game["id"]):
+                    prepared = Path(retained.name) / (game_id + "-archive-stage") / "sdmc"
+                    source_nros = list(prepared.rglob("*.nro"))
+                    if len(source_nros) != 1:
+                        raise ValueError("Qualified ZIP lost its unique NRO")
+                    rel = source_nros[0].relative_to(prepared)
+                    target = work / "user/sdmc"
+                    shutil.copytree(prepared, target, dirs_exist_ok=True)
+                    return target / rel
+                item["stage_contract"] = (
+                    "SHA-256-pinned official ZIP; one NRO and original game "
+                    "data copied into the private virtual sdmc:/switch tree")
             if data["build"] != "PASS":
                 item["reason"] = "Linux runtime unavailable: " + states[BUILD_ID]["reason"]
             elif states[FIXTURE_ID]["status"] != "PASS":
@@ -278,6 +292,7 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=game["name"],
+                                     setup=stage_archive,
                                      expected_generation="NS1",
                                      host_players=game.get("host_players", 1),
                                      input_probe=(game["id"] == "ns1-buttonbreak" or post_input_probe),
@@ -293,6 +308,7 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=game["name"],
+                                     setup=stage_archive,
                                      expected_generation="NS2",
                                      input_probe=(game["id"] == "ns2-buttonbreak"),
                                      capture_after_pad=(game["id"] == "ns2-buttonbreak"),

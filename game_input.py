@@ -2,7 +2,10 @@
 """Exercise the existing NRO recognition owner on official homebrew release bytes.
 No guest execution, no full emulator build, no binary persistence."""
 import hashlib
-from pathlib import Path
+import io
+from pathlib import Path, PurePosixPath
+import stat
+import zipfile
 import struct
 import subprocess
 import tempfile
@@ -92,6 +95,78 @@ int main(int argc,char** argv) {
 }
 """
 
+
+def unpack_official_archive(archive, game, retained_path):
+    """Bounded, checksum-qualified official Switch ZIP, preserving SD data paths.
+
+    Accept exactly one NRO. Extract files only into a private, non-executable
+    temporary SD root; never extract to the host filesystem's actual SD paths.
+    """
+    staging = retained_path.parent / (game["id"] + "-archive-stage") / "sdmc"
+    with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+        records = []
+        total = 0
+        for member in bundle.infolist():
+            name = member.filename
+            parts = PurePosixPath(name).parts
+            if (not name or name.startswith("/") or "\\" in name
+                    or ":" in name or any(part in (".", "..") for part in parts)
+                    or len(name) > 240 or not parts):
+                raise ValueError("Unsafe ZIP member pathname")
+            kind = stat.S_IFMT(member.external_attr >> 16)
+            if kind not in (0, stat.S_IFREG, stat.S_IFDIR):
+                raise ValueError("Unsafe ZIP member file type")
+            if member.is_dir():
+                continue
+            if (member.file_size > 256 * 1024 * 1024 or
+                    member.compress_size == 0 and member.file_size != 0):
+                raise ValueError("Oversized or invalid ZIP member")
+            total += member.file_size
+            if total > 512 * 1024 * 1024 or len(records) >= 4096:
+                raise ValueError("ZIP expansion exceeds bounded corpus budget")
+            records.append((member, parts))
+        nro_members = [(m, parts) for m, parts in records
+                       if parts[-1].lower().endswith(".nro")]
+        if len(nro_members) != 1:
+            raise ValueError("Official Switch archive must contain exactly one NRO")
+
+        # A publisher may wrap switch/title/* under a release-name directory.
+        # Preserve its true switch/ path when present; otherwise keep all
+        # relative game files together next to the executable.
+        def relative_sd_path(parts):
+            lower = [part.lower() for part in parts]
+            if "switch" in lower:
+                at = lower.index("switch")
+                return PurePosixPath(*parts[at:])
+            if lower[0] == "sdmc":
+                return PurePosixPath(*parts[1:])
+            return PurePosixPath("switch", game["id"], *parts)
+
+        relative_nro = relative_sd_path(nro_members[0][1])
+        if (len(relative_nro.parts) < 2 or
+                relative_nro.parts[0].lower() != "switch"):
+            raise ValueError("Archive NRO does not belong to Switch SD")
+        paths = set()
+        nro = None
+        for member, parts in records:
+            relative = relative_sd_path(parts)
+            if (not relative.parts or relative.parts[0].lower() != "switch"
+                    or relative.as_posix().casefold() in paths):
+                raise ValueError("Archive SD layout collision or invalid root")
+            paths.add(relative.as_posix().casefold())
+            output = staging.joinpath(*relative.parts)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with bundle.open(member) as src:
+                payload = src.read(member.file_size + 1)
+            if len(payload) != member.file_size:
+                raise ValueError("Archive member size mismatch")
+            output.write_bytes(payload)
+            if member is nro_members[0][0]:
+                nro = payload
+        if nro is None or len(nro) < 128:
+            raise ValueError("Archive contains no valid-sized NRO")
+        return nro, relative_nro.as_posix()
+
 def inspect_release(engine, game, log_path, retained_path=None):
     with log_path.open("w",encoding="utf-8") as log, tempfile.TemporaryDirectory(prefix="encore-game-input-") as tmp:
         tmp=Path(tmp)
@@ -151,9 +226,20 @@ static const char* DeclaredTarget(const std::vector<u8>& bytes) {
             data=response.read(game["size"]+1)
         if len(data)!=game["size"]:
             raise ValueError("Official release size mismatch")
-        digest=hashlib.sha256(data).hexdigest()
-        if game["sha256"] and digest!=game["sha256"]:
+        release_digest=hashlib.sha256(data).hexdigest()
+        if game["sha256"] and release_digest!=game["sha256"]:
             raise ValueError("Official release SHA-256 mismatch")
+        release_details = ""
+        if game.get("archive") == "zip":
+            if not game["sha256"]:
+                raise ValueError("ZIP fixtures require a pinned publisher digest")
+            data, archive_nro = unpack_official_archive(
+                data, game, retained_path or (tmp/"unretained.nro"))
+            release_details = (f"Official ZIP {game['size']} bytes SHA-256 "
+                               f"{release_digest}; extracted NRO at {archive_nro}; ")
+        elif game.get("archive") is not None:
+            raise ValueError("Unsupported official release container")
+        digest=hashlib.sha256(data).hexdigest()
         path=tmp/"game.nro"
         path.write_bytes(data)
         probe = subprocess.run([str(tmp/"nro-check"),str(path)],check=True,
@@ -170,8 +256,11 @@ static const char* DeclaredTarget(const std::vector<u8>& bytes) {
         if not 0x80<=declared<=len(data):
             raise ValueError("NRO declared file size outside actual asset")
         aset=(data[declared:declared+4]==b"ASET")
-        integrity="publisher SHA-256 matched" if game["sha256"] else "observed SHA-256 (no publisher digest)"
+        integrity=("NRO from verified publisher ZIP" if game.get("archive") == "zip" else
+                   "publisher SHA-256 matched" if game["sha256"] else
+                   "observed SHA-256 (no publisher digest)")
         reason=(f"Actual NRO bytes recognized by Encore IdentifyType; two negative controls passed. "
+                f"{release_details}"
                 f"{len(data)} bytes; SHA-256 {digest} ({integrity}); "
                 f"declared NRO size {declared}; ASET present={aset}; "
                 f"declared target={declarations[0]}. No guest execution.")

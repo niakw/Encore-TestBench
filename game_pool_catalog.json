@@ -149,8 +149,9 @@
       "generation": "NS2",
       "repo": "Yonokid/YataiDON",
       "url": "https://github.com/Yonokid/YataiDON",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed.",
+      "witness_id": "ns2-yataidon"
     },
     {
       "number": 11,
@@ -160,8 +161,9 @@
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
       "url": "https://github.com/oracleofseasons/tower-of-slop",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed.",
+      "witness_id": "ns2-tower-of-slop"
     },
     {
       "number": 12,
@@ -541,7 +543,9 @@
       "generation": "NS1",
       "repo": "Mode8fx/SuDokuL",
       "url": "https://github.com/Mode8fx/SuDokuL",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-sudokul",
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
     },
     {
       "number": 31,
@@ -792,7 +796,9 @@
       "generation": "NS1",
       "repo": "K3yn/simon-nx",
       "url": "https://github.com/K3yn/simon-nx",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-simon",
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
     },
     {
       "number": 42,
@@ -1252,7 +1258,9 @@
       "generation": "NS1",
       "repo": "sergiou87/open-supaplex",
       "url": "https://github.com/sergiou87/open-supaplex",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-opensupaplex",
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
     },
     {
       "number": 59,
@@ -1446,7 +1454,9 @@
       "generation": "NS1",
       "repo": "McKay42/McOsu-NX",
       "url": "https://github.com/McKay42/McOsu-NX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-mcosu",
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
     },
     {
       "number": 76,
@@ -1531,7 +1541,9 @@
       "generation": "NS1",
       "repo": "retronx-team/stepmania-nx",
       "url": "https://github.com/retronx-team/stepmania-nx",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-stepmania",
+      "note": "Exact publisher GitHub Release ZIP asset, published SHA-256 and size pinned. The qualified NRO and all ZIP sidecars are mounted under the temporary guest SD tree; no guest image or gameplay claimed until executed."
     },
     {
       "number": 82,

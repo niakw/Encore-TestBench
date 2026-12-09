@@ -234,7 +234,8 @@
     "url": "https://github.com/Manurocker95/ArkanoidNX/releases/download/1.0/Arkanoid_NX.nro",
     "sha256": null,
     "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; game SHA checked from downloaded bytes; gameplay not assumed.",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-connect4",
@@ -286,7 +287,8 @@
     "url": "https://github.com/Manurocker95/T-Rekt-NX/releases/download/1.1/T-Rekt_NX.nro",
     "sha256": null,
     "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-whatsbox",
@@ -299,7 +301,8 @@
     "url": "https://github.com/Manurocker95/WhatsInTheBoxNX/releases/download/1.1/Whats_In_The_Box_NX.nro",
     "sha256": null,
     "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-tilnx",
@@ -312,7 +315,8 @@
     "url": "https://github.com/Manurocker95/TIL_NX/releases/download/1.0/TIL_NX.nro",
     "sha256": null,
     "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; runtime validates NRO digest before execution. Not a gameplay claim.",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-shiromino",
@@ -352,7 +356,8 @@
     "sha256": "bf7a9203068b66946fe333758de65e37080480e63f5f041bad17fff8cb55df4c",
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
     "diagnostic_priority": false,
-    "capture_nxlink": true
+    "capture_nxlink": true,
+    "diagnostic_hold": true
   },
   {
     "id": "ns1-2planes",
@@ -366,7 +371,8 @@
     "sha256": "52e22ed7c8c07ae157576d436c35e897b9c62a4f08d9f32323912537020311cb",
     "note": "Exact publisher Switch NRO release asset ID and size verified in public GitHub API; no sidecar asset claimed; digest verified when downloaded. First frame/gameplay unverified.",
     "diagnostic_priority": false,
-    "host_players": 2
+    "host_players": 2,
+    "diagnostic_hold": true
   },
   {
     "id": "ns2-izdoom",
@@ -379,6 +385,97 @@
     "url": "https://github.com/byizmysh/IZDOOM/releases/download/v0.2.0/izdoom.nro",
     "sha256": "c5daaeb73900dcef2ed0dc0f7750b22a917d5ad784e325e9de7934719ae8c156",
     "note": "Publisher v0.2.0 standalone NS2 AArch64/libounce NRO with shareware episode bundled, released Dec 3 2026; digest from GitHub release asset. No first-frame or gameplay claim.",
+    "diagnostic_priority": false
+  },
+  {
+    "id": "ns1-sudokul",
+    "name": "SuDokuL",
+    "generation": "NS1",
+    "repo": "Mode8fx/SuDokuL",
+    "license": "Publisher release; no redistribution",
+    "asset_id": 416374468,
+    "size": 5424660,
+    "url": "https://github.com/Mode8fx/SuDokuL/releases/download/v1.5/SuDokuL-v1.5-switch.zip",
+    "sha256": "21bfb387d328eb17960b7d982178ac3b939bfcd1b6ae4ed2b088bb0f5fb1f0bf",
+    "archive": "zip",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-simon",
+    "name": "Simon NX",
+    "generation": "NS1",
+    "repo": "K3yn/simon-nx",
+    "license": "Publisher release; no redistribution",
+    "asset_id": 833203076,
+    "size": 7810100,
+    "url": "https://github.com/K3yn/simon-nx/releases/download/simon-nx_0.3.2/simon-nx-0.3.2.zip",
+    "sha256": "1ced3026553f992813139f95d439e4cb1d93c5ab09511506b545e505b4b86633",
+    "archive": "zip",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-opensupaplex",
+    "name": "OpenSupaplex",
+    "generation": "NS1",
+    "repo": "sergiou87/open-supaplex",
+    "license": "Publisher release; no redistribution",
+    "asset_id": 385108774,
+    "size": 7243227,
+    "url": "https://github.com/sergiou87/open-supaplex/releases/download/v7.2.2/OpenSupaplex-switch.zip",
+    "sha256": "99cfe769408961a7485639a869337c9bdb7e1d01d28e5c2d4a2edd80a8a80404",
+    "archive": "zip",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-mcosu",
+    "name": "McOsu NX",
+    "generation": "NS1",
+    "repo": "McKay42/McOsu-NX",
+    "license": "Publisher release; no redistribution",
+    "asset_id": 506292724,
+    "size": 60668200,
+    "url": "https://github.com/McKay42/McOsu-NX/releases/download/v33.14/McOsu.zip",
+    "sha256": "04c5730d37c1ff4a663a1aabbbd9fae535328e9d7edd550f43099253da7b6c9e",
+    "archive": "zip",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-stepmania",
+    "name": "StepMania NX",
+    "generation": "NS1",
+    "repo": "retronx-team/stepmania-nx",
+    "license": "Publisher release; no redistribution",
+    "asset_id": 340091405,
+    "size": 66328026,
+    "url": "https://github.com/retronx-team/stepmania-nx/releases/download/v5.1-nx3/stepmania-5.1-nx3-f691c3c.zip",
+    "sha256": "1b7e584825ac76cbd8dd41d377bcfe66f412630bf217b97c26c2aeefb3b58fb4",
+    "archive": "zip",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns2-tower-of-slop",
+    "name": "Tower of Slop",
+    "generation": "NS2",
+    "repo": "oracleofseasons/tower-of-slop",
+    "license": "Publisher release; no redistribution",
+    "asset_id": 770247285,
+    "size": 6196931,
+    "url": "https://github.com/oracleofseasons/tower-of-slop/releases/download/v0.1.0/tower-of-slop-switch2.zip",
+    "sha256": "1c192950bec16963c97c962a88a2bd3349da65800197d6a5bda653e71e4dec46",
+    "archive": "zip",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns2-yataidon",
+    "name": "YataiDON",
+    "generation": "NS2",
+    "repo": "Yonokid/YataiDON",
+    "license": "Publisher release; no redistribution",
+    "asset_id": 776799647,
+    "size": 24616451,
+    "url": "https://github.com/Yonokid/YataiDON/releases/download/latest/YataiDON-Switch2.zip",
+    "sha256": "2c403b7d20edf5df1464da247fc20f625dd7431b307642106cf3463f595b5da8",
+    "archive": "zip",
     "diagnostic_priority": true
   }
 ]

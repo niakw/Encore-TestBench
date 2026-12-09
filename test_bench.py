@@ -84,6 +84,65 @@ class Gate(unittest.TestCase):
         self.assertEqual(paired["generation"], "NS1")
         self.assertNotEqual(paired["sha256"], button_break["sha256"])
 
+
+    def test_publisher_zip_staging_keeps_sidecars_and_rejects_unsafe_layout(self):
+        import io
+        import zipfile
+        from game_input import unpack_official_archive
+
+        def bundle(members):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+                for name, payload in members.items():
+                    archive.writestr(name, payload)
+            return buffer.getvalue()
+
+        with tempfile.TemporaryDirectory(prefix="encore-archive-fixture-") as temp:
+            path = Path(temp) / "game.nro"
+            nro = b"NRO0" + b"\0" * 256
+            good = bundle({
+                "release/switch/puzzle/puzzle.nro": nro,
+                "release/switch/puzzle/data/level.dat": b"level",
+            })
+            extracted, relative = unpack_official_archive(
+                good, {"id": "ns1-puzzle"}, path)
+            self.assertEqual(extracted, nro)
+            self.assertEqual(relative, "switch/puzzle/puzzle.nro")
+            self.assertEqual(
+                (Path(temp) / "ns1-puzzle-archive-stage/sdmc/switch/puzzle/data/level.dat").read_bytes(),
+                b"level")
+            for bad in (
+                bundle({"release/switch/title/../../evil.txt": b"unsafe",
+                        "release/switch/title/title.nro": nro}),
+                bundle({"switch/title/one.nro": nro,
+                        "switch/title/two.nro": nro}),
+                bundle({"switch/title/info.txt": b"no executable"}),
+                bundle({"release/switch/title/title.nro": nro,
+                        "switch/title/title.nro": nro}),
+            ):
+                with self.assertRaises(ValueError):
+                    unpack_official_archive(bad, {"id": "ns1-bad"}, path)
+
+    def test_replenished_corpus_seven_ns1_and_new_ns2_are_real_candidates(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
+                     if e.get("witness_id")}
+        expected = {"ns1-sudokul", "ns1-simon", "ns1-opensupaplex",
+                    "ns1-mcosu", "ns1-stepmania", "ns2-tower-of-slop",
+                    "ns2-yataidon"}
+        selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
+        self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
+        self.assertTrue(expected.intersection({g["id"] for g in selected}))
+        self.assertTrue(expected & {g["id"] for g in
+                        select_scope_games(ROOT, manifest, scope="ns2-graphics")})
+        self.assertFalse(any(g["id"] in {"ns1-drdriller", "ns1-2planes"}
+                             for g in selected))
+        for game in manifest:
+            if game["id"] in expected:
+                self.assertEqual(game["archive"], "zip")
+                self.assertEqual(len(game["sha256"]), 64)
+                self.assertEqual(catalogue[game["id"]]["state"], "active")
+
     def test_guest_suite_status_matches_exact_executed_receipts(self):
         # Before the fix a successful 3-game run returned exit code 0 but
         # wrote a persistent root "FAIL" into guest-report.json. A green
@@ -138,7 +197,9 @@ class Gate(unittest.TestCase):
                     and g["generation"] == "NS1"
                     and catalogue[g["id"]]["state"] == "active"}
         if expected:
-            self.assertEqual({g["id"] for g in selected}, expected)
+            self.assertTrue(expected <= {g["id"] for g in selected})
+        self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
+        self.assertFalse(any(g.get("diagnostic_hold") for g in selected))
         self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
         self.assertTrue(all(g["generation"] == "NS1" for g in selected))
         # A reviewed single-frame PASS stays excluded even when an older
@@ -155,18 +216,26 @@ class Gate(unittest.TestCase):
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
         self.assertEqual(catalogue["ns2-izdoom"]["state"], "validated")
         chosen = select_scope_games(ROOT, manifest, scope="ns2-graphics")
-        self.assertEqual({g["id"] for g in chosen}, {"ns2-doom", "ns2-cavestory"})
+        self.assertEqual({g["id"] for g in chosen},
+                         {"ns2-doom", "ns2-cavestory",
+                          "ns2-tower-of-slop", "ns2-yataidon"})
         self.assertTrue(all(g["generation"] == "NS2" for g in chosen))
         without_priority = [dict(g, diagnostic_priority=False) for g in manifest]
         baseline = select_scope_games(ROOT, without_priority, scope="ns2-graphics")
-        self.assertEqual({g["id"] for g in baseline}, {"ns2-doom", "ns2-cavestory"})
+        self.assertEqual({g["id"] for g in baseline},
+                         {"ns2-doom", "ns2-cavestory",
+                          "ns2-tower-of-slop", "ns2-yataidon"})
         self.assertNotIn("ns2-nces", {g["id"] for g in baseline})
         self.assertNotIn("ns2-izdoom", {g["id"] for g in baseline})
-        # A newly prioritized still-active NS2 title must remain the only
-        # first-frame witness; its previously validated peers never return.
+        # Priority changes order but the remaining available slots are filled
+        # with other unfinished witnesses; validated peers never return.
         prioritized = [dict(g, diagnostic_priority=g["id"] == "ns2-doom") for g in manifest]
-        self.assertEqual({g["id"] for g in select_scope_games(
-            ROOT, prioritized, scope="ns2-graphics")}, {"ns2-doom"})
+        prioritized_ids = [g["id"] for g in select_scope_games(
+            ROOT, prioritized, scope="ns2-graphics")]
+        self.assertEqual(prioritized_ids[0], "ns2-doom")
+        self.assertEqual(set(prioritized_ids),
+                         {"ns2-doom", "ns2-cavestory",
+                          "ns2-tower-of-slop", "ns2-yataidon"})
 
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
