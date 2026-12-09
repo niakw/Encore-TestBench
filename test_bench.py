@@ -150,17 +150,23 @@ class Gate(unittest.TestCase):
         self.assertNotIn("ns1-klooni", {g["id"] for g in ordinary})
         self.assertLessEqual(len(ordinary), FOCUSED_GAME_LIMIT)
 
-    def test_ns2_first_frame_scope_prioritizes_new_native_nro(self):
+    def test_ns2_first_frame_scope_excludes_qualified_izdoom_and_ns1(self):
         manifest = json.loads((ROOT / "games.json").read_text())
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        self.assertEqual(catalogue["ns2-izdoom"]["state"], "validated")
         chosen = select_scope_games(ROOT, manifest, scope="ns2-graphics")
-        self.assertEqual({g["id"] for g in chosen}, {"ns2-izdoom"})
+        self.assertEqual({g["id"] for g in chosen}, {"ns2-doom", "ns2-cavestory"})
         self.assertTrue(all(g["generation"] == "NS2" for g in chosen))
         without_priority = [dict(g, diagnostic_priority=False) for g in manifest]
         baseline = select_scope_games(ROOT, without_priority, scope="ns2-graphics")
-        self.assertEqual(len(baseline), FOCUSED_GAME_LIMIT)
-        self.assertIn("ns2-doom", {g["id"] for g in baseline})
-        self.assertIn("ns2-cavestory", {g["id"] for g in baseline})
+        self.assertEqual({g["id"] for g in baseline}, {"ns2-doom", "ns2-cavestory"})
         self.assertNotIn("ns2-nces", {g["id"] for g in baseline})
+        self.assertNotIn("ns2-izdoom", {g["id"] for g in baseline})
+        # A newly prioritized still-active NS2 title must remain the only
+        # first-frame witness; its previously validated peers never return.
+        prioritized = [dict(g, diagnostic_priority=g["id"] == "ns2-doom") for g in manifest]
+        self.assertEqual({g["id"] for g in select_scope_games(
+            ROOT, prioritized, scope="ns2-graphics")}, {"ns2-doom"})
 
     def test_focused_report_inventory_tracks_all_runnable_games(self):
         manifest = json.loads((ROOT / "games.json").read_text())
