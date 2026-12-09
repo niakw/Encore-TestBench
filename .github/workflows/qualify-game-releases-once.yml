@@ -1,0 +1,63 @@
+name: One-shot Switch homebrew archive pinning (candidate inputs only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/qualify-game-releases-once.yml
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Hash eight publisher ZIP releases and inspect NRO members without execution
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, urllib.request, zipfile
+          from pathlib import Path
+          archives = [
+              ("ns1-sdl-pong", "https://github.com/I-EAT-CHEEZE-YO/switch_sdl_pong/releases/download/1.0/Release.zip", 1198548),
+              ("ns1-sdl-lopan", "https://github.com/Nop90-Switch/SDLLopan-SWITCH/releases/download/v1.0/SDLLopan-switch-v1.0.zip", 518183),
+              ("ns1-tetrisnx", "https://github.com/KranKRival/TetrisNX/releases/download/1.0.0/TetrisNX.zip", 6777536),
+              ("ns1-bombermannx", "https://github.com/KranKRival/BomberManNX/releases/download/1.0.0/BomberManNX.zip", 6032065),
+              ("ns1-slitherlinknx", "https://github.com/Tardigrade-nx/SlitherlinkNX/releases/download/1.1/SlitherlinkNX_v1.1.zip", 6050086),
+              ("ns1-tilesnx", "https://github.com/Cid2mizard/Tiles_NX/releases/download/1.0/Tiles_NX.zip", 9295807),
+              ("ns1-broguece", "https://github.com/capsterx-switch/BrogueCE/releases/download/v1.9.2-r2/BrogueCE-1.9.2-r2.zip", 4425335),
+              ("ns1-triplane", "https://github.com/sergiou87/triplane-turmoil/releases/download/1.0.11/triplane-turmoil-switch-1.0.11.zip", 5064775),
+          ]
+          outcomes = []
+          for ident, url, expected_size in archives:
+              row = {"id":ident,"url":url,"expected_size":expected_size}
+              try:
+                  request=urllib.request.Request(url,headers={"User-Agent":"Encore-TestBench-ReleasePinning"})
+                  with urllib.request.urlopen(request,timeout=45) as response:
+                      data=response.read(expected_size+1)
+                  if len(data)!=expected_size:
+                      raise ValueError(f"release size mismatch: {len(data)}")
+                  row["sha256"]=hashlib.sha256(data).hexdigest()
+                  with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                      files=archive.infolist()
+                      if len(files)>4096 or sum(x.file_size for x in files)>512*1024*1024:
+                          raise ValueError("unbounded archive")
+                      nros=[x for x in files if not x.is_dir() and x.filename.lower().endswith(".nro")]
+                      if len(nros)!=1:
+                          raise ValueError(f"expected exactly one NRO: {len(nros)}")
+                      row["nro_name"]=nros[0].filename
+                      row["nro_size"]=nros[0].file_size
+                      row["total_uncompressed"]=sum(x.file_size for x in files)
+                      row["files"]=len(files)
+                      row["status"]="PASS"
+              except Exception as exc:
+                  row["status"]="BLOCKED"
+                  row["error"]=str(exc)[:220]
+              outcomes.append(row)
+              print(json.dumps(row,sort_keys=True),flush=True)
+          Path("official-release-pins.json").write_text(json.dumps(outcomes,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: official-release-pins
+          path: official-release-pins.json
