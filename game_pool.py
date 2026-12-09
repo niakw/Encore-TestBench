@@ -214,6 +214,8 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         if not selected:
             raise ValueError("No active NS2 VI2 witnesses to execute")
     if scope == "ns1-gdx":
+        # P0 native-guest regression after legacy NRO TLS+0x108 scheduler fix:
+        # only the three still-failing SwitchGDX inputs, no re-entry of validated games.
         selected = [g for g in selected if g["id"] in (
             "ns1-pixelwheels", "ns1-unlucky", "ns1-peppercarrot")]
         if not selected:
