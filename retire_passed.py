@@ -53,6 +53,12 @@ def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
     for entry in catalogue["entries"]:
         if entry.get("state") != "active" or entry.get("kind") != "game":
             continue
+        # An already observed publisher splash is not first gameplay
+        # evidence, even when it passes RGB contrast thresholds. Keep the
+        # title in the active pool until an independent post-input/scene
+        # qualification is reviewed and recorded.
+        if entry.get("splash_only_observation") is not None:
+            continue
         gid = entry.get("witness_id")
         game = manifest.get(gid)
         case = by_id.get(gid, {})

@@ -197,7 +197,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--incoming",type=Path,required=True)
     p.add_argument("--job-result",required=True)
-    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics"), default="full")
+    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics", "ns1-after-splash"), default="full")
     a=p.parse_args()
     focused=a.scope!="full"
     run,attempt,sha=(os.environ[k] for k in ("GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","GITHUB_SHA"))

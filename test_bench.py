@@ -116,6 +116,19 @@ class Gate(unittest.TestCase):
         report["source_pair"] = None
         self.assertEqual(guest_suite_status(report, games, focused=True), "BLOCKED")
 
+    def test_post_splash_input_scope_only_selects_existing_unfinished_witnesses(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        selected = select_scope_games(ROOT, manifest, scope="ns1-after-splash")
+        expected = {id_ for id_, e in catalogue.items()
+                    if e["state"] == "active"
+                    and e.get("splash_only_observation") is not None}
+        self.assertEqual({g["id"] for g in selected}, expected)
+        self.assertEqual(len(selected), 4)
+        self.assertTrue(all(g["generation"] == "NS1" for g in selected))
+        self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
+        self.assertNotIn("ns1-shiromino", expected)
+
     def test_first_frame_scope_prioritizes_authenticated_new_witnesses(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}

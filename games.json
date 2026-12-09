@@ -234,7 +234,7 @@
     "url": "https://github.com/Manurocker95/ArkanoidNX/releases/download/1.0/Arkanoid_NX.nro",
     "sha256": null,
     "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; game SHA checked from downloaded bytes; gameplay not assumed.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-connect4",
@@ -286,7 +286,7 @@
     "url": "https://github.com/Manurocker95/T-Rekt-NX/releases/download/1.1/T-Rekt_NX.nro",
     "sha256": null,
     "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-whatsbox",
@@ -299,7 +299,7 @@
     "url": "https://github.com/Manurocker95/WhatsInTheBoxNX/releases/download/1.1/Whats_In_The_Box_NX.nro",
     "sha256": null,
     "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-tilnx",
@@ -312,7 +312,7 @@
     "url": "https://github.com/Manurocker95/TIL_NX/releases/download/1.0/TIL_NX.nro",
     "sha256": null,
     "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; runtime validates NRO digest before execution. Not a gameplay claim.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-shiromino",

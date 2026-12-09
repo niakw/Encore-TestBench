@@ -103,7 +103,8 @@ def main():
     p.add_argument("--engine", required=True, type=Path)
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--host-report", type=Path)
-    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics"), default="full")
+    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics",
+                                     "ns1-after-splash"), default="full")
     args = p.parse_args()
     focused = args.scope != "full"
     # The prior 30-second NS2 witness reached QueueBuffer only at its deadline.
@@ -271,16 +272,16 @@ def main():
                 # the original host PadRead, then waits for a new compositor
                 # callback AFTER the last stimulus. A changed screenshot is
                 # evidence of progression, not by itself gameplay completion.
-                post_input_gdx = args.scope == "ns1-gdx"
-                if post_input_gdx:
+                post_input_probe = args.scope in ("ns1-gdx", "ns1-after-splash")
+                if post_input_probe:
                     item["capture_stage"] = "post-pad-stimulus"
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=game["name"],
                                      expected_generation="NS1",
-                                     input_probe=(game["id"] == "ns1-buttonbreak" or post_input_gdx),
-                                     capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_gdx),
-                                     nxlink_capture=(post_input_gdx or
+                                     input_probe=(game["id"] == "ns1-buttonbreak" or post_input_probe),
+                                     capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_probe),
+                                     nxlink_capture=(args.scope == "ns1-gdx" or
                                                      game.get("capture_nxlink") is True),
                                      timeout=ns2_capture_timeout if focused else 90)
             elif game["generation"] == "NS2":
