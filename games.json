@@ -219,7 +219,7 @@
     "url": "https://github.com/Manurocker95/ArkanoidNX/releases/download/1.0/Arkanoid_NX.nro",
     "sha256": null,
     "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; game SHA checked from downloaded bytes; gameplay not assumed.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-connect4",
@@ -232,7 +232,7 @@
     "url": "https://github.com/LiquidFenrir/Connect-4-Dual-Edition/releases/download/v1.0.1/Connect-4-Dual-Edition.nro",
     "sha256": null,
     "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; game SHA checked from downloaded bytes; gameplay not assumed.",
-    "diagnostic_priority": true
+    "diagnostic_priority": false
   },
   {
     "id": "ns1-pong",
@@ -245,6 +245,45 @@
     "url": "https://github.com/TheKgg/switch-pong/releases/download/v1.0.1/Pong.nro",
     "sha256": null,
     "note": "Exact publisher standalone Switch NRO release and byte size verified via GitHub API; game SHA checked from downloaded bytes; gameplay not assumed.",
+    "diagnostic_priority": false
+  },
+  {
+    "id": "ns1-bomberman-gdx",
+    "repo": "SwitchGDX/Bomberman-SwitchGDX",
+    "name": "Bomberman GDX",
+    "generation": "NS1",
+    "license": "MIT",
+    "asset_id": 67931169,
+    "size": 30818177,
+    "url": "https://github.com/SwitchGDX/Bomberman-SwitchGDX/releases/download/v2.2/Bomberman_libGdx.nro",
+    "sha256": null,
+    "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-trekt",
+    "repo": "Manurocker95/T-Rekt-NX",
+    "name": "T-Rekt NX",
+    "generation": "NS1",
+    "license": "GPL-3.0",
+    "asset_id": 10340053,
+    "size": 25240712,
+    "url": "https://github.com/Manurocker95/T-Rekt-NX/releases/download/1.1/T-Rekt_NX.nro",
+    "sha256": null,
+    "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
+    "diagnostic_priority": true
+  },
+  {
+    "id": "ns1-whatsbox",
+    "repo": "Manurocker95/WhatsInTheBoxNX",
+    "name": "What's in the Box NX",
+    "generation": "NS1",
+    "license": "GPL-3.0",
+    "asset_id": 10175289,
+    "size": 14002378,
+    "url": "https://github.com/Manurocker95/WhatsInTheBoxNX/releases/download/1.1/Whats_In_The_Box_NX.nro",
+    "sha256": null,
+    "note": "Exact publisher NRO release asset ID and size verified in public GitHub API; runtime validates downloaded size and digest; graphics/gameplay unproven until executed.",
     "diagnostic_priority": true
   }
 ]

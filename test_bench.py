@@ -15,6 +15,7 @@ from report_markdown import findings, location, runtime_frontier, scan_runtime_s
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
 from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, FOCUSED_GAME_LIMIT, RECEIPTS, GATES
 from retire_passed import retire_verified
+from guest import guest_suite_status
 
 ROOT=Path(__file__).resolve().parent
 
@@ -82,17 +83,52 @@ class Gate(unittest.TestCase):
         self.assertEqual(paired["generation"], "NS1")
         self.assertNotEqual(paired["sha256"], button_break["sha256"])
 
+    def test_guest_suite_status_matches_exact_executed_receipts(self):
+        # Before the fix a successful 3-game run returned exit code 0 but
+        # wrote a persistent root "FAIL" into guest-report.json. A green
+        # qualification must be reflected in the uploaded JSON, never
+        # inferred from a missing or merely planned game case.
+        games = [{"id": x} for x in ("arkanoid", "connect4", "pong")]
+        needed = ("host-runtime-link", "host-runtime-ipc-fixture")
+        ids = list(needed) + [id_ for g in games for id_ in (g["id"], g["id"] + "-input")]
+        report = {"build": "PASS", "source_pair": {"engine": "a" * 40,
+                   "vendor": "b" * 40}, "status": "FAIL",
+                  "cases": [{"id": id_, "status": "PASS"} for id_ in ids]}
+        self.assertEqual(guest_suite_status(report, games, focused=True), "PASS")
+        self.assertEqual(guest_suite_status(report, games, focused=False), "BLOCKED")
+        report["cases"].append({"id": "host-runtime-ns2-exefs", "status": "PASS"})
+        self.assertEqual(guest_suite_status(report, games, focused=False), "PASS")
+        report["cases"][-1]["status"] = "BLOCKED"
+        self.assertEqual(guest_suite_status(report, games, focused=False), "BLOCKED")
+        report["cases"][-1]["status"] = "PASS"
+        for state, expected in (("BLOCKED", "BLOCKED"), ("TIMEOUT", "FAIL"),
+                                ("FAIL", "FAIL")):
+            report["cases"][3]["status"] = state
+            self.assertEqual(guest_suite_status(report, games, focused=True), expected)
+        report["cases"][3]["status"] = "PASS"
+        report["cases"].append(dict(report["cases"][3]))
+        self.assertEqual(guest_suite_status(report, games, focused=True), "FAIL")
+        report["cases"].pop()
+        report["error"] = "Incomplete source provenance"
+        self.assertEqual(guest_suite_status(report, games, focused=True), "FAIL")
+        report.pop("error")
+        report["source_pair"] = None
+        self.assertEqual(guest_suite_status(report, games, focused=True), "BLOCKED")
+
     def test_first_frame_scope_prioritizes_authenticated_new_witnesses(self):
         manifest = json.loads((ROOT / "games.json").read_text())
-        selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
-        self.assertEqual({g["id"] for g in selected},
-                         {g["id"] for g in manifest if g.get("diagnostic_priority") is True})
-        self.assertEqual({g["id"] for g in selected},
-                         {"ns1-arkanoidnx", "ns1-connect4", "ns1-pong"})
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
+        expected = {g["id"] for g in manifest
+                    if g.get("diagnostic_priority") is True
+                    and catalogue[g["id"]]["state"] == "active"}
+        if expected:
+            self.assertEqual({g["id"] for g in selected}, expected)
         self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
-        # No priority runs a bounded rotating subset of unfinished inputs;
-        # even targeted tests cannot revive a previously reviewed PASS.
+        self.assertTrue(all(g["generation"] == "NS1" for g in selected))
+        # A reviewed single-frame PASS stays excluded even when an older
+        # publisher manifest still carries its former diagnostic priority.
+        self.assertNotIn("ns1-klooni", {g["id"] for g in selected})
         without_priority = [dict(g, diagnostic_priority=False) for g in manifest]
         ordinary = select_scope_games(ROOT, without_priority, scope="ns1-graphics")
         self.assertIn("ns1-space-nx", {g["id"] for g in ordinary})

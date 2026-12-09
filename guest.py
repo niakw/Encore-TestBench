@@ -21,6 +21,44 @@ from host_runtime import qualify, observe_game, observe_vulkan_frame, BUILD_ID, 
 
 ROOT = Path(__file__).resolve().parent
 
+def guest_suite_status(data, games, focused):
+    """Report the same strict guest qualification as the process exit code.
+
+    Targeted runs require their exact input and actual game renderer receipts;
+    the independent ExeFS gate is required only in full campaigns. Optional
+    out-of-scope witnesses must never convert a proven targeted PASS to FAIL.
+    """
+    cases = data.get("cases", [])
+    if not isinstance(cases, list) or not all(isinstance(c, dict) for c in cases):
+        return "FAIL"
+    ids = [c.get("id") for c in cases]
+    if any(not isinstance(ident, str) or not ident for ident in ids) or (
+        len(ids) != len(set(ids))
+    ):
+        return "FAIL"
+    status = {c["id"]: c.get("status") for c in cases}
+    if any(v in ("FAIL", "TIMEOUT") for v in status.values()):
+        return "FAIL"
+    if data.get("error") or data.get("build") == "FAIL":
+        return "FAIL"
+    game_ids = [g.get("id") for g in games]
+    if not game_ids or any(not isinstance(i, str) or not i for i in game_ids) or (
+        len(game_ids) != len(set(game_ids))
+    ):
+        return "BLOCKED"
+    required = {BUILD_ID, FIXTURE_ID}
+    for ident in game_ids:
+        required.add(ident)
+        required.add(ident + "-input")
+    if not focused:
+        required.add(EXEFS_ID)
+    if data.get("build") != "PASS" or not data.get("source_pair") or (
+        any(status.get(ident) != "PASS" for ident in required)
+    ):
+        return "BLOCKED"
+    return "PASS"
+
+
 def api(path):
     req = urllib.request.Request("https://api.github.com/" + path,
                                  headers={"Accept": "application/vnd.github+json",
@@ -267,22 +305,15 @@ def main():
         data["error"] = str(exc)
     finally:
         retained.cleanup()
+        # Persist an outcome computed from executed requirements, NOT the
+        # default fail-closed placeholder in the initial report structure.
+        # The CLI exit and uploaded JSON must agree for every scope.
+        data["status"] = guest_suite_status(data, games, focused)
         (out/"guest-report.json").write_text(json.dumps(data, indent=2)+"\n")
-    print(data.get("error", "Guest qualification complete" if not any(
-        c["status"] in ("FAIL", "TIMEOUT", "BLOCKED") for c in data["cases"]
-        if c["id"] != EXEFS_ID) else "Guest qualification incomplete"),
-        file=sys.stderr)
-    # A bounded, inconclusive observation remains BLOCKED; actual failures
-    # or missing baseline runtime evidence must not produce a green job.
-    expected={game["id"]+"-input" for game in games}
-    passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
-    failed = any(c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
-    # Require the *new* selected games, including NS1, rather than a retired
-    # graphics sentinel. Full audits also require the independent ExeFS gate.
-    required = expected | {BUILD_ID, FIXTURE_ID} | {g["id"] for g in games}
-    if not focused:
-        required.add(EXEFS_ID)
-    return 0 if expected and required <= passed and data["source_pair"] and not data.get("error") and not failed else 1
+    print(data.get("error", "Guest qualification complete" if data["status"] == "PASS"
+                   else "Guest qualification " + data["status"].lower()),
+          file=sys.stderr)
+    return 0 if data["status"] == "PASS" else 1
 
 if __name__ == "__main__":
     sys.exit(main())
