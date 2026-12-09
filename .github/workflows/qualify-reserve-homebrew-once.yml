@@ -57,6 +57,9 @@ jobs:
                                     not in (0,stat.S_IFREG,stat.S_IFDIR)
                                  for x in members):
                               raise ValueError("unsafe archive member")
+                          names=[x.filename.casefold() for x in members if not x.is_dir()]
+                          if len(set(names)) != len(names):
+                              raise ValueError("archive has case-insensitive collisions")
                           nros=[x for x in members if not x.is_dir() and x.filename.lower().endswith(".nro")]
                           need=0 if kind == "data-zip" else 1
                           if len(nros)!=need:
