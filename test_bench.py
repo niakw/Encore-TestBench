@@ -195,35 +195,89 @@ class Gate(unittest.TestCase):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
                      if e.get("witness_id")}
-        fresh = {"ns1-nxquake2", "ns1-hcl", "ns1-memorygame",
-                 "ns1-pickr", "ns1-nxengine", "ns1-methanebros",
-                 "ns1-dungeonrush"}
-        pending = {gid for gid in fresh if catalogue[gid]["state"] == "active"}
-        selected = select_scope_games(ROOT, manifest, scope="ns1-graphics")
-        self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
-        chosen = {g["id"] for g in selected}
-        self.assertTrue(all(catalogue[gid]["state"] == "active"
-                            for gid in chosen))
-        self.assertFalse(any(g.get("diagnostic_hold") for g in selected))
-        if len(pending) >= FOCUSED_GAME_LIMIT:
-            self.assertEqual(chosen, pending)
-        for game in manifest:
-            if game["id"] in fresh:
-                self.assertEqual(len(game["sha256"]), 64)
-                self.assertIn(catalogue[game["id"]]["state"],
+        fresh = {"ns1-dinorun", "ns1-wiiero", "ns1-asquare",
+                 "ns1-chunkintercept", "ns1-ddlc",
+                 "ns1-quakespasmnx", "ns1-chocolate-doom"}
+        active = {gid for gid in fresh if catalogue[gid]["state"] == "active"}
+        chosen = select_scope_games(ROOT, manifest, scope="ns1-graphics")
+        self.assertEqual(len(chosen), FOCUSED_GAME_LIMIT)
+        ids = {g["id"] for g in chosen}
+        self.assertTrue(all(catalogue[gid]["state"] == "active" for gid in ids))
+        self.assertFalse(any(g.get("diagnostic_hold") for g in chosen))
+        if len(active) >= FOCUSED_GAME_LIMIT:
+            self.assertEqual(ids, active)
+        for g in manifest:
+            if g["id"] in fresh:
+                self.assertEqual(len(g["sha256"]), 64)
+                self.assertIn(catalogue[g["id"]]["state"],
                               ("active", "validated"))
-                if game["id"] != "ns1-dungeonrush":
-                    self.assertEqual(game["archive"], "zip")
-                    self.assertEqual(game["source_distribution"],
-                                     "homebrew_appstore")
-                    self.assertEqual(len(game["source_md5"]), 32)
-        for id in ("ns1-nzp","ns1-rocksndiamonds","ns1-mirrormagic"):
-            game = next(g for g in manifest if g["id"] == id)
-            self.assertTrue(game["diagnostic_hold"])
-            self.assertEqual(catalogue[id]["state"], "active")
-        self.assertEqual(catalogue["ns1-openttd"]["state"], "active")
-        self.assertFalse(catalogue["ns1-openttd"]["rejected_first_frame"]
-                         ["qualifying_pixels"])
+        self.assertEqual(next(g for g in manifest
+                              if g["id"] == "ns1-dinorun")["archive_sd_prefix"], "sd")
+        for gid, magic, member in (
+                ("ns1-quakespasmnx", "PACK", "pak0.pak"),
+                ("ns1-chocolate-doom", "IWAD", "doom1.wad")):
+            asset = next(g for g in manifest if g["id"] == gid)["asset_external"]
+            self.assertEqual(asset["magic"], magic)
+            self.assertTrue(asset["target"].endswith(member))
+            self.assertEqual(len(asset["sha256"]), 64)
+            self.assertEqual(len(asset["member_sha256"]), 64)
+        self.assertTrue(next(g for g in manifest if g["id"] == "ns1-nxquake2")
+                        ["diagnostic_hold"])
+        self.assertTrue(next(g for g in manifest if g["id"] == "ns1-nxengine")
+                        ["diagnostic_hold"])
+
+    def test_authentic_external_shareware_data_is_bounded_and_independent(self):
+        import io
+        import zipfile
+        from unittest.mock import patch
+        from guest import prepare_external_game_asset
+
+        def packed(name, raw):
+            stream = io.BytesIO()
+            with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr(name, raw)
+            return stream.getvalue()
+
+        with tempfile.TemporaryDirectory(prefix="encore-external-probe-") as tmp:
+            raw = b"PACK" + b"\x00" * 28
+            data = packed("switch/nxquake/id1/pak0.pak", raw)
+            asset = {
+                "url": "https://switch.cdn.fortheusers.org/zips/nxquake.zip",
+                "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "member": "switch/nxquake/id1/pak0.pak",
+                "member_size": len(raw),
+                "member_sha256": hashlib.sha256(raw).hexdigest(),
+                "target": "switch/quakespasm/id1/pak0.pak",
+                "magic": "PACK"}
+            with patch("guest.fetch_pinned", return_value=data):
+                outer, member = prepare_external_game_asset(asset, Path(tmp))
+            self.assertEqual(outer, asset["sha256"])
+            self.assertEqual(member, asset["member_sha256"])
+            self.assertEqual((Path(tmp) / asset["target"]).read_bytes(), raw)
+            for changed in (
+                dict(asset, target="../escape/pak0.pak"),
+                dict(asset, target="switch/../../escape.pak"),
+                dict(asset, member_sha256="b" * 64),
+                dict(asset, magic="IWAD"),
+                dict(asset, member_size=5),
+            ):
+                with patch("guest.fetch_pinned", return_value=data):
+                    with self.assertRaises(ValueError):
+                        prepare_external_game_asset(changed, Path(tmp))
+            wad = b"IWAD" + b"\x00" * 8
+            wad_archive = packed("freedoom-0.13.0/freedoom1.wad", wad)
+            item = dict(asset, url="https://github.com/freedoom/freedoom",
+                        size=len(wad_archive),
+                        sha256=hashlib.sha256(wad_archive).hexdigest(),
+                        member="freedoom-0.13.0/freedoom1.wad",
+                        member_size=None,
+                        member_sha256=hashlib.sha256(wad).hexdigest(),
+                        target="switch/Doom/doom1.wad", magic="IWAD")
+            with patch("guest.fetch_pinned", return_value=wad_archive):
+                outer, member = prepare_external_game_asset(item, Path(tmp))
+            self.assertEqual(member, item["member_sha256"])
+            self.assertTrue((Path(tmp) / item["target"]).is_file())
 
     def test_sidecar_zip_is_staged_with_data_and_never_accepted_unpinned(self):
         import io
