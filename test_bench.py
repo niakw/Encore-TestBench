@@ -176,7 +176,7 @@ class Gate(unittest.TestCase):
         # compositor activity. Do not weaken the host validator to make this
         # formerly startup-only fixture pass.
         ns2_base = stderr.replace("switch2=0", "switch2=1")
-        steady = "EDEN_HOST_FRAME stage=ns2_steady_frame frames=30 age_ms=10000 nonuniform=1\\n"
+        steady = "EDEN_HOST_FRAME stage=ns2_steady_frame frames=30 age_ms=10000 nonuniform=1\n"
         ns2_stderr = ns2_base + steady
         validate_vulkan_frame(receipt, ns2_stderr, log, frame, expected_generation="NS2")
         for invalid in (
