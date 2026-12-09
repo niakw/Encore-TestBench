@@ -266,6 +266,28 @@ class Gate(unittest.TestCase):
                 for c in report["cases"]])
             self.assertEqual(run(candidate, damaged), [])
 
+    def test_first_real_nvmap_failure_preserved_without_new_instrumentation(self):
+        # Actual Space Game NX first fatal from Linux run 48365369256.
+        # Keep the first ioctl mismatch even when the final process reason
+        # only says that xvfb-run returned exit code 1.
+        first = ("[   2.217982] Service.NVDRV <Warning> "
+                 "core/hle/service/nvdrv/devices/nvhost_as_gpu.cpp:2165:MapBufferEx: "
+                 "MapBufferEx rejected: subrange outside NvMap allocation, "
+                 "flags=0x5, original_size=4096, aligned_size=131072, "
+                 "buffer_offset=0, requested_size=65536")
+        fatal = ("[   2.220051] Service.Fatal <Error> "
+                 "core/hle/service/fatal/fatal.cpp:115:ThrowFatalError: "
+                 "Threw fatal error type 0 with error code 0x2559")
+        with tempfile.TemporaryDirectory(prefix="encore-map-frontier-") as tmp:
+            root = Path(tmp)
+            (root / "result.tsv").write_text("")
+            (root / "stderr.log").write_text("")
+            (root / "eden_log.txt").write_text(first + "\n" + fatal + "\n" + first + "\n")
+            frontier = scan_runtime_streams(
+                root / "result.tsv", root / "stderr.log", root / "eden_log.txt")
+            self.assertEqual(frontier["first_gpu_map_rejection"], first)
+            self.assertEqual(frontier["first_guest_fatal"], fatal)
+
     def test_first_low_unmapped_write_is_preserved_once_with_producer_pc(self):
         # The real G11 callback emits this one-shot receipt. Check the
         # on-disk scanner that will preserve it after a large noisy guest log.

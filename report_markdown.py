@@ -82,6 +82,14 @@ def scan_runtime_streams(result, stderr, guest_log):
                         found.setdefault("first_error", line[:1000])
                     if record.group(1) == "Error" and "EDEN_GUEST_FIRST_UNMAPPED_WRITE " in line:
                         found.setdefault("first_unmapped_write", line[:1000])
+                    # No new native logging. Preserve the earliest existing
+                    # NVMap/GMMU range rejection instead of reducing a genuine
+                    # ioctl failure to an opaque xvfb-run exit status.
+                    if ("MapBufferEx rejected: subrange outside NvMap allocation" in line
+                            or "Fixed GPU map outside allocation" in line):
+                        found.setdefault("first_gpu_map_rejection", line[:1000])
+                    if "ThrowFatalError: Threw fatal error" in line:
+                        found.setdefault("first_guest_fatal", line[:1000])
                     for key, marker in (("last_ipc_reply", "EDEN_HOST_NS2_IPC_REPLY "),
                                         ("last_syncpoint_target", "EDEN_HOST_NS2_SYNCPT_TARGET "),
                                         ("last_syncpoint_query", "EDEN_HOST_NS2_SYNCPT_QUERY ")):
