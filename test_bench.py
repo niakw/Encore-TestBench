@@ -200,8 +200,16 @@ class Gate(unittest.TestCase):
                  "ns1-quakespasmnx", "ns1-chocolate-doom"}
         active = {gid for gid in fresh if catalogue[gid]["state"] == "active"}
         chosen = select_scope_games(ROOT, manifest, scope="ns1-graphics")
-        self.assertEqual(len(chosen), FOCUSED_GAME_LIMIT)
+        eligible = {g["id"] for g in manifest
+                    if g["generation"] == "NS1"
+                    and catalogue[g["id"]]["state"] == "active"
+                    and not g.get("diagnostic_hold")
+                    and catalogue[g["id"]].get("splash_only_observation") is None}
+        self.assertEqual(len(chosen), min(FOCUSED_GAME_LIMIT, len(eligible)))
         ids = {g["id"] for g in chosen}
+        self.assertTrue(ids <= eligible)
+        if len(eligible) <= FOCUSED_GAME_LIMIT:
+            self.assertEqual(ids, eligible)
         self.assertTrue(all(catalogue[gid]["state"] == "active" for gid in ids))
         self.assertFalse(any(g.get("diagnostic_hold") for g in chosen))
         if len(active) >= FOCUSED_GAME_LIMIT:
@@ -225,6 +233,11 @@ class Gate(unittest.TestCase):
                         ["diagnostic_hold"])
         self.assertTrue(next(g for g in manifest if g["id"] == "ns1-nxengine")
                         ["diagnostic_hold"])
+        self.assertEqual(catalogue["ns1-asquare"]["state"], "active")
+        self.assertTrue(next(g for g in manifest if g["id"] == "ns1-asquare")
+                        ["diagnostic_hold"])
+        self.assertEqual(catalogue["ns1-asquare"]["rejected_first_frame"]
+                         ["qualification"], "UNVERIFIED_BY_HUMAN_REVIEW")
 
     def test_authentic_external_shareware_data_is_bounded_and_independent(self):
         import io
@@ -413,7 +426,15 @@ class Gate(unittest.TestCase):
                 self.assertTrue({g["id"] for g in selected} <= expected)
             else:
                 self.assertTrue(expected <= {g["id"] for g in selected})
-        self.assertEqual(len(selected), FOCUSED_GAME_LIMIT)
+        eligible = {g["id"] for g in manifest
+                    if g["generation"] == "NS1"
+                    and catalogue[g["id"]]["state"] == "active"
+                    and not g.get("diagnostic_hold")
+                    and catalogue[g["id"]].get("splash_only_observation") is None}
+        self.assertEqual(len(selected), min(FOCUSED_GAME_LIMIT, len(eligible)))
+        self.assertTrue({g["id"] for g in selected} <= eligible)
+        if len(eligible) <= FOCUSED_GAME_LIMIT:
+            self.assertEqual({g["id"] for g in selected}, eligible)
         self.assertFalse(any(g.get("diagnostic_hold") for g in selected))
         self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
         self.assertTrue(all(g["generation"] == "NS1" for g in selected))

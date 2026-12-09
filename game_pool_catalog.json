@@ -252,8 +252,30 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_input_pending": true,
-      "post_input_diagnostic_intent": "First source-authenticated Linux Vulkan image already validated; now require native host PadRead guest NPad publication followed by a NEW capture. No gameplay or PS5 proof claimed."
+      "post_input_pending": false,
+      "post_input_diagnostic_intent": "First source-authenticated Linux Vulkan image already validated; now require native host PadRead guest NPad publication followed by a NEW capture. No gameplay or PS5 proof claimed.",
+      "post_input_observation": {
+        "tier": "reviewed_post_input_ui_snapshot",
+        "classification": "MENU_ADVANCED",
+        "scene_observed": "Original ClanBomber2 New Game / Start Local / Local Player Setup / Map Selection. Input-paired frame, no gameplay.",
+        "run_id": 48422760371,
+        "artifact_id": 16344246325,
+        "frame_sha256": "57a19f20995e26ce68db58f0035f0ae90e5d89f429650dce8085d7b2dde6e312",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "e62989cca3586d3a5a3ea244a5796e948ab644cf"
+        },
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 14,
@@ -1370,7 +1392,17 @@
         "scene": "Memory Game NX PLAY/EXIT launch menu, not a memory puzzle playfield.",
         "qualification": "Real guest Linux/Vulkan first image and clean lifecycle; not input-driven gameplay or PS5 proof."
       },
-      "post_input_pending": true
+      "post_input_pending": false,
+      "post_input_failure": {
+        "run_id": 48422760371,
+        "artifact_id": 16344246325,
+        "status": "GUEST_EXIT_BEFORE_POST_INPUT_FRAME",
+        "reason": "Previously validated title, process exits before fresh post-input frame; do not treat as completed gameplay.",
+        "prior_first_frame_preserved": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 43,
@@ -1410,7 +1442,17 @@
         "scene": "Pickr 'Press A to start a new game' screen; game grid not loaded.",
         "qualification": "Real guest Linux/Vulkan first image and clean lifecycle; not input-driven gameplay or PS5 proof."
       },
-      "post_input_pending": true
+      "post_input_pending": false,
+      "post_input_failure": {
+        "run_id": 48422760371,
+        "artifact_id": 16344246325,
+        "status": "GUEST_HID_EDGES_ABSENT",
+        "reason": "PPM still shows Pickr title, no Plus/A guest NPad publications.",
+        "prior_first_frame_preserved": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 44,
@@ -1830,8 +1872,18 @@
         "scene": "MazeNX real welcome screen with controls and Press A to start",
         "qualification": "First frame only; not level gameplay or PS5"
       },
-      "post_input_pending": true,
-      "post_input_diagnostic_intent": "First source-authenticated Linux Vulkan image already validated; now require native host PadRead guest NPad publication followed by a NEW capture. No gameplay or PS5 proof claimed."
+      "post_input_pending": false,
+      "post_input_diagnostic_intent": "First source-authenticated Linux Vulkan image already validated; now require native host PadRead guest NPad publication followed by a NEW capture. No gameplay or PS5 proof claimed.",
+      "post_input_failure": {
+        "run_id": 48422760371,
+        "artifact_id": 16344246325,
+        "status": "GUEST_EXIT_BEFORE_POST_INPUT_FRAME",
+        "reason": "Previously validated title, process exits before fresh post-input frame; preserve first-image proof.",
+        "prior_first_frame_preserved": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 49,
@@ -1952,7 +2004,29 @@
         "scene": "Dungeon Rush animated title with multiple tiny characters; main menu/title only.",
         "qualification": "Real guest Linux/Vulkan first image and clean lifecycle; not input-driven gameplay or PS5 proof."
       },
-      "post_input_pending": true
+      "post_input_pending": false,
+      "post_input_observation": {
+        "tier": "reviewed_post_input_ui_snapshot",
+        "classification": "GAME_SCENE",
+        "scene_observed": "DungeonRush actual tiled stage with multiple characters and HUD Stage: 0, Players: 50, Find 9 more heroes. One post-input frame, no continuous gameplay.",
+        "run_id": 48422760371,
+        "artifact_id": 16344246325,
+        "frame_sha256": "f11cd3d078d43ab6bbdc803a647bf5e7d08f283fd93c5638f35d66ce470c5895",
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "e62989cca3586d3a5a3ea244a5796e948ab644cf"
+        },
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "lifecycle": "PASS",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 54,
@@ -2056,10 +2130,10 @@
       "generation": "NS1",
       "repo": "SwitchGDX/A-Square-Astray-SwitchGDX",
       "url": "https://github.com/SwitchGDX/A-Square-Astray-SwitchGDX",
-      "state": "validated",
+      "state": "active",
       "witness_id": "ns1-asquare",
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
-      "validation": {
+      "rejected_first_frame": {
         "tier": "vulkan_frame",
         "case_id": "ns1-asquare",
         "runtime": "linux_vulkan",
@@ -2077,7 +2151,18 @@
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48422412065",
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
-        "ps5_validated": false
+        "ps5_validated": false,
+        "qualification": "UNVERIFIED_BY_HUMAN_REVIEW",
+        "original_ppm_verified": true,
+        "reason": "Visible original PPM is a near-black patterned backdrop with sparse, low-contrast dots; no identifiable game UI, gameplay or sprite. Automated contrast alone is inadequate.",
+        "review_date": "2026-12-10"
+      },
+      "runtime_diagnostic": {
+        "run_id": 48422412065,
+        "artifact_id": 16341214583,
+        "status": "GRAPHICS_CONTENT_UNQUALIFIED",
+        "reason": "No identifiable game image. Owner to inspect: SwitchGDX graphics path before any rerun.",
+        "ps5_validation": false
       }
     },
     {
@@ -2373,7 +2458,17 @@
         "scene": "Hydra Castle Labyrinth main menu NEW GAME / LOAD GAME / EXIT on black background, not running level.",
         "qualification": "Real guest Linux/Vulkan first image and clean lifecycle; not input-driven gameplay or PS5 proof."
       },
-      "post_input_pending": true
+      "post_input_pending": false,
+      "post_input_failure": {
+        "run_id": 48422760371,
+        "artifact_id": 16344246325,
+        "status": "GUEST_HID_EDGES_ABSENT",
+        "reason": "PPM still shows original Hydra Castle Labyrinth menu, no Plus/A guest NPad publications.",
+        "prior_first_frame_preserved": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 65,
@@ -2413,7 +2508,17 @@
         "scene": "Super Methane Brothers colorful initial title artwork; no level gameplay.",
         "qualification": "Real guest Linux/Vulkan first image and clean lifecycle; not input-driven gameplay or PS5 proof."
       },
-      "post_input_pending": true
+      "post_input_pending": false,
+      "post_input_failure": {
+        "run_id": 48422760371,
+        "artifact_id": 16344246325,
+        "status": "GUEST_HID_EDGES_ABSENT",
+        "reason": "PPM shows Super Methane Brothers HIGH SCORES; no Plus/A guest NPad publications. Cannot attribute to injected buttons.",
+        "prior_first_frame_preserved": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "gameplay_pending": true
     },
     {
       "number": 66,
