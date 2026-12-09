@@ -1843,6 +1843,25 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 guest_log, path, out, case["id"])
                             if captured is not None:
                                 case["first_low_guest_callee"] = captured
+                            # Distinguish kernel overwrite, a guest TLS write,
+                            # and an already-corrupted slot at the first fault.
+                            # Only the existing single-process log is read.
+                            if guest_log.is_file():
+                                with guest_log.open("rb") as stream:
+                                    excerpt = stream.read(1024 * 1024).decode(
+                                        "utf-8", errors="replace")
+                                boundaries = (
+                                    "EDEN_NS1_TLS_POLICY",
+                                    "EDEN_NS1_TLS_GUEST_WRITE64",
+                                    "EDEN_NS1_TLS_GUEST_WRITE32",
+                                    "EDEN_NS1_TLS_SLOT_READ",
+                                    "EDEN_NS1_TLS_FAULT_SLOT",
+                                )
+                                case["tls_slot_boundary"] = {
+                                    key: [line.split(key, 1)[1].strip()[:300]
+                                          for line in excerpt.splitlines() if key in line][:4]
+                                    for key in boundaries
+                                }
                         except (OSError, ValueError) as error:
                             case.setdefault("diagnostic_capture_errors", []).append(
                                 "First low NRO code window: " + str(error)[:250])
