@@ -55,6 +55,7 @@ jobs:
                 raise ValueError("invalid native Nintendo NRO header")
               receipt["nro_sha256"]=hashlib.sha256(raw).hexdigest()
               receipt["nro_prefix"]=raw[:16].hex()
+              receipt["publisher_archive_intact"]=True
             receipt["status"]="PASS"
           except Exception as exc:
             receipt.update(status="BLOCKED",reason=str(exc)[:240])
