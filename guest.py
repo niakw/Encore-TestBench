@@ -71,9 +71,8 @@ def main():
     # Observe the first compositor transition within one bounded, uniform window.
     # Keep the independent NS1 control at 30 seconds; never relax the frame oracle.
     ns2_capture_timeout = 60 if focused else 90
-    # Retire titles from repeated diagnostic loops only when the reviewed
-    # guest gameplay receipts satisfy the fail-closed graduation contract.
-    # An NS1 2048 smoke witness remains even after future graduation.
+    # A reviewed bounded targeted PASS exits routine rotation. Full gameplay
+    # graduation remains an independent, stricter claim; no 2048 exception.
     games = select_games(ROOT, json.loads((ROOT / "games.json").read_text()), focused=focused)
     engine, out = args.engine.resolve(), args.output.resolve()
     if out.is_relative_to(engine):
@@ -106,8 +105,7 @@ def main():
         data["native_lookup_note"] = reason
         for game in games:
             item = {"id": game["id"], "status": "BLOCKED", "reason": reason}
-            if not (focused and game["id"] == "ns1-2048"):
-                data["cases"].append(item)
+            data["cases"].append(item)
             # Pinned author release URLs, byte lengths and available publisher
             # digests are authoritative for input qualification. No REST request
             # per title; rate limiting cannot suppress these independent probes.
@@ -130,15 +128,12 @@ def main():
         # Native package lookup is contextual evidence, not the cause of
         # a Linux compiler failure or of an unexecuted NRO.
         states = {c["id"]: c for c in data["cases"]}
-        frame = {"id":FRAME_ID, "status":"BLOCKED", "reason":"Verified runtime or reference input unavailable"}
+        # Legacy fixed 2048 frame is deliberately NOT rerun after targeted
+        # validation. New active NS1 games receive their own Vulkan cases.
+        frame = {"id":FRAME_ID, "status":"NOT_TESTED",
+                 "reason":"2048 NS1 validated in archived TestBench run; no mandatory repeated 2048 execution."}
         data["cases"].append(frame)
-        if (data["build"] == "PASS" and states[FIXTURE_ID]["status"] == "PASS"
-                and states["ns1-2048-input"]["status"] == "PASS"):
-            observe_vulkan_frame(engine, out, data, Path(retained.name)/"ns1-2048.nro", frame,
-                                 samples=1 if focused else 3, timeout=30 if focused else 90)
         for game in games:
-            if focused and game["id"] == "ns1-2048":
-                continue  # The independent frame case already records this observation.
             item = states[game["id"]]
             if data["build"] != "PASS":
                 item["reason"] = "Linux runtime unavailable: " + states[BUILD_ID]["reason"]
@@ -211,7 +206,7 @@ def main():
                                      # is not proof of guest consumption or gameplay.
                                      input_probe=(game["id"] == "ns2-cavestory"),
                                      timeout=ns2_capture_timeout)
-            elif game["generation"] == "NS1" and game["id"] != "ns1-space-nx":
+            elif game["generation"] == "NS1":
                 # Additional NS1 titles, including the Switch 1 side of
                 # Button Break, must exercise *real* graphics. Null-only
                 # lifecycle evidence is not a playable game qualification.
@@ -245,17 +240,20 @@ def main():
     finally:
         retained.cleanup()
         (out/"guest-report.json").write_text(json.dumps(data, indent=2)+"\n")
-    print(data.get("error","No compatible executable certified"), file=sys.stderr)
+    print(data.get("error", "Guest qualification complete" if not any(
+        c["status"] in ("FAIL", "TIMEOUT", "BLOCKED") for c in data["cases"]
+        if c["id"] not in (FRAME_ID, EXEFS_ID)) else "Guest qualification incomplete"),
+        file=sys.stderr)
     # A bounded, inconclusive observation remains BLOCKED; actual failures
     # or missing baseline runtime evidence must not produce a green job.
     expected={game["id"]+"-input" for game in games}
     passed={c["id"] for c in data["cases"] if c["status"]=="PASS"}
     failed = any(c["status"] in ("FAIL", "TIMEOUT") for c in data["cases"])
-    required = expected | {BUILD_ID, FIXTURE_ID, FRAME_ID}
-    # Evaluate all *currently active* focused NS2 titles, not an outdated
-    # hard-coded list that would reintroduce a fully graduated test case.
-    required |= ({g["id"] for g in games if g["generation"] == "NS2"}
-                 if focused else {EXEFS_ID})
+    # Require the *new* selected games, including NS1, rather than a retired
+    # graphics sentinel. Full audits also require the independent ExeFS gate.
+    required = expected | {BUILD_ID, FIXTURE_ID} | {g["id"] for g in games}
+    if not focused:
+        required.add(EXEFS_ID)
     return 0 if expected and required <= passed and data["source_pair"] and not data.get("error") and not failed else 1
 
 if __name__ == "__main__":

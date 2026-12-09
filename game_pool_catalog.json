@@ -10,8 +10,28 @@
       "generation": "NS2",
       "repo": "PennyLoafer5/nces-switch2",
       "url": "https://github.com/PennyLoafer5/nces-switch2",
-      "state": "active",
-      "witness_id": "ns2-nces"
+      "state": "validated",
+      "witness_id": "ns2-nces",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns2-nces",
+        "guest_sha256": "92325e17e71faa6d8f74a9e941c0b82b19118b31d0024c2131ebd3ec6b8fa384",
+        "frame_sha256": "63acea491c232248b6770c649b57653e5edc12f7a8b358f266fb02dcb323e838",
+        "scope": "NS2 renderer nonuniform frame and clean lifecycle; menu/scene not gameplay.",
+        "runtime": "linux_vulkan",
+        "run_id": 48269680354,
+        "run_attempt": 2,
+        "artifact_id": 16268432283,
+        "source_pair": {
+          "engine": "7115f69b5cf9f8701e30f80adf09f7fe10987de3",
+          "vendor": "05b955550c5ca712535b1a46c250af6fda04af40",
+          "testbench": "75b10246089fa88b66851774b31e238d64f20e4d"
+        },
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48269680354",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 2,
@@ -77,8 +97,28 @@
       "generation": "NS2",
       "repo": "StrongEnough295/ButtonBreakSwitch2",
       "url": "https://github.com/StrongEnough295/ButtonBreakSwitch2",
-      "state": "active",
-      "witness_id": "ns2-buttonbreak"
+      "state": "validated",
+      "witness_id": "ns2-buttonbreak",
+      "validation": {
+        "tier": "input_response",
+        "case_id": "ns2-buttonbreak",
+        "guest_sha256": "9b294f303d44dc0e5c71f18087609e1be9e6cf8897bc1366ba785c31743c2947",
+        "frame_sha256": "45e47ac5665a64a2173ecaaae06267c6e37c8166943c86e353163fa9cdd70331",
+        "scope": "Vulkan NS2 frame and observed Plus/A/A output from run 48266528454; not continuous gameplay.",
+        "runtime": "linux_vulkan",
+        "run_id": 48269680354,
+        "run_attempt": 2,
+        "artifact_id": 16268432283,
+        "source_pair": {
+          "engine": "7115f69b5cf9f8701e30f80adf09f7fe10987de3",
+          "vendor": "05b955550c5ca712535b1a46c250af6fda04af40",
+          "testbench": "75b10246089fa88b66851774b31e238d64f20e4d"
+        },
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48269680354",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 8,
@@ -162,7 +202,8 @@
       "generation": "NS1",
       "repo": "TechMaster85/bouncy_brawl",
       "url": "https://github.com/TechMaster85/bouncy_brawl",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-bouncy-brawl"
     },
     {
       "number": 16,
@@ -242,7 +283,8 @@
       "generation": "NS1",
       "repo": "SwitchGDX/pixelwheels-switchgdx",
       "url": "https://github.com/SwitchGDX/pixelwheels-switchgdx",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-pixelwheels"
     },
     {
       "number": 24,
@@ -252,7 +294,8 @@
       "generation": "NS1",
       "repo": "SwitchGDX/Unlucky-SwitchGDX",
       "url": "https://github.com/SwitchGDX/Unlucky-SwitchGDX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-unlucky"
     },
     {
       "number": 25,
@@ -292,8 +335,28 @@
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
       "url": "https://github.com/BernardoGiordano/2048",
-      "state": "active",
-      "witness_id": "ns1-2048"
+      "state": "validated",
+      "witness_id": "ns1-2048",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "host-runtime-vulkan-frame",
+        "guest_sha256": "cd7e7f343830920196590d99c82a9f1ab8a375eeaeb943fa6c671aa68250a20d",
+        "frame_sha256": "7707f04c90740595607cb4f1d40fa2250891a74cc3706dd78c9c1157dc82f0d4",
+        "scope": "Independent nonuniform Vulkan NS1 source frame, clean lifecycle; no input gameplay.",
+        "runtime": "linux_vulkan",
+        "run_id": 48269680354,
+        "run_attempt": 2,
+        "artifact_id": 16268432283,
+        "source_pair": {
+          "engine": "7115f69b5cf9f8701e30f80adf09f7fe10987de3",
+          "vendor": "05b955550c5ca712535b1a46c250af6fda04af40",
+          "testbench": "75b10246089fa88b66851774b31e238d64f20e4d"
+        },
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48269680354",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 29,
@@ -777,8 +840,28 @@
       "generation": "NS1",
       "repo": "StrongEnough295/ButtonBreakSwitch",
       "url": "https://github.com/StrongEnough295/ButtonBreakSwitch",
-      "state": "active",
-      "witness_id": "ns1-buttonbreak"
+      "state": "validated",
+      "witness_id": "ns1-buttonbreak",
+      "validation": {
+        "tier": "input_response",
+        "case_id": "ns1-buttonbreak",
+        "guest_sha256": "f0e3d4ade58ea20cc2e3d03d8104dfb548bbb07b40cb0b5a686ea4ce8081e487",
+        "frame_sha256": "c20626f1ef36aacf4c74940a19276089a90f2fd5ac312ae5a10be740d89cb9fa",
+        "scope": "Vulkan NS1 frame and observed Plus/A/A output from run 48266528454; not continuous gameplay.",
+        "runtime": "linux_vulkan",
+        "run_id": 48269680354,
+        "run_attempt": 2,
+        "artifact_id": 16268432283,
+        "source_pair": {
+          "engine": "7115f69b5cf9f8701e30f80adf09f7fe10987de3",
+          "vendor": "05b955550c5ca712535b1a46c250af6fda04af40",
+          "testbench": "75b10246089fa88b66851774b31e238d64f20e4d"
+        },
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48269680354",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 77,

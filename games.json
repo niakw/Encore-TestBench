@@ -93,5 +93,41 @@
     "url": "https://github.com/kurumuz/chocolate-doom-nx/releases/download/20261114/doom.nro",
     "sha256": "fead81ce9a3c6303f874453c6e402a62a350c9b42a9b5a3384b3fbfb56310108",
     "note": "Native Switch 2 OpenGL ES port. Graphical Linux observation uses separately downloaded, SHA-256-pinned BSD-licensed Freedoom 0.13.0 and publisher configuration. NRO default process metadata is not NS2 proof."
+  },
+  {
+    "id": "ns1-bouncy-brawl",
+    "name": "Bouncy Brawl",
+    "generation": "NS1",
+    "repo": "TechMaster85/bouncy_brawl",
+    "license": "GPL-3.0",
+    "asset_id": 479519044,
+    "size": 21521337,
+    "url": "https://github.com/TechMaster85/bouncy_brawl/releases/download/release/bouncy_brawl.nro",
+    "sha256": "5c1baa72e9a13a37edab6edf23567291805eaf47c6e91079fc9bde6c4f287be8",
+    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication."
+  },
+  {
+    "id": "ns1-pixelwheels",
+    "name": "Pixel Wheels",
+    "generation": "NS1",
+    "repo": "SwitchGDX/pixelwheels-switchgdx",
+    "license": "Upstream license to qualify separately",
+    "asset_id": 76063046,
+    "size": 52409606,
+    "url": "https://github.com/SwitchGDX/pixelwheels-switchgdx/releases/download/v0.22.0/pixelwheels.nro",
+    "sha256": null,
+    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication."
+  },
+  {
+    "id": "ns1-unlucky",
+    "name": "Unlucky",
+    "generation": "NS1",
+    "repo": "SwitchGDX/Unlucky-SwitchGDX",
+    "license": "Upstream license to qualify separately",
+    "asset_id": 68997883,
+    "size": 29212165,
+    "url": "https://github.com/SwitchGDX/Unlucky-SwitchGDX/releases/download/1.0/Unlucky.nro",
+    "sha256": null,
+    "note": "Verified GitHub author release asset metadata; SHA checked when provided, otherwise recorded at download. Never infer playability from asset publication."
   }
 ]

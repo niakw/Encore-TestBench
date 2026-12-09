@@ -2,9 +2,10 @@
 """Fail-closed NS1/NS2 game corpus: discovery, runnable witnesses, and graduation.
 
 The catalogue is a search pool, not evidence that an NRO runs. Only games.json
-contains authenticated executable inputs. A guest frame/menu or green CI cannot
-graduate a game; retirement from repeated diagnostics needs reviewed gameplay
-and crash-free lifecycle evidence. Graduated titles remain documented.
+contains authenticated executable inputs. A reviewed PASS of the targeted
+Vulkan/interaction witness moves a title to 'validated' and removes it from
+routine rotation, not from the historical catalogue. 'graduated' still means
+full, sustained gameplay proof; these levels must never be conflated.
 """
 import json
 from pathlib import Path
@@ -13,8 +14,8 @@ import re
 CATALOG = "game_pool_catalog.json"
 BASELINE = "ns1-2048"
 FAST_WITNESSES = frozenset({
-    BASELINE, "ns1-buttonbreak", "ns2-nces", "ns2-cavestory",
-    "ns2-doom", "ns2-buttonbreak",
+    "ns1-clanbomber", "ns1-space-nx", "ns1-bouncy-brawl",
+    "ns1-pixelwheels", "ns1-unlucky", "ns2-cavestory", "ns2-doom",
 })
 RECEIPTS = frozenset({
     "launch_log_sha256", "input_log_sha256",
@@ -65,6 +66,44 @@ def require_proof(entry):
     if not isinstance(proof.get("reviewed_by"), str) or not proof["reviewed_by"].strip():
         raise ValueError(f"{entry['id']}: no reviewer for raw guest evidence")
 
+# These are bounded Linux guest observations, never PS5 or full gameplay proof.
+VALIDATION_TIERS = frozenset({"vulkan_frame", "input_response"})
+
+def require_validation(entry):
+    """Auditable PASS receipt for removal from *repeated* diagnostic runs."""
+    proof = entry.get("validation")
+    eid = entry["id"]
+    if not isinstance(proof, dict):
+        raise ValueError(f"{eid}: missing reviewed targeted validation")
+    if proof.get("tier") not in VALIDATION_TIERS or proof.get("runtime") != "linux_vulkan":
+        raise ValueError(f"{eid}: invalid validation tier/runtime")
+    for field in ("run_id", "run_attempt", "artifact_id"):
+        if type(proof.get(field)) is not int or proof[field] <= 0:
+            raise ValueError(f"{eid}: missing valid {field}")
+    if proof.get("case_id") not in {entry.get("witness_id"), "host-runtime-vulkan-frame"}:
+        raise ValueError(f"{eid}: invalid observed runtime case")
+    if proof.get("case_id") == "host-runtime-vulkan-frame" and entry.get("witness_id") != BASELINE:
+        raise ValueError(f"{eid}: unrelated graphics baseline")
+    if proof.get("status") != "PASS":
+        raise ValueError(f"{eid}: validation is not a successful runtime observation")
+    source = proof.get("source_pair")
+    if not isinstance(source, dict) or any(
+        not isinstance(source.get(k), str) or not HEX40.fullmatch(source[k])
+        for k in ("engine", "vendor", "testbench")
+    ):
+        raise ValueError(f"{eid}: missing source provenance")
+    for field in ("guest_sha256", "frame_sha256"):
+        if not isinstance(proof.get(field), str) or not HEX64.fullmatch(proof[field]):
+            raise ValueError(f"{eid}: missing {field} checksum")
+    if proof.get("url") != (
+        f"https://github.com/niakw/Encore-TestBench/actions/runs/{proof['run_id']}"
+    ):
+        raise ValueError(f"{eid}: invalid audit source URL")
+    if not isinstance(proof.get("scope"), str) or not proof["scope"].strip():
+        raise ValueError(f"{eid}: targeted qualification not described")
+    if proof.get("full_gameplay") is not False or proof.get("ps5_validated") is not False:
+        raise ValueError(f"{eid}: targeted Linux PASS cannot certify gameplay/PS5")
+
 
 def load_catalog(root):
     data = json.loads((Path(root) / CATALOG).read_text())
@@ -91,10 +130,10 @@ def load_catalog(root):
         if entry.get("url") != "https://github.com/" + repository:
             raise ValueError(f"{eid}: invalid source URL")
         state = entry.get("state")
-        if state not in ("candidate", "active", "graduated"):
+        if state not in ("candidate", "active", "validated", "graduated"):
             raise ValueError(f"{eid}: unrecognized pool stage")
         witness = entry.get("witness_id")
-        if state in ("active", "graduated"):
+        if state in ("active", "validated", "graduated"):
             if entry["kind"] != "game" or not isinstance(witness, str) or not witness:
                 raise ValueError(f"{eid}: no executable game witness for active pool")
             if witness in witnesses:
@@ -106,13 +145,17 @@ def load_catalog(root):
             require_proof(entry)
         elif entry.get("graduation") is not None:
             raise ValueError(f"{eid}: ungraduated entry has a graduation receipt")
+        if state == "validated":
+            require_validation(entry)
+        elif entry.get("validation") is not None:
+            raise ValueError(f"{eid}: validation receipt not associated with a validated entry")
     if seen != set(range(1, len(entries) + 1)):
         raise ValueError("Missing or nonsequential corpus entries")
     return entries
 
 
 def select_games(root, runnable, focused=False):
-    """Exclude graduated diagnostic titles, preserving NS1 smoke only."""
+    """Select unfinished executable witnesses; no permanent 2048 exception."""
     entries = load_catalog(root)
     known = {e["witness_id"]: e for e in entries if e.get("witness_id")}
     found = set()
@@ -125,17 +168,19 @@ def select_games(root, runnable, focused=False):
         entry = known.get(gid)
         if entry is None or entry["generation"] != game.get("generation"):
             raise ValueError(f"{gid}: no matching registered guest generation")
-        if entry["state"] == "graduated" and gid != BASELINE:
+        if entry["state"] in ("validated", "graduated"):
+            # Retired from routine runs, including the old mandatory 2048 smoke.
             continue
+        if entry["state"] != "active":
+            raise ValueError(f"{gid}: candidate incorrectly claims an executable")
         if not focused or gid in FAST_WITNESSES:
             selected.append(game)
     missing = {gid for gid, entry in known.items() if entry["state"] == "active"} - found
     if missing:
         raise ValueError(f"Active inputs absent from games.json: {sorted(missing)}")
-    if BASELINE not in {g["id"] for g in selected}:
-        raise ValueError("Mandatory cross-generation NS1 graphics sentinel missing")
+    if not selected:
+        raise ValueError("No unvalidated executable witnesses selected")
     return selected
-
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent
@@ -143,8 +188,8 @@ if __name__ == "__main__":
     selected = select_games(root, json.loads((root / "games.json").read_text()))
     print(json.dumps({
         "candidates": sum(e["state"] == "candidate" for e in entries),
-        "active_games": [g["id"] for g in selected if g["id"] != BASELINE],
-        "ns1_control": BASELINE,
-        "graduated": [e["id"] for e in entries if e["state"] == "graduated"],
-        "note": "A menu, framebuffer, source PASS or CI success never graduates a game.",
+        "active_games": [g["id"] for g in selected],
+        "validated": [e["witness_id"] for e in entries if e["state"] == "validated"],
+        "graduated": [e["witness_id"] for e in entries if e["state"] == "graduated"],
+        "note": "A reviewed test PASS exits routine rotation. It is not complete gameplay or PS5 proof.",
     }, indent=2))

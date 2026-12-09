@@ -12,33 +12,35 @@ The publisher runs separately with write access only to TestBench; the source te
 
 Optional Actions variables ENCORE_ENGINE_REPO and ENCORE_VENDOR_REPO select compatible linked repositories. Defaults are the two original Encore repositories. The versioned installer in install/ skips already installed packages. The workflow reuses a single checkout of the exact source pair.
 
-## Pool NS1/NS2 : 91 références, retrait uniquement après jeu réel
+## Pool NS1/NS2 : 91 références, validation ciblée et rotation sans exception
 
 Le recensement est conservé dans game_pool_catalog.json :
 82 références de jeux (70 NS1, 12 NS2) et 9 témoins techniques. Ce **catalogue de découverte**
 ne prétend pas disposer de 91 exécutables testés. Les binaires vérifiables restent
 définis dans games.json avec leur release, taille et empreinte quand disponible.
-Les deux témoins *Button Break* NS1 et NS2 v1.0 sont indépendamment épinglés avec les
-empreintes SHA-256 fournies par leurs releases GitHub : même gameplay de référence,
-deux ABI, services et chemins GPU différents ; ni l'un ni l'autre n'est encore jouable certifié.
+Les deux témoins *Button Break* NS1 et NS2 v1.0 restent épinglés dans l'historique :
+leurs interactions Plus/A/A ont été observées sur Linux, mais pas un gameplay prolongé
+sur PS5. Les nouvelles entrées Bouncy Brawl, Pixel Wheels et Unlucky sont désormais
+soumises aux mêmes vérifications Vulkan que les autres titres NS1.
 
-Le sélecteur game_pool.py maintient trois états séparés :
+Le sélecteur game_pool.py maintient quatre états séparés :
 * candidate : dépôt connu, binaire/licences/ressources encore à qualifier ;
-* active : entrée NRO épinglée, toujours dans le banc tant que le gameplay ne réussit pas ;
-* graduated : **sortie automatique des tests répétitifs** seulement après ajout d'une
-  preuve de lancement, entrée réellement consommée, scène jouable après cette entrée,
-  au moins 30 frames post-entrée, évolution de l'image RGB, 30 secondes représentatives,
-  absence de crash, corruption et timeout, fin propre, SHA des artefacts et revue explicite.
+* active : NRO épinglé, à qualifier dans les passes ciblées ;
+* validated : **sort de toutes les rotations répétitives**, y compris 2048 NS1,
+  après un PASS ciblé avec runtime, SHA exacts, capture et artefact conservé ;
+  le niveau de preuve (image Vulkan ou réaction à une entrée) reste explicite ;
+* graduated : preuve indépendante plus stricte de gameplay représentatif
+  (30 frames après entrée, évolution RGB, durée, absence de crash et fin propre).
 
-Une CI verte, un framebuffer non uniforme ou un menu ne constituent jamais cette preuve.
-Le passage à graduated est une décision fondée sur les artefacts vérifiés, pas sur un
-compteur ou sur le simple statut PASS d'un test. Le jeu reste dans le catalogue et ses
-preuves sont conservées ; le témoin NS1 **2048** reste exécuté comme smoke test minimal,
-indépendamment des retraits du pool principal. La réussite hôte ne démontre pas la
-compatibilité PS5, qui nécessite toujours sa propre validation console.
+Un PASS de capture n'est **pas** un gameplay complet, ni une validation PS5.
+La rotation retire cependant immédiatement les jeux qui ont déjà passé leur
+objectif TestBench : 2048 NS1, NCES NS2, Button Break NS1 et NS2.
+Les échecs Cave Story et Doom restent actifs. L'historique des 91 références
+demeure intact, et aucune configuration n'impose le retour périodique de 2048
+dans les campagnes courantes. Les tests Vulkan des autres NS1 restent actifs.
 
-Pour consulter la sélection : python3 -B game_pool.py. Le contrôle du catalogue
-est couvert par test_bench.py avant tout banc lourd. Aucun build PS5 n'est déclenché.
+Pour consulter la sélection : `python3 -B game_pool.py`. Le catalogue est
+contrôlé par `test_bench.py` avant tout test lourd. Aucun build PS5 n'est déclenché.
 
 ## Limits
 
