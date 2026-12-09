@@ -136,7 +136,7 @@ class Gate(unittest.TestCase):
         expected = {g["id"] for g in manifest
                     if g.get("diagnostic_priority") is True
                     and g["generation"] == "NS1"
-                    and catalogue[g["id"]]["state"] == "active"
+                    and catalogue[g["id"]]["state"] == "active"}
         if expected:
             self.assertEqual({g["id"] for g in selected}, expected)
         self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
