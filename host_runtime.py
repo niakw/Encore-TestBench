@@ -1362,6 +1362,9 @@ NS2_GRAPH_OWNERS = (
     "core/loader/deconstructed_rom_directory.cpp",
     "core/hle/service/os/process.cpp",
     "video_core/memory_manager.cpp",
+    # This compositor now owns the GPU-retirement receipt that protects
+    # guest GraphicBuffers from early VI2 buffer-queue reuse.
+    "video_core/renderer_vulkan/renderer_vulkan.cpp",
     "video_core/renderer_vulkan/present/layer.cpp",
 )
 

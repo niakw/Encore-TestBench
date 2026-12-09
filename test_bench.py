@@ -147,6 +147,13 @@ class Gate(unittest.TestCase):
         # Each presentation owner is mandatory even if all GSV IPC owners
         # are present. Missing/duplicate portable layer must identify itself.
         self.assertIn("video_core/renderer_vulkan/present/layer.cpp", NS2_GRAPH_OWNERS)
+        self.assertIn("video_core/renderer_vulkan/renderer_vulkan.cpp", NS2_GRAPH_OWNERS)
+        with self.assertRaisesRegex(ValueError, "renderer_vulkan/renderer_vulkan.cpp"):
+            require_ns2_graph([row for row in rows
+                               if not row["file"].endswith("/renderer_vulkan/renderer_vulkan.cpp")])
+        with self.assertRaisesRegex(ValueError, "renderer_vulkan/renderer_vulkan.cpp"):
+            require_ns2_graph(rows + [next(row for row in rows
+                                           if row["file"].endswith("/renderer_vulkan/renderer_vulkan.cpp"))])
         with self.assertRaisesRegex(ValueError, "renderer_vulkan/present/layer.cpp"):
             require_ns2_graph(rows[:-1])
         with self.assertRaisesRegex(ValueError, "renderer_vulkan/present/layer.cpp"):
