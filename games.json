@@ -1026,6 +1026,7 @@
     "archive": "zip",
     "diagnostic_priority": true,
     "candidate_asset_nro": "switch/srb2-ounce/srb2-ounce.nro",
-    "license": "Original publisher SHA-256-pinned native libounce release. Full game data staged under SD; no binary redistribution"
+    "license": "Original publisher SHA-256-pinned native libounce release. Full game data staged under SD; no binary redistribution",
+    "host_input_probe": true
   }
 ]

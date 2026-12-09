@@ -476,8 +476,14 @@ def main():
                                      samples=1, title=game["name"],
                                      setup=stage_archive,
                                      expected_generation="NS2",
-                                     input_probe=(game["id"] == "ns2-buttonbreak"),
-                                     capture_after_pad=(game["id"] == "ns2-buttonbreak"),
+                                     # Explicitly bound host inputs distinguish a
+                                     # guest sitting on a disclaimer or menu from a
+                                     # stalled graphics queue. Other NS2 titles
+                                     # retain their original unmodified stimulus.
+                                     input_probe=(game["id"] == "ns2-buttonbreak" or
+                                                  game.get("host_input_probe") is True),
+                                     capture_after_pad=(game["id"] == "ns2-buttonbreak" or
+                                                        game.get("host_input_probe") is True),
                                      timeout=ns2_capture_timeout)
             else:
                 observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)
