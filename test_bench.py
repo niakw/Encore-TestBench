@@ -1166,6 +1166,14 @@ class Gate(unittest.TestCase):
         self.assertFalse(qualifies_frame(header + bytes(corner)))
         with self.assertRaisesRegex(ValueError, "near-flat"):
             validate_vulkan_frame(receipt, stderr, log, header + bytes(corner))
+        # Black-frame dither may exceed the old 16-bit contrast and
+        # spatial-footprint rules but be completely indecipherable.
+        # Reject the generic case, while permitting bright thin pixel art.
+        dark_row = b"".join(bytes((v, v, v)) for v in (0, 7, 18, 23)) * 320
+        dark_frame = header + dark_row * 720
+        self.assertFalse(qualifies_frame(dark_frame))
+        with self.assertRaisesRegex(ValueError, "near-flat"):
+            validate_vulkan_frame(receipt, stderr, log, dark_frame)
         self.assertTrue(qualifies_frame(frame))
         # The NS2 first-frame oracle now requires *real* sustained
         # compositor activity. Do not weaken the host validator to make this

@@ -35,7 +35,11 @@ def qualifies_frame(image):
             if high_count >= 64:
                 high = color
                 break
-        if high - low >= 16:
+        # A near-black, four-tone dither can span the whole screen and
+        # still show no identifiable guest content. At least one channel
+        # needs visible foreground intensity in addition to contrast.
+        # This is content-agnostic: no game IDs, shaders, or palette hashes.
+        if high - low >= 16 and high >= 32:
             return _has_visible_spatial_footprint(pixels)
     return False
 
