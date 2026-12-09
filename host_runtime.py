@@ -1643,14 +1643,31 @@ def capture_first_low_guest_callee(guest_log, executable, output, case_id):
             if 0 <= proposed <= executable.stat().st_size - 4:
                 branch_implementation_offset = proposed
             break
+    # The first branch is itself frequently a one-instruction PLT veneer.
+    # Inspect the real function body in the same authenticated NRO; a bounded
+    # source window is much cheaper than rerunning the whole six-game pool.
+    body_offset = None
+    if branch_implementation_offset is not None:
+        with executable.open("rb") as stream:
+            stream.seek(branch_implementation_offset)
+            word = int.from_bytes(stream.read(4), "little")
+        if (word & 0xfc000000) == 0x14000000:
+            imm26 = word & 0x03ffffff
+            signed = imm26 - (1 << 26) if imm26 & (1 << 25) else imm26
+            proposed = branch_implementation_offset + signed * 4
+            if 0 <= proposed <= executable.stat().st_size - 4:
+                body_offset = proposed
     centers = [("caller", call_offset), ("callee", target_offset)]
     if branch_implementation_offset is not None:
         centers.append(("branch_implementation", branch_implementation_offset))
+    if body_offset is not None:
+        centers.append(("implementation_body", body_offset))
     windows = {}
     with executable.open("rb") as stream:
         for label, center in centers:
-            offset = max(0, center - 64) & ~3
-            length = min(512, executable.stat().st_size - offset)
+            offset = max(0, center - (256 if label == "implementation_body" else 64)) & ~3
+            length = min(8192 if label == "implementation_body" else 512,
+                         executable.stat().st_size - offset)
             stream.seek(offset)
             raw = stream.read(length)
             destination = output / f"{case_id}-first-low-{label}-a64.bin"
@@ -1666,6 +1683,7 @@ def capture_first_low_guest_callee(guest_log, executable, output, case_id):
             "target_offset": hex(target_offset),
             "branch_implementation_offset": (hex(branch_implementation_offset)
                 if branch_implementation_offset is not None else None),
+            "body_offset": hex(body_offset) if body_offset is not None else None,
             "windows": windows}
 
 
