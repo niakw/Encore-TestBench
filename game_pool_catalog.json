@@ -63,7 +63,7 @@
     {
       "number": 3,
       "id": "g003",
-      "name": "Cave Story — Ounce NXEngine",
+      "name": "Cave Story \u2014 Ounce NXEngine",
       "kind": "game",
       "generation": "NS2",
       "repo": "ya-v-ia/ounce-nxengine-evo",
@@ -79,7 +79,7 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
         },
         "ppm_sha256": "516aae883660dd1e5920012c274fec48acd17e566a8de06f8db8c731beb9b0bb",
-        "scene": "Cave Story NS2 LOADING… in unverified host capture",
+        "scene": "Cave Story NS2 LOADING\u2026 in unverified host capture",
         "runtime_frontier": "VI2 session and syncpoint traffic, timeout after startup; no proven post-loading progression",
         "status": "DIAGNOSTIC_ONLY_TIMEOUT",
         "first_frame_qualified": false,
@@ -100,7 +100,7 @@
     {
       "number": 5,
       "id": "g005",
-      "name": "Sonic Robo Blast 2 — Ounce",
+      "name": "Sonic Robo Blast 2 \u2014 Ounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "misshexa66/SRB2-Ounce",
@@ -169,7 +169,7 @@
           "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21"
         },
         "ppm_sha256": "d27a34e2b977bedaf933de68712266786ca97042cce1ba4257c91432775107c0",
-        "scene": "Super Mario War NS2 logo, credits and Loading… in unverified host capture",
+        "scene": "Super Mario War NS2 logo, credits and Loading\u2026 in unverified host capture",
         "runtime_frontier": "GPU syncpoint id1 last observed guest=56 retired=56, later target=64; no completed final frame or lifecycle",
         "status": "DIAGNOSTIC_ONLY_TIMEOUT",
         "first_frame_qualified": false,
@@ -180,7 +180,7 @@
     {
       "number": 9,
       "id": "g009",
-      "name": "ounsu! — osu!lazer NS2",
+      "name": "ounsu! \u2014 osu!lazer NS2",
       "kind": "game",
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
@@ -203,7 +203,7 @@
     {
       "number": 11,
       "id": "g011",
-      "name": "Tower of Slop — Tower of Heaven",
+      "name": "Tower of Slop \u2014 Tower of Heaven",
       "kind": "game",
       "generation": "NS2",
       "repo": "oracleofseasons/tower-of-slop",
@@ -482,7 +482,7 @@
         "run_id": 48414863188,
         "artifact_id": 16339649469,
         "frame_sha256": "e53042336ac622561a1fa69e576ee7e88da77494742d5d3c9daf9bab63b6635b",
-        "scene": "SuperTux black screen with centered Loading… text, not gameplay",
+        "scene": "SuperTux black screen with centered Loading\u2026 text, not gameplay",
         "qualification": "Real Linux/Vulkan first image only; no input-driven gameplay or PS5 proof"
       },
       "post_input_observation": {
@@ -512,7 +512,7 @@
     {
       "number": 19,
       "id": "g019",
-      "name": "2048 — TooTallNate",
+      "name": "2048 \u2014 TooTallNate",
       "kind": "game",
       "generation": "NS1",
       "repo": "TooTallNate/switch-2048",
@@ -787,7 +787,7 @@
     {
       "number": 27,
       "id": "g027",
-      "name": "Flare — Empyrean Campaign",
+      "name": "Flare \u2014 Empyrean Campaign",
       "kind": "game",
       "generation": "NS1",
       "repo": "Riviera71/Flare-Switch",
@@ -806,7 +806,7 @@
     {
       "number": 28,
       "id": "g028",
-      "name": "2048 — Bernardo Giordano",
+      "name": "2048 \u2014 Bernardo Giordano",
       "kind": "game",
       "generation": "NS1",
       "repo": "BernardoGiordano/2048",
@@ -1219,7 +1219,7 @@
         "run_id": 48385801959,
         "artifact_id": 16325494024,
         "frame_sha256": "5f5c62b0baa3e69d0155108e455500dbf7839cf421d4329490b06749cf28ea1d",
-        "scene": "Rendu invité du terrain ArkanoidNX: briques multicolores, balle, raquette, score; preuve d'image de jeu isolée, pas de gameplay soutenu.",
+        "scene": "Rendu invit\u00e9 du terrain ArkanoidNX: briques multicolores, balle, raquette, score; preuve d'image de jeu isol\u00e9e, pas de gameplay soutenu.",
         "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
       }
     },
@@ -1561,7 +1561,7 @@
         "run_id": 48385801959,
         "artifact_id": 16325494024,
         "frame_sha256": "55dc68f574c12256290e75c3b6a9e91ab118aa12ca0294082ad9bbad205dec3e",
-        "scene": "Rendu invité du terrain TIL NX: cercle rouge, score et compteur de manches visibles; une seule image, pas de gameplay soutenu.",
+        "scene": "Rendu invit\u00e9 du terrain TIL NX: cercle rouge, score et compteur de manches visibles; une seule image, pas de gameplay soutenu.",
         "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
       }
     },
@@ -1624,7 +1624,7 @@
       "post_input_observation": {
         "tier": "post_input_scene_snapshot",
         "classification": "LOADING_SCREEN",
-        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affiché",
+        "scene_observed": "Illustration et logo T-REKT, indicateur Loading..., jeu non encore affich\u00e9",
         "source_pair": {
           "engine": "5c888d94b765453e4d69ae9f2b7d6506b629e8a7",
           "vendor": "a42c228ffa7346d48c69d3cc58550027291f9b8f",
@@ -1788,7 +1788,7 @@
         "run_id": 48385801959,
         "artifact_id": 16325494024,
         "frame_sha256": "7ddfb172a47485e6bffa058815d6b1a7a75a6b4639481fbb8199eeaec278764b",
-        "scene": "Rendu invité de la scène What's in the Box: affichage Taps: 2 après les entrées, image isolée sans validation de la séquence de jeu.",
+        "scene": "Rendu invit\u00e9 de la sc\u00e8ne What's in the Box: affichage Taps: 2 apr\u00e8s les entr\u00e9es, image isol\u00e9e sans validation de la s\u00e9quence de jeu.",
         "qualification": "Game-scene first frame independently verified from raw artifact; input-to-gameplay continuity unverified."
       }
     },
@@ -1961,9 +1961,29 @@
       "generation": "NS1",
       "repo": "HarryPeach/DinoRunNX",
       "url": "https://github.com/HarryPeach/DinoRunNX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-dinorun",
-      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested."
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-dinorun",
+        "runtime": "linux_vulkan",
+        "run_id": 48422412065,
+        "run_attempt": 1,
+        "artifact_id": 16341214583,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "926e7a3d6a70abfb43dd3b9af29aae3f6f13dd1d"
+        },
+        "guest_sha256": "d73d5cdbe3d4aa6219bf8da387873646d93157ec9227e9b779a93a6577de5ea6",
+        "frame_sha256": "73894d709182d2f7d98efa3f962a98f1c31e836d8657f83963ffc10554c0fbee",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48422412065",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 55,
@@ -2035,9 +2055,29 @@
       "generation": "NS1",
       "repo": "SwitchGDX/A-Square-Astray-SwitchGDX",
       "url": "https://github.com/SwitchGDX/A-Square-Astray-SwitchGDX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-asquare",
-      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested."
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-asquare",
+        "runtime": "linux_vulkan",
+        "run_id": 48422412065,
+        "run_attempt": 1,
+        "artifact_id": 16341214583,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "926e7a3d6a70abfb43dd3b9af29aae3f6f13dd1d"
+        },
+        "guest_sha256": "0157401709fa114fca0780eec420bcc9f1140cc54dca2aecd4315c4b7a43b0e2",
+        "frame_sha256": "c98e22dcd418cfe37d7280f4b31bbc59b331e951b1bb9753ccb66162b3abff1a",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48422412065",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 58,
@@ -2275,7 +2315,7 @@
     {
       "number": 63,
       "id": "g063",
-      "name": "Cave Story — NXEngine-evo (NS1)",
+      "name": "Cave Story \u2014 NXEngine-evo (NS1)",
       "kind": "game",
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
@@ -2508,14 +2548,34 @@
       "generation": "NS1",
       "repo": "keeganatorr/wiiero-switch",
       "url": "https://github.com/keeganatorr/wiiero-switch",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-wiiero",
-      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested."
+      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-wiiero",
+        "runtime": "linux_vulkan",
+        "run_id": 48422412065,
+        "run_attempt": 1,
+        "artifact_id": 16341214583,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "926e7a3d6a70abfb43dd3b9af29aae3f6f13dd1d"
+        },
+        "guest_sha256": "2f6f1bd1094a09a2e4c1a44a2705d20a46d64a8701e498c80fc260c67b54fcf8",
+        "frame_sha256": "9f3d98d33e5a96cb3ab3bfc6ac8d3458e82181f1a5162c00eb6fc0a5e946eb64",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48422412065",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 69,
       "id": "g069",
-      "name": "NZ:P — Zombies Portable",
+      "name": "NZ:P \u2014 Zombies Portable",
       "kind": "game",
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
@@ -2690,7 +2750,7 @@
     {
       "number": 74,
       "id": "g074",
-      "name": "FNF — Switch Funkin'",
+      "name": "FNF \u2014 Switch Funkin'",
       "kind": "game",
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
@@ -2813,26 +2873,72 @@
       "generation": "NS1",
       "repo": "lantus/chocolate-doom-nx",
       "url": "https://github.com/lantus/chocolate-doom-nx",
-      "state": "active",
+      "state": "validated",
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
-      "witness_id": "ns1-chocolate-doom"
+      "witness_id": "ns1-chocolate-doom",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-chocolate-doom",
+        "runtime": "linux_vulkan",
+        "run_id": 48422412065,
+        "run_attempt": 1,
+        "artifact_id": 16341214583,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "926e7a3d6a70abfb43dd3b9af29aae3f6f13dd1d"
+        },
+        "guest_sha256": "0bf407b1fe3938d6faecb403805d7abfca82ba4b7449b6b21a9dfe9bf4d56703",
+        "frame_sha256": "ff7ee339c9f87003bd46466e3107c965e870f8770b63ad9c8b733ebae18ea094",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48422412065",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "asset_external_archive_sha256": "3f9b264f3e3ce503b4fb7f6bdcb1f419d93c7b546f4df3e874dd878db9688f59",
+        "asset_external_member_sha256": "7323bcc168c5a45ff10749b339960e98314740a734c30d4b9f3337001f9e703d",
+        "asset_external_target": "switch/Doom/doom1.wad"
+      }
     },
     {
       "number": 79,
       "id": "g079",
-      "name": "QuakespasmNX — Quake Shareware",
+      "name": "QuakespasmNX \u2014 Quake Shareware",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/QuakespasmNX",
       "url": "https://github.com/fgsfdsfgs/QuakespasmNX",
-      "state": "active",
+      "state": "validated",
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
-      "witness_id": "ns1-quakespasmnx"
+      "witness_id": "ns1-quakespasmnx",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-quakespasmnx",
+        "runtime": "linux_vulkan",
+        "run_id": 48422412065,
+        "run_attempt": 1,
+        "artifact_id": 16341214583,
+        "source_pair": {
+          "engine": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
+          "vendor": "c44066fbcf222caa44a29a3752e7852e655d3d21",
+          "testbench": "926e7a3d6a70abfb43dd3b9af29aae3f6f13dd1d"
+        },
+        "guest_sha256": "396df95540f449ae85ea21d5bd7700c99339bcf3d7bdfdd5f2b5f54562615eed",
+        "frame_sha256": "96a267de6629a9fb824df349fcd9d51f10ba87fd3ccbfffa2b0ad0643ceda653",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48422412065",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "asset_external_archive_sha256": "69f21c558f13842124a5dd1946df1df3699676ec4d78bfd22709c966b826bc92",
+        "asset_external_member_sha256": "35a9c55e5e5a284a159ad2a62e0e8def23d829561fe2f54eb402dbc0a9a946af",
+        "asset_external_target": "switch/quakespasm/id1/pak0.pak"
+      }
     },
     {
       "number": 80,
       "id": "g080",
-      "name": "NXQuake2 — Quake II Demo",
+      "name": "NXQuake2 \u2014 Quake II Demo",
       "kind": "game",
       "generation": "NS1",
       "repo": "fgsfdsfgs/nxquake2",
@@ -2919,7 +3025,7 @@
     {
       "number": 82,
       "id": "g082",
-      "name": "IZDOOM — native Switch 2 libounce",
+      "name": "IZDOOM \u2014 native Switch 2 libounce",
       "kind": "game",
       "generation": "NS2",
       "repo": "byizmysh/IZDOOM",
@@ -2979,7 +3085,7 @@
     {
       "number": 85,
       "id": "t085",
-      "name": "Ounce Devkit — Examples",
+      "name": "Ounce Devkit \u2014 Examples",
       "kind": "technical",
       "generation": "NS2",
       "repo": "ouncebrew/ounce-devkit",
