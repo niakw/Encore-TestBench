@@ -159,6 +159,43 @@ def prepare_sidecar_assets(game, folder):
             destination.write_bytes(raw)
     return hashlib.sha256(payload).hexdigest()
 
+
+def prepare_external_game_asset(asset, folder):
+    """Stage only one SHA-pinned external shareware/IWAD member into guest SD."""
+    target = asset["target"]
+    parts = PurePosixPath(target).parts
+    if (not isinstance(target, str) or "\\" in target or ":" in target
+            or len(parts) < 3 or parts[0] != "switch"
+            or any(p in (".", "..") for p in parts)
+            or parts[-1].lower().endswith(".nro")):
+        raise ValueError("Invalid external game-data target")
+    raw_archive = fetch_pinned(asset["url"], asset["size"], asset["sha256"])
+    if (asset.get("source_md5") and
+            hashlib.md5(raw_archive).hexdigest() != asset["source_md5"]):
+        raise ValueError("External shareware publisher MD5 mismatch")
+    with zipfile.ZipFile(io.BytesIO(raw_archive)) as bundle:
+        matches = [z for z in bundle.infolist() if z.filename == asset["member"]]
+        if len(matches) != 1:
+            raise ValueError("External game-data member missing or duplicated")
+        member = matches[0]
+        if (member.is_dir() or stat.S_IFMT(member.external_attr >> 16)
+                not in (0, stat.S_IFREG)
+                or (asset.get("member_size") is not None
+                    and member.file_size != asset["member_size"])
+                or member.file_size < 12 or member.file_size > 64 * 1024 * 1024):
+            raise ValueError("Unexpected external game-data member geometry")
+        with bundle.open(member) as stream:
+            raw = stream.read(member.file_size + 1)
+    if (len(raw) != member.file_size or
+            hashlib.sha256(raw).hexdigest() != asset["member_sha256"]):
+        raise ValueError("External game-data member SHA-256 mismatch")
+    if raw[:4] != asset["magic"].encode("ascii"):
+        raise ValueError("External game-data magic mismatch")
+    destination = folder.joinpath(*parts)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(raw)
+    return hashlib.sha256(raw_archive).hexdigest(), hashlib.sha256(raw).hexdigest()
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--engine", required=True, type=Path)
@@ -381,6 +418,35 @@ def main():
                         "Official SHA-256-pinned sidecar unpacked under "
                         "sdmc:/switch/" + sidecar["folder"] +
                         " with separately verified original NRO")
+                stage_external = None
+                if game.get("asset_external") is not None:
+                    try:
+                        external_root = Path(retained.name) / (
+                            game["id"] + "-external")
+                        (item["asset_external_archive_sha256"],
+                         item["asset_external_member_sha256"]) = (
+                            prepare_external_game_asset(
+                                game["asset_external"], external_root))
+                    except urllib.error.URLError as exc:
+                        item["reason"] = "Official game data unavailable: " + str(exc)
+                        continue
+                    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+                        item.update(status="FAIL",
+                                    reason="Pinned external game data invalid: " + str(exc))
+                        continue
+                    prior_setup = stage_archive or stage_sidecar
+                    def stage_external(work, game_id=game["id"],
+                                       original_setup=prior_setup):
+                        if original_setup is None:
+                            raise ValueError("External data needs a verified original NRO staging path")
+                        guest_nro = original_setup(work)
+                        src = Path(retained.name) / (game_id + "-external")
+                        shutil.copytree(src, work / "user/sdmc",
+                                        dirs_exist_ok=True)
+                        return guest_nro
+                    item["stage_contract"] = (
+                        item.get("stage_contract", "") +
+                        "; separately SHA-pinned lawful game-data file under original SD path")
                 # The first-frame GDX witness passed with authentic RomFS.
                 # This independent bounded pass requests Plus/A/A through
                 # the original host PadRead, then waits for a new compositor
@@ -392,7 +458,7 @@ def main():
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=game["name"],
-                                     setup=stage_archive or stage_sidecar,
+                                     setup=stage_external or stage_archive or stage_sidecar,
                                      expected_generation="NS1",
                                      host_players=game.get("host_players", 1),
                                      input_probe=(game["id"] == "ns1-buttonbreak" or post_input_probe),
