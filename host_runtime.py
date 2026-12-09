@@ -1627,9 +1627,28 @@ def capture_first_low_guest_callee(guest_log, executable, output, case_id):
     target_offset = call_offset + signed_imm26 * 4
     if target_offset < 0 or target_offset > executable.stat().st_size - 4:
         return {"error": "BL target outside NRO", "target_offset": target_offset}
+    # A64 import stubs commonly load an authenticated GOT slot and tail
+    # branch to an implementation. Follow that SINGLE branch in the same NRO,
+    # rather than replaying another game or guessing the library symbol.
+    branch_implementation_offset = None
+    with executable.open("rb") as stream:
+        stream.seek(target_offset)
+        thunk = stream.read(32)
+    for i in range(0, len(thunk) - 3, 4):
+        word = int.from_bytes(thunk[i:i + 4], "little")
+        if (word & 0xfc000000) == 0x14000000:
+            imm26 = word & 0x03ffffff
+            signed = imm26 - (1 << 26) if imm26 & (1 << 25) else imm26
+            proposed = target_offset + i + signed * 4
+            if 0 <= proposed <= executable.stat().st_size - 4:
+                branch_implementation_offset = proposed
+            break
+    centers = [("caller", call_offset), ("callee", target_offset)]
+    if branch_implementation_offset is not None:
+        centers.append(("branch_implementation", branch_implementation_offset))
     windows = {}
     with executable.open("rb") as stream:
-        for label, center in (("caller", call_offset), ("callee", target_offset)):
+        for label, center in centers:
             offset = max(0, center - 64) & ~3
             length = min(512, executable.stat().st_size - offset)
             stream.seek(offset)
@@ -1644,7 +1663,10 @@ def capture_first_low_guest_callee(guest_log, executable, output, case_id):
             }
     return {"entry": hex(entry), "pc_offset": hex(pc_offset),
             "branch": hex(branch), "call_offset": hex(call_offset),
-            "target_offset": hex(target_offset), "windows": windows}
+            "target_offset": hex(target_offset),
+            "branch_implementation_offset": (hex(branch_implementation_offset)
+                if branch_implementation_offset is not None else None),
+            "windows": windows}
 
 
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
