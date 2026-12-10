@@ -8,6 +8,7 @@ import stat
 import sys
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import hashlib
 import io
 import shutil
@@ -278,7 +279,6 @@ def main():
     data = {"schema": 1, "source_pair": None, "profile": "existing-artifact-readiness",
             "build": "NOT_TESTED", "cases": [], "status": "FAIL",
             "gpu_first_frame": "NOT_TESTED", "ns2_guest": "NOT_TESTED", "ps5_hardware": "NOT_TESTED"}
-    retained = tempfile.TemporaryDirectory(prefix="encore-verified-corpus-")
     try:
         data["source_pair"] = provenance(engine)
         remote = urlparse(git(engine, "remote", "get-url", "origin"))
@@ -300,27 +300,6 @@ def main():
         except (OSError, ValueError, KeyError) as exc:
             reason = "Existing build lookup unavailable: " + str(exc) + ". Input recognition remains independent."
         data["native_lookup_note"] = reason
-        for game in games:
-            item = {"id": game["id"], "status": "BLOCKED", "reason": reason}
-            data["cases"].append(item)
-            # Pinned author release URLs, byte lengths and available publisher
-            # digests are authoritative for input qualification. No REST request
-            # per title; rate limiting cannot suppress these independent probes.
-            check={"id":game["id"]+"-input","status":"BLOCKED","reason":"Input probe not completed"}
-            try:
-                check["reason"]=inspect_release(engine,game,out/(check["id"]+".log"),
-                                                Path(retained.name)/(game["id"]+".nro"))
-                check["status"]="PASS"
-            except urllib.error.URLError as exc:
-                check["status"]="BLOCKED"
-                check["reason"]="Release download unavailable: "+str(exc)
-            except (OSError,ValueError,subprocess.SubprocessError) as exc:
-                check["status"]="FAIL"
-                check["reason"]=str(exc)
-            if check["status"]!="PASS":
-                with (out/(check["id"]+".log")).open("a",encoding="utf-8") as log:
-                    log.write("\nInput qualification: "+check["reason"]+"\n")
-            data["cases"].append(check)
         qualify(engine, out, args.host_report, data, include_exefs=not focused)
         # Native package lookup is contextual evidence, not the cause of
         # a Linux compiler failure or of an unexecuted NRO.
@@ -328,254 +307,281 @@ def main():
         # No fixed baseline Vulkan case: each active NS1/NS2 game has its
         # own full renderer witness. Historical 2048 stays in the catalogue.
         for game in games:
-            item = states[game["id"]]
-            stage_archive = None
-            if game.get("archive") == "zip":
-                def stage_archive(work, game_id=game["id"]):
-                    prepared = Path(retained.name) / (game_id + "-archive-stage") / "sdmc"
-                    source_nros = [p for p in prepared.rglob("*")
-                                   if p.is_file() and p.suffix.lower() == ".nro"]
-                    if len(source_nros) != 1:
-                        raise ValueError("Qualified ZIP lost its unique NRO")
-                    rel = source_nros[0].relative_to(prepared)
-                    target = work / "user/sdmc"
-                    shutil.copytree(prepared, target, dirs_exist_ok=True)
-                    staged_nro = target / rel
-                    if game_id == "ns1-nxengine":
-                        # Only relocate the verified SD copy: the v2.6.5
-                        # upstream Switch port stores data at /switch/nxengine.
-                        expected = "switch/nxengine-evo/NXEngine-Evo-v2.6.5-Switch.nro"
-                        if rel.as_posix() != expected:
-                            raise ValueError("NXEngine original archive layout changed")
-                        old_dir = target / "switch/nxengine-evo"
-                        game_dir = target / "switch/nxengine"
-                        if not old_dir.is_dir() or game_dir.exists():
-                            raise ValueError("NXEngine staged SD directory conflict")
-                        old_dir.rename(game_dir)
-                        staged_nro = game_dir / rel.name
-                    original_nro = Path(retained.name) / (game_id + ".nro")
-                    with staged_nro.open("rb") as staged, original_nro.open("rb") as original:
-                        if hashlib.file_digest(staged, "sha256").digest() != hashlib.file_digest(original, "sha256").digest():
-                            raise ValueError("SD-staged NRO differs from authenticated release")
-                    return staged_nro
-                item["stage_contract"] = (
-                    "SHA-256-pinned official ZIP; one NRO and original game "
-                    "data copied into the private virtual sdmc:/switch tree")
-                if game["id"] == "ns1-nxengine":
-                    item["stage_contract"] += (
-                        "; unmodified guest data relocated in private SD copy "
-                        "to the upstream v2.6.5 sdmc:/switch/nxengine path")
-            if data["build"] != "PASS":
-                item["reason"] = "Linux runtime unavailable: " + states[BUILD_ID]["reason"]
-            elif states[FIXTURE_ID]["status"] != "PASS":
-                item["reason"] = "Base guest IPC fixture not qualified; corpus observation withheld"
-            elif states[game["id"]+"-input"]["status"] != "PASS":
-                item["reason"] = "Verified release input unavailable"
-            elif game["id"] == "ns2-doom":
-                # A screenshot from an incorrect process generation must
-                # never satisfy the NS2 graphical qualification.
-                assets = Path(retained.name) / "doom-assets"
+            # Authenticate and exercise one complete game at a time. Large
+            # publisher archives are deleted immediately after that guest;
+            # otherwise a now-uncapped pool fills runner disk before runtime.
+            with tempfile.TemporaryDirectory(prefix="encore-verified-game-") as game_root:
+                retained = SimpleNamespace(name=game_root)
+                item = {"id": game["id"], "status": "BLOCKED", "reason": reason}
+                data["cases"].append(item)
+                # Pinned author release URLs, byte lengths and available publisher
+                # digests are authoritative for input qualification. No REST request
+                # per title; rate limiting cannot suppress these independent probes.
+                check={"id":game["id"]+"-input","status":"BLOCKED","reason":"Input probe not completed"}
                 try:
-                    item["iwad_sha256"] = prepare_doom_assets(assets)
+                    check["reason"]=inspect_release(engine,game,out/(check["id"]+".log"),
+                                                    Path(retained.name)/(game["id"]+".nro"))
+                    check["status"]="PASS"
                 except urllib.error.URLError as exc:
-                    item["reason"] = "Pinned lawful game data unavailable: " + str(exc)
-                    continue
-                except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
-                    item.update(status="FAIL", reason="Public IWAD qualification failed: " + str(exc))
-                    continue
-                executable = Path(retained.name)/(game["id"]+".nro")
-                def stage_doom(work):
-                    directory = work / "user/sdmc/switch/doom"
-                    shutil.copytree(assets, directory)
-                    # Explicit interaction witness only: the pinned upstream
-                    # default.cfg disables joystick input, so an otherwise
-                    # valid NPad stimulus would never reach Chocolate Doom.
-                    # Never mutate the verified source asset or game NRO.
-                    cfg = directory / "default.cfg"
-                    original_cfg = cfg.read_text()
-                    disabled = "use_joystick                  0"
-                    enabled = "use_joystick                  1"
-                    if original_cfg.count(disabled) != 1 or enabled in original_cfg:
-                        raise ValueError("Pinned Doom joystick fixture contract changed")
-                    cfg.write_text(original_cfg.replace(disabled, enabled))
-                    item["host_input_config"] = {
-                        "path": "sdmc:/switch/doom/default.cfg",
-                        "changed": "use_joystick: 0 -> 1",
-                        "original_sha256": hashlib.sha256(original_cfg.encode()).hexdigest(),
-                        "probe_sha256": hashlib.sha256(cfg.read_bytes()).hexdigest(),
-                        "scope": "temporary TestBench copy, not game image or PS5",
-                    }
-                    staged = directory / "doom.nro"
-                    shutil.copyfile(executable, staged)
-                    return staged
-                observe_vulkan_frame(engine, out, data,
-                                     executable, item,
-                                     samples=1, title="Chocolate Doom / Freedoom",
-                                     setup=stage_doom, expected_generation="NS2",
-                                     input_probe=True,
-                                     # The official Doom port handles -warp in D_DoomMain:
-                                     # direct E1M1 launch distinguishes a title/menu-only
-                                     # stall from a guest gameplay/rendering stall. Data,
-                                     # NRO and Vulkan frame oracle remain unchanged.
-                                     guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
-                                                "-config sdmc:/switch/doom/default.cfg "
-                                                "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg "
-                                                "-warp 1 1 -skill 2",
-                                     timeout=ns2_capture_timeout)
-            elif game["id"] in ("ns2-nces", "ns2-cavestory"):
-                # Qualify both existing NS2 binaries with the same strict
-                # graphical oracle. A clean Null exit proves lifecycle only.
-                # No additional or redistributed game assets are introduced.
-                title = "Nic Cage Eats Stuff" if game["id"] == "ns2-nces" else "Cave Story / NXEngine-evo"
-                executable = Path(retained.name)/(game["id"]+".nro")
-                stage_cave = None
-                if game["id"] == "ns2-cavestory":
-                    # The upstream Ounce release uses argv[0] to put
-                    # userdata/debug.log *next to its NRO*. The historical
-                    # /tmp corpus path is outside SDMC and causes Encore to
-                    # supply argv[0]="homebrew", hiding the game's earliest
-                    # initialization errors. Stage the identical verified
-                    # bytes in the real Switch SDMC hierarchy instead.
-                    def stage_cave(work):
-                        directory = work / "user/sdmc/switch/nxengine"
-                        directory.mkdir(parents=True, exist_ok=True)
-                        (directory / "userdata").mkdir()
-                        staged = directory / "Ounce-NXEngine-Evo-2.6.5.nro"
+                    check["status"]="BLOCKED"
+                    check["reason"]="Release download unavailable: "+str(exc)
+                except (OSError,ValueError,subprocess.SubprocessError) as exc:
+                    check["status"]="FAIL"
+                    check["reason"]=str(exc)
+                if check["status"]!="PASS":
+                    with (out/(check["id"]+".log")).open("a",encoding="utf-8") as log:
+                        log.write("\nInput qualification: "+check["reason"]+"\n")
+                data["cases"].append(check)
+                states[game["id"]] = item
+                states[game["id"] + "-input"] = check
+                item = states[game["id"]]
+                stage_archive = None
+                if game.get("archive") == "zip":
+                    def stage_archive(work, game_id=game["id"]):
+                        prepared = Path(retained.name) / (game_id + "-archive-stage") / "sdmc"
+                        source_nros = [p for p in prepared.rglob("*")
+                                       if p.is_file() and p.suffix.lower() == ".nro"]
+                        if len(source_nros) != 1:
+                            raise ValueError("Qualified ZIP lost its unique NRO")
+                        rel = source_nros[0].relative_to(prepared)
+                        target = work / "user/sdmc"
+                        shutil.copytree(prepared, target, dirs_exist_ok=True)
+                        staged_nro = target / rel
+                        if game_id == "ns1-nxengine":
+                            # Only relocate the verified SD copy: the v2.6.5
+                            # upstream Switch port stores data at /switch/nxengine.
+                            expected = "switch/nxengine-evo/NXEngine-Evo-v2.6.5-Switch.nro"
+                            if rel.as_posix() != expected:
+                                raise ValueError("NXEngine original archive layout changed")
+                            old_dir = target / "switch/nxengine-evo"
+                            game_dir = target / "switch/nxengine"
+                            if not old_dir.is_dir() or game_dir.exists():
+                                raise ValueError("NXEngine staged SD directory conflict")
+                            old_dir.rename(game_dir)
+                            staged_nro = game_dir / rel.name
+                        original_nro = Path(retained.name) / (game_id + ".nro")
+                        with staged_nro.open("rb") as staged, original_nro.open("rb") as original:
+                            if hashlib.file_digest(staged, "sha256").digest() != hashlib.file_digest(original, "sha256").digest():
+                                raise ValueError("SD-staged NRO differs from authenticated release")
+                        return staged_nro
+                    item["stage_contract"] = (
+                        "SHA-256-pinned official ZIP; one NRO and original game "
+                        "data copied into the private virtual sdmc:/switch tree")
+                    if game["id"] == "ns1-nxengine":
+                        item["stage_contract"] += (
+                            "; unmodified guest data relocated in private SD copy "
+                            "to the upstream v2.6.5 sdmc:/switch/nxengine path")
+                if data["build"] != "PASS":
+                    item["reason"] = "Linux runtime unavailable: " + states[BUILD_ID]["reason"]
+                elif states[FIXTURE_ID]["status"] != "PASS":
+                    item["reason"] = "Base guest IPC fixture not qualified; corpus observation withheld"
+                elif states[game["id"]+"-input"]["status"] != "PASS":
+                    item["reason"] = "Verified release input unavailable"
+                elif game["id"] == "ns2-doom":
+                    # A screenshot from an incorrect process generation must
+                    # never satisfy the NS2 graphical qualification.
+                    assets = Path(retained.name) / "doom-assets"
+                    try:
+                        item["iwad_sha256"] = prepare_doom_assets(assets)
+                    except urllib.error.URLError as exc:
+                        item["reason"] = "Pinned lawful game data unavailable: " + str(exc)
+                        continue
+                    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+                        item.update(status="FAIL", reason="Public IWAD qualification failed: " + str(exc))
+                        continue
+                    executable = Path(retained.name)/(game["id"]+".nro")
+                    def stage_doom(work):
+                        directory = work / "user/sdmc/switch/doom"
+                        shutil.copytree(assets, directory)
+                        # Explicit interaction witness only: the pinned upstream
+                        # default.cfg disables joystick input, so an otherwise
+                        # valid NPad stimulus would never reach Chocolate Doom.
+                        # Never mutate the verified source asset or game NRO.
+                        cfg = directory / "default.cfg"
+                        original_cfg = cfg.read_text()
+                        disabled = "use_joystick                  0"
+                        enabled = "use_joystick                  1"
+                        if original_cfg.count(disabled) != 1 or enabled in original_cfg:
+                            raise ValueError("Pinned Doom joystick fixture contract changed")
+                        cfg.write_text(original_cfg.replace(disabled, enabled))
+                        item["host_input_config"] = {
+                            "path": "sdmc:/switch/doom/default.cfg",
+                            "changed": "use_joystick: 0 -> 1",
+                            "original_sha256": hashlib.sha256(original_cfg.encode()).hexdigest(),
+                            "probe_sha256": hashlib.sha256(cfg.read_bytes()).hexdigest(),
+                            "scope": "temporary TestBench copy, not game image or PS5",
+                        }
+                        staged = directory / "doom.nro"
                         shutil.copyfile(executable, staged)
                         return staged
+                    observe_vulkan_frame(engine, out, data,
+                                         executable, item,
+                                         samples=1, title="Chocolate Doom / Freedoom",
+                                         setup=stage_doom, expected_generation="NS2",
+                                         input_probe=True,
+                                         # The official Doom port handles -warp in D_DoomMain:
+                                         # direct E1M1 launch distinguishes a title/menu-only
+                                         # stall from a guest gameplay/rendering stall. Data,
+                                         # NRO and Vulkan frame oracle remain unchanged.
+                                         guest_args="-iwad sdmc:/switch/doom/freedoom1.wad "
+                                                    "-config sdmc:/switch/doom/default.cfg "
+                                                    "-extraconfig sdmc:/switch/doom/chocolate-doom.cfg "
+                                                    "-warp 1 1 -skill 2",
+                                         timeout=ns2_capture_timeout)
+                elif game["id"] in ("ns2-nces", "ns2-cavestory"):
+                    # Qualify both existing NS2 binaries with the same strict
+                    # graphical oracle. A clean Null exit proves lifecycle only.
+                    # No additional or redistributed game assets are introduced.
+                    title = "Nic Cage Eats Stuff" if game["id"] == "ns2-nces" else "Cave Story / NXEngine-evo"
+                    executable = Path(retained.name)/(game["id"]+".nro")
+                    stage_cave = None
+                    if game["id"] == "ns2-cavestory":
+                        # The upstream Ounce release uses argv[0] to put
+                        # userdata/debug.log *next to its NRO*. The historical
+                        # /tmp corpus path is outside SDMC and causes Encore to
+                        # supply argv[0]="homebrew", hiding the game's earliest
+                        # initialization errors. Stage the identical verified
+                        # bytes in the real Switch SDMC hierarchy instead.
+                        def stage_cave(work):
+                            directory = work / "user/sdmc/switch/nxengine"
+                            directory.mkdir(parents=True, exist_ok=True)
+                            (directory / "userdata").mkdir()
+                            staged = directory / "Ounce-NXEngine-Evo-2.6.5.nro"
+                            shutil.copyfile(executable, staged)
+                            return staged
 
-                    item["stage_contract"] = (
-                        "Authenticated NRO staged at sdmc:/switch/nxengine/"
-                        "Ounce-NXEngine-Evo-2.6.5.nro; upstream relative "
-                        "userdata/debug.log captured; NRO and RomFS unchanged")
-                observe_vulkan_frame(engine, out, data,
-                                     executable, item,
-                                     samples=1, title=title, setup=stage_cave,
-                                     expected_generation="NS2",
-                                     # Exercise the existing universal Plus/A/A host HID path
-                                     # during the Cave Story loading stall. A published edge
-                                     # is not proof of guest consumption or gameplay.
-                                     input_probe=(game["id"] == "ns2-cavestory"),
-                                     timeout=ns2_capture_timeout)
-            elif game["generation"] == "NS1":
-                stage_sidecar = None
-                if game.get("asset_sidecar") is not None:
-                    try:
-                        data_root = Path(retained.name) / (game["id"] + "-sidecar")
-                        item["asset_sidecar_sha256"] = prepare_sidecar_assets(
-                            game, data_root)
-                    except urllib.error.URLError as exc:
-                        item["reason"] = "Official game data unavailable: " + str(exc)
-                        continue
-                    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
-                        item.update(status="FAIL",
-                                    reason="Pinned game data invalid: " + str(exc))
-                        continue
-                    sidecar = game["asset_sidecar"]
-                    def stage_sidecar(work, game_id=game["id"],
-                                      sidecar_folder=sidecar["folder"],
-                                      nro_filename=sidecar["nro_filename"]):
-                        original_nro = Path(retained.name) / (game_id + ".nro")
-                        directory = work / "user/sdmc/switch"
-                        shutil.copytree(
-                            Path(retained.name) / (game_id + "-sidecar"),
-                            directory, dirs_exist_ok=True)
-                        guest_nro = directory / sidecar_folder / nro_filename
-                        guest_nro.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copyfile(original_nro, guest_nro)
-                        with guest_nro.open("rb") as staged, original_nro.open("rb") as original:
-                            if hashlib.file_digest(staged, "sha256").digest() != hashlib.file_digest(original, "sha256").digest():
-                                raise ValueError("Sidecar-staged NRO changed")
-                        return guest_nro
-                    item["stage_contract"] = (
-                        "Official SHA-256-pinned sidecar unpacked under "
-                        "sdmc:/switch/" + sidecar["folder"] +
-                        " with separately verified original NRO")
-                stage_external = None
-                if game.get("asset_external") is not None:
-                    try:
-                        external_root = Path(retained.name) / (
-                            game["id"] + "-external")
-                        (item["asset_external_archive_sha256"],
-                         item["asset_external_member_sha256"]) = (
-                            prepare_external_game_asset(
-                                game["asset_external"], external_root))
-                    except urllib.error.URLError as exc:
-                        item["reason"] = "Official game data unavailable: " + str(exc)
-                        continue
-                    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
-                        item.update(status="FAIL",
-                                    reason="Pinned external game data invalid: " + str(exc))
-                        continue
-                    prior_setup = stage_archive or stage_sidecar
-                    def stage_external(work, game_id=game["id"],
-                                       original_setup=prior_setup):
-                        if original_setup is None:
-                            raise ValueError("External data needs a verified original NRO staging path")
-                        guest_nro = original_setup(work)
-                        src = Path(retained.name) / (game_id + "-external")
-                        shutil.copytree(src, work / "user/sdmc",
-                                        dirs_exist_ok=True)
-                        return guest_nro
-                    item["stage_contract"] = (
-                        item.get("stage_contract", "") +
-                        "; separately SHA-pinned lawful game-data file under original SD path")
-                # The first-frame GDX witness passed with authentic RomFS.
-                # This independent bounded pass requests Plus/A/A through
-                # the original host PadRead, then waits for a new compositor
-                # callback AFTER the last stimulus. A changed screenshot is
-                # evidence of progression, not by itself gameplay completion.
-                post_input_probe = args.scope in ("ns1-gdx", "ns1-after-splash")
-                if post_input_probe:
-                    item["capture_stage"] = "post-pad-stimulus"
-                observe_vulkan_frame(engine, out, data,
-                                     Path(retained.name)/(game["id"]+".nro"), item,
-                                     samples=1, title=game["name"],
-                                     setup=stage_external or stage_archive or stage_sidecar,
-                                     expected_generation="NS1",
-                                     host_players=game.get("host_players", 1),
-                                     input_probe=(game["id"] == "ns1-buttonbreak" or post_input_probe),
-                                     capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_probe),
-                                     nxlink_capture=(args.scope == "ns1-gdx" or
-                                                     game.get("capture_nxlink") is True),
-                                     timeout=ns2_capture_timeout if focused else 90)
-            elif game["generation"] == "NS2":
-                if args.scope == "ns2-after-splash":
-                    item["capture_stage"] = "post-title-pad-stimulus"
-                # Every additional Switch 2 NRO must run the same actual
-                # Vulkan guest-image oracle, not the legacy Null-renderer
-                # lifecycle check. Unknown titles need no game-specific
-                # emulator patches; missing game data stays a failed witness.
-                stage_ns2 = stage_archive
-                if game.get("asset_external") is not None:
-                    try:
-                        stage_ns2 = stage_verified_external_sd_nro(
-                            game, item, Path(retained.name))
-                    except urllib.error.URLError as exc:
-                        item["reason"] = "Official shareware data unavailable: " + str(exc)
-                        continue
-                    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
-                        item.update(status="FAIL",
-                                    reason="Pinned NS2 shareware data invalid: " + str(exc))
-                        continue
-                observe_vulkan_frame(engine, out, data,
-                                     Path(retained.name)/(game["id"]+".nro"), item,
-                                     samples=1, title=game["name"],
-                                     setup=stage_ns2,
-                                     expected_generation="NS2",
-                                     # Explicitly bound host inputs distinguish a
-                                     # guest sitting on a disclaimer or menu from a
-                                     # stalled graphics queue. Other NS2 titles
-                                     # retain their original unmodified stimulus.
-                                     input_probe=("late" if args.scope == "ns2-after-splash" else
-                                                  (game["id"] == "ns2-buttonbreak" or
-                                                   game.get("host_input_probe") is True)),
-                                     capture_after_pad=(args.scope == "ns2-after-splash" or
-                                                        game["id"] == "ns2-buttonbreak" or
-                                                        game.get("host_input_probe") is True),
-                                     timeout=ns2_capture_timeout)
-            else:
-                observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)
+                        item["stage_contract"] = (
+                            "Authenticated NRO staged at sdmc:/switch/nxengine/"
+                            "Ounce-NXEngine-Evo-2.6.5.nro; upstream relative "
+                            "userdata/debug.log captured; NRO and RomFS unchanged")
+                    observe_vulkan_frame(engine, out, data,
+                                         executable, item,
+                                         samples=1, title=title, setup=stage_cave,
+                                         expected_generation="NS2",
+                                         # Exercise the existing universal Plus/A/A host HID path
+                                         # during the Cave Story loading stall. A published edge
+                                         # is not proof of guest consumption or gameplay.
+                                         input_probe=(game["id"] == "ns2-cavestory"),
+                                         timeout=ns2_capture_timeout)
+                elif game["generation"] == "NS1":
+                    stage_sidecar = None
+                    if game.get("asset_sidecar") is not None:
+                        try:
+                            data_root = Path(retained.name) / (game["id"] + "-sidecar")
+                            item["asset_sidecar_sha256"] = prepare_sidecar_assets(
+                                game, data_root)
+                        except urllib.error.URLError as exc:
+                            item["reason"] = "Official game data unavailable: " + str(exc)
+                            continue
+                        except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+                            item.update(status="FAIL",
+                                        reason="Pinned game data invalid: " + str(exc))
+                            continue
+                        sidecar = game["asset_sidecar"]
+                        def stage_sidecar(work, game_id=game["id"],
+                                          sidecar_folder=sidecar["folder"],
+                                          nro_filename=sidecar["nro_filename"]):
+                            original_nro = Path(retained.name) / (game_id + ".nro")
+                            directory = work / "user/sdmc/switch"
+                            shutil.copytree(
+                                Path(retained.name) / (game_id + "-sidecar"),
+                                directory, dirs_exist_ok=True)
+                            guest_nro = directory / sidecar_folder / nro_filename
+                            guest_nro.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copyfile(original_nro, guest_nro)
+                            with guest_nro.open("rb") as staged, original_nro.open("rb") as original:
+                                if hashlib.file_digest(staged, "sha256").digest() != hashlib.file_digest(original, "sha256").digest():
+                                    raise ValueError("Sidecar-staged NRO changed")
+                            return guest_nro
+                        item["stage_contract"] = (
+                            "Official SHA-256-pinned sidecar unpacked under "
+                            "sdmc:/switch/" + sidecar["folder"] +
+                            " with separately verified original NRO")
+                    stage_external = None
+                    if game.get("asset_external") is not None:
+                        try:
+                            external_root = Path(retained.name) / (
+                                game["id"] + "-external")
+                            (item["asset_external_archive_sha256"],
+                             item["asset_external_member_sha256"]) = (
+                                prepare_external_game_asset(
+                                    game["asset_external"], external_root))
+                        except urllib.error.URLError as exc:
+                            item["reason"] = "Official game data unavailable: " + str(exc)
+                            continue
+                        except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+                            item.update(status="FAIL",
+                                        reason="Pinned external game data invalid: " + str(exc))
+                            continue
+                        prior_setup = stage_archive or stage_sidecar
+                        def stage_external(work, game_id=game["id"],
+                                           original_setup=prior_setup):
+                            if original_setup is None:
+                                raise ValueError("External data needs a verified original NRO staging path")
+                            guest_nro = original_setup(work)
+                            src = Path(retained.name) / (game_id + "-external")
+                            shutil.copytree(src, work / "user/sdmc",
+                                            dirs_exist_ok=True)
+                            return guest_nro
+                        item["stage_contract"] = (
+                            item.get("stage_contract", "") +
+                            "; separately SHA-pinned lawful game-data file under original SD path")
+                    # The first-frame GDX witness passed with authentic RomFS.
+                    # This independent bounded pass requests Plus/A/A through
+                    # the original host PadRead, then waits for a new compositor
+                    # callback AFTER the last stimulus. A changed screenshot is
+                    # evidence of progression, not by itself gameplay completion.
+                    post_input_probe = args.scope in ("ns1-gdx", "ns1-after-splash")
+                    if post_input_probe:
+                        item["capture_stage"] = "post-pad-stimulus"
+                    observe_vulkan_frame(engine, out, data,
+                                         Path(retained.name)/(game["id"]+".nro"), item,
+                                         samples=1, title=game["name"],
+                                         setup=stage_external or stage_archive or stage_sidecar,
+                                         expected_generation="NS1",
+                                         host_players=game.get("host_players", 1),
+                                         input_probe=(game["id"] == "ns1-buttonbreak" or post_input_probe),
+                                         capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_probe),
+                                         nxlink_capture=(args.scope == "ns1-gdx" or
+                                                         game.get("capture_nxlink") is True),
+                                         timeout=ns2_capture_timeout if focused else 90)
+                elif game["generation"] == "NS2":
+                    if args.scope == "ns2-after-splash":
+                        item["capture_stage"] = "post-title-pad-stimulus"
+                    # Every additional Switch 2 NRO must run the same actual
+                    # Vulkan guest-image oracle, not the legacy Null-renderer
+                    # lifecycle check. Unknown titles need no game-specific
+                    # emulator patches; missing game data stays a failed witness.
+                    stage_ns2 = stage_archive
+                    if game.get("asset_external") is not None:
+                        try:
+                            stage_ns2 = stage_verified_external_sd_nro(
+                                game, item, Path(retained.name))
+                        except urllib.error.URLError as exc:
+                            item["reason"] = "Official shareware data unavailable: " + str(exc)
+                            continue
+                        except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+                            item.update(status="FAIL",
+                                        reason="Pinned NS2 shareware data invalid: " + str(exc))
+                            continue
+                    observe_vulkan_frame(engine, out, data,
+                                         Path(retained.name)/(game["id"]+".nro"), item,
+                                         samples=1, title=game["name"],
+                                         setup=stage_ns2,
+                                         expected_generation="NS2",
+                                         # Explicitly bound host inputs distinguish a
+                                         # guest sitting on a disclaimer or menu from a
+                                         # stalled graphics queue. Other NS2 titles
+                                         # retain their original unmodified stimulus.
+                                         input_probe=("late" if args.scope == "ns2-after-splash" else
+                                                      (game["id"] == "ns2-buttonbreak" or
+                                                       game.get("host_input_probe") is True)),
+                                         capture_after_pad=(args.scope == "ns2-after-splash" or
+                                                            game["id"] == "ns2-buttonbreak" or
+                                                            game.get("host_input_probe") is True),
+                                         timeout=ns2_capture_timeout)
+                else:
+                    observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)
         if data["build"] != "PASS":
             data["error"] = states[BUILD_ID]["reason"]
         if provenance(engine) != data["source_pair"]:
@@ -583,7 +589,6 @@ def main():
     except (OSError, ValueError, KeyError) as exc:
         data["error"] = str(exc)
     finally:
-        retained.cleanup()
         # Persist an outcome computed from executed requirements, NOT the
         # default fail-closed placeholder in the initial report structure.
         # The CLI exit and uploaded JSON must agree for every scope.
