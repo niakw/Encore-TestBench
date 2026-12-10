@@ -51,6 +51,43 @@
         "resolution": "Use shared ns2_host_input_plan and require actual PadRead -> NPad publication before qualifying post-title captures.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "run_id": 48628979741,
+        "artifact_id": 16445512935,
+        "status": "TIMEOUT",
+        "classification": "NATIVE_GPU_PROGRESS_HALTS_BEFORE_POST_TITLE_INPUT",
+        "source_pair": {
+          "engine": "6f2be8fb169d7060069a505bd51a804e118aabb7",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "2394f0f331d3bc62c0d2191b76d5763424d662b1"
+        },
+        "input": "Publisher-confirmed A/Up/Right injected at guest times 26, 28, 30s through real PadRead and NPad writes",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0x1",
+          "0x2000",
+          "0x4000"
+        ],
+        "gpu_first_stall_guest_time_s": 5.977,
+        "vi2_buffer_queue_accepted_before_stall": 11,
+        "vi2_renderer_present_return_before_stall": 11,
+        "gpu_syncpoint": {
+          "id": 1,
+          "last_submitted_target": 26,
+          "last_guest_query": 26,
+          "last_retired_query": 24
+        },
+        "raw_evidence": "11 real VI2 queue/present/release events, then thousands of no-layer/no-buffer polls; no post-input source frame. No GPU fault explicitly reported; thread samples are procfs wchan, not guest/GPU backtraces.",
+        "diagnostic": "GPU/compositor production stalled about 20 seconds BEFORE first injected A. A/Up/Right not established as cause; no meaningful input-response gameplay proof.",
+        "first_frame_preserved_from_run": 48269680354,
+        "causal_retest_required": true,
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
