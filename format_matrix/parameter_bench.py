@@ -112,6 +112,44 @@ def frame_digest(work):
             'nonuniform':bool(nonuniform),'scene_qualified':False}
 
 
+
+def scan_runtime_events(path, max_bytes=64*1024*1024):
+    """Stream existing stdout receipts beyond the short diagnostic preview.
+
+    No new guest logs or instruments. A late +/A/A stimulus may appear
+    after 1 MiB of renderer telemetry; never treat truncated preview as
+    evidence that input was not delivered.
+    """
+    info={'process_generation':None,'pad_steps':[], 'raw_pixels_varied':False,
+          'capture_varied':False, 'present_returns':0}
+    if not path.is_file() or path.is_symlink():
+        return info
+    if path.stat().st_size>max_bytes:
+        raise ValueError('Runtime stdout exceeded bounded evidence budget')
+    with path.open('rb') as stream:
+        for raw in stream:
+            if b'EDEN_HOST_PROCESS_GENERATION switch2=' in raw:
+                match=re.search(rb'EDEN_HOST_PROCESS_GENERATION switch2=(0|1)\b',raw)
+                if match is not None:
+                    generation='NS2' if match.group(1)==b'1' else 'NS1'
+                    if info['process_generation'] not in (None,generation):
+                        raise ValueError('Contradictory process generation receipts')
+                    info['process_generation']=generation
+            if b'EDEN_HOST_PAD_STIMULUS stage=mock_read' in raw:
+                match=re.search(rb'EDEN_HOST_PAD_STIMULUS stage=mock_read step=(\d+) button=([a-z]+)',raw)
+                if match:
+                    if len(info['pad_steps'])>=16:
+                        raise ValueError('Excessive host pad input receipts')
+                    info['pad_steps'].append((int(match.group(1)),match.group(2).decode('ascii')))
+            if b'EDEN_HOST_FRAME stage=renderer_raw_pixels mapped=1 valid=1 varied=1' in raw:
+                info['raw_pixels_varied']=True
+            if b'EDEN_HOST_FRAME stage=capture_callback varied=1' in raw:
+                info['capture_varied']=True
+            if b'EDEN_HOST_FRAME stage=swapchain_present_return' in raw:
+                info['present_returns']+=1
+    return info
+
+
 def run_case(s,source,runtime,out):
     input_file,receipt=file_qualified(source,s['game'],s['file'])
     started=time.monotonic()
@@ -152,15 +190,15 @@ def run_case(s,source,runtime,out):
         errors=limited_read(stderr)
         guest=limited_read(work/'user/log/eden_log.txt')
         image=frame_digest(work) if s['backend']=='vulkan' else {'present':False}
-        native_edges=re.findall(r'EDEN_HOST_PAD_STIMULUS stage=mock_read step=(\d+)',output+'\n'+errors)
+        host_events=scan_runtime_events(stdout)
+        native_edges=[str(step) for step,_ in host_events['pad_steps']]
         lifecycle=['session_start','game_loaded','guest_exit_callback',
                    'core_shutdown','core_destroyed']
         reached=[name for name in lifecycle if name+'\tPASS' in output]
         status=('TIMEOUT' if timed_out else
                 'RUNTIME_EXIT_'+str(code) if code not in (0,None) else
                 'RUNTIME_EXIT_0')
-        generation_match=re.search(r'EDEN_HOST_PROCESS_GENERATION switch2=(0|1)',output+'\n'+errors)
-        observed_gen=('NS2' if generation_match.group(1)=='1' else 'NS1') if generation_match else None
+        observed_gen=host_events['process_generation']
         # Preserve bounded raw diagnostics for classification of the FIRST
         # failing milestone. No second diagnostic replay or unbounded logs.
         case_dir=out/s['id']
@@ -179,6 +217,12 @@ def run_case(s,source,runtime,out):
                 'pad':s['pad'],'duration_s':elapsed,'exit_code':code,
                 'status':status,'image':image,'lifecycle_reached':reached,
                 'host_mock_pad_steps':list(native_edges),
+                'host_pad_stimulus_delivered':host_events['pad_steps']==[(1,'plus'),(2,'a'),(3,'a')],
+                'process_generation_verified':observed_gen==receipt['generation'],
+                'host_vulkan_presented_nonuniform_frame':bool(
+                    s['backend']=='vulkan' and image.get('valid_ppm') and
+                    image.get('nonuniform') and host_events['raw_pixels_varied'] and
+                    host_events['capture_varied'] and host_events['present_returns']>0),
                 'guest_consumed_input':False,'sustained_gameplay':False,
                 'PS5_validated':False,'stderr_tail':errors[-1300:],
                 'guest_log_tail':guest[-1300:]}
