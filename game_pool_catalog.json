@@ -3907,13 +3907,35 @@
         "asset_external_member_sha256": "64427cd7c1ba904eaa2e0031c16a6b136d0ecef9abc888c5ff8344b459356e38",
         "asset_external_target": "switch/spawn.mpq"
       },
-      "post_input_pending": true,
+      "post_input_pending": false,
       "first_frame_review": {
         "run_id": 48486890486,
         "artifact_id": 16373700588,
         "classification": "PUBLISHER_SPLASH",
         "original_ppm_sha256": "ad6829a76dc0e9b0389d6512ea6066f9b6aa867340780d84f1278b90d46cb431",
         "summary": "Human-reviewed original 1280x720 Vulkan capture: Blizzard North logo only. No game menu, world, player input reaction or sustained scene proved. Post-logo stimulus requires separate runtime proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_runtime_failure",
+        "classification": "TIMEOUT_NO_GUEST_NPAD_OR_FRAME",
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "2bd74430df8b25171bc704b850cd247a1111ae26"
+        },
+        "run_id": 48489277788,
+        "artifact_id": 16374472851,
+        "observed_duration_seconds": 62,
+        "guest_status": "TIMEOUT",
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [],
+        "proof_scope": "Linux post-logo attempt ran 62s and timed out without any PPM. PadRead Plus/A/A mock only, NO observed guest NPad published edge or consumption; no post-input scene, clean lifecycle or gameplay. Original Blizzard North PPM remains the only first-frame evidence; no PS5/RADV claim.",
         "full_gameplay": false,
         "ps5_validated": false
       }
@@ -3928,7 +3950,19 @@
       "url": "https://github.com/DidierSardine/UZDoom-NX2",
       "state": "active",
       "witness_id": "ns2-uzdoom",
-      "note": "Self-contained publisher OunceVK NS2 release v0.1.4 with free IWADs and pinned SHA256. Linux image and gameplay unverified."
+      "note": "Self-contained publisher OunceVK NS2 release v0.1.4 with free IWADs and pinned SHA256. Linux image and gameplay unverified.",
+      "diagnostic_hold_observation": {
+        "run_id": 48489107971,
+        "artifact_id": 16374098589,
+        "case_id": "ns2-uzdoom",
+        "guest_status": "TIMEOUT",
+        "duration_seconds": 61.61,
+        "classification": "NO_DRAW_SYNCPT_192_PRODUCER_ONLY",
+        "summary": "Authenticated official NRO and free IWADs; host Vulkan guest entered, published Plus/A NPad inputs; no GPFIFO target, draw or complete VI2 image. Producer counter ID192 guest 300, renderer-retired counter 0. Single Linux timeout; provenance from run is not PS5 evidence.",
+        "engine_sha": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+        "vendor_sha": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+        "data_sha256": "477f65b7a85bc35994556466e04b5a9177f17249d32dfcf48c1b195ea6ef07d8"
+      }
     }
   ]
 }

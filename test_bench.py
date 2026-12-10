@@ -182,10 +182,26 @@ class Gate(unittest.TestCase):
         self.assertEqual(catalogue[game["id"]]["state"], "active")
         self.assertTrue(game["host_input_probe"])
         self.assertNotIn("asset_external", game)
-        self.assertNotIn("diagnostic_hold", game)
-        selected = select_scope_games(ROOT, games, scope="ns2-graphics")
-        self.assertEqual({g["id"] for g in selected}, {"ns2-uzdoom"})
-        self.assertTrue(all(g["generation"] == "NS2" for g in selected))
+        # One real integrated renderer run obtained no GPFIFO/draw/present
+        # and timed out. Preserving that failure does not certify the NRO
+        # or permit another identical NS2-only CI run.
+        self.assertTrue(game["diagnostic_hold"])
+        observation = catalogue[game["id"]]["diagnostic_hold_observation"]
+        self.assertEqual(observation["run_id"], 48489107971)
+        self.assertEqual(observation["artifact_id"], 16374098589)
+        self.assertEqual(observation["guest_status"], "TIMEOUT")
+        self.assertEqual(observation["classification"],
+                         "NO_DRAW_SYNCPT_192_PRODUCER_ONLY")
+        eligible = {g["id"] for g in games
+                    if g["generation"] == "NS2"
+                    and catalogue[g["id"]]["state"] == "active"
+                    and not g.get("diagnostic_hold")}
+        if eligible:
+            selected = select_scope_games(ROOT, games, scope="ns2-graphics")
+            self.assertEqual({g["id"] for g in selected}, eligible)
+        else:
+            with self.assertRaisesRegex(ValueError, "No active unheld NS2"):
+                select_scope_games(ROOT, games, scope="ns2-graphics")
 
     def test_publisher_zip_staging_keeps_sidecars_and_rejects_unsafe_layout(self):
         import io
