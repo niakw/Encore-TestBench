@@ -195,7 +195,7 @@
       "generation": "NS2",
       "repo": "HunterMario/supermariowar-oz",
       "url": "https://github.com/HunterMario/supermariowar-oz",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns2-supermariowar",
       "note": "Upstream v2.0.0-oz5 44,744,391-byte Switch2 ZIP with publisher SHA-256, intended to extract under /switch with its game data. NRO extraction and actual guest frames pending. No PS5 proof.",
       "unverified_graphics_observation": {
@@ -210,6 +210,26 @@
         "runtime_frontier": "GPU syncpoint id1 last observed guest=56 retired=56, later target=64; no completed final frame or lifecycle",
         "status": "DIAGNOSTIC_ONLY_TIMEOUT",
         "first_frame_qualified": false,
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns2-supermariowar",
+        "runtime": "linux_vulkan",
+        "run_id": 48460907492,
+        "run_attempt": 1,
+        "artifact_id": 16362317083,
+        "source_pair": {
+          "engine": "41652270cc2a9ab66ff9494ab012a2d301a40112",
+          "vendor": "ea3bd17418cba813abd8e3a3ed49704c4c73b10c",
+          "testbench": "af4305f90060bf90257f7053ac3ff1ff4c23c146"
+        },
+        "guest_sha256": "be4c31caa3d4e48962302ac48157991e1d513750d1df658890f0fb4909b562fe",
+        "frame_sha256": "b0767c352d4c371941d08368986e2924e5aca0f7302e71e6dd7e3709a17eb04e",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48460907492",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
       }
@@ -684,7 +704,7 @@
       "generation": "NS1",
       "repo": "rsn8887/OpenTTD",
       "url": "https://github.com/rsn8887/OpenTTD",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-openttd",
       "note": "Verified official publisher ZIP in TestBench one-shot run #48414522392 (artifact #16338378501), exact 75685473 bytes SHA-256 9f04df610742d5ca9df8966f5150799f76344f90f48723c7e410939d0a648c69; source archive includes one NRO openttd/openttd.nro and associated game files. No guest Vulkan result yet.",
       "rejected_first_frame": {
@@ -717,6 +737,26 @@
         "reason": "First frame false positive: 17x24 top-left corner marker only; no meaningful OpenTTD game scene",
         "next_action": "Identify graphics initialization/presentation before targeted retest",
         "ps5_validation": false
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-openttd",
+        "runtime": "linux_vulkan",
+        "run_id": 48460907492,
+        "run_attempt": 1,
+        "artifact_id": 16362317083,
+        "source_pair": {
+          "engine": "41652270cc2a9ab66ff9494ab012a2d301a40112",
+          "vendor": "ea3bd17418cba813abd8e3a3ed49704c4c73b10c",
+          "testbench": "af4305f90060bf90257f7053ac3ff1ff4c23c146"
+        },
+        "guest_sha256": "6c67b7e805c2eb188ebcadeb7f04be0469f9fe3b2d85bfa666c9fed2ce8f16ed",
+        "frame_sha256": "32edcae2adedea6704d0642f94e43e39f3538c518df5f4470162effbbd87063a",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48460907492",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -2214,7 +2254,7 @@
       "generation": "NS1",
       "repo": "SwitchGDX/A-Square-Astray-SwitchGDX",
       "url": "https://github.com/SwitchGDX/A-Square-Astray-SwitchGDX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-asquare",
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
       "rejected_first_frame": {
@@ -2247,6 +2287,26 @@
         "status": "GRAPHICS_CONTENT_UNQUALIFIED",
         "reason": "No identifiable game image. Owner to inspect: SwitchGDX graphics path before any rerun.",
         "ps5_validation": false
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-asquare",
+        "runtime": "linux_vulkan",
+        "run_id": 48460907492,
+        "run_attempt": 1,
+        "artifact_id": 16362317083,
+        "source_pair": {
+          "engine": "41652270cc2a9ab66ff9494ab012a2d301a40112",
+          "vendor": "ea3bd17418cba813abd8e3a3ed49704c4c73b10c",
+          "testbench": "af4305f90060bf90257f7053ac3ff1ff4c23c146"
+        },
+        "guest_sha256": "0157401709fa114fca0780eec420bcc9f1140cc54dca2aecd4315c4b7a43b0e2",
+        "frame_sha256": "21356ccc8a6d7539f937fb1e62a231f93a11f8472b08e6ca2b2840a91a8d2273",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48460907492",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -2322,7 +2382,7 @@
       "generation": "NS1",
       "repo": "rsn8887/rocksndiamonds",
       "url": "https://github.com/rsn8887/rocksndiamonds",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-rocksndiamonds",
       "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
       "runtime_diagnostic": {
@@ -2333,6 +2393,28 @@
         "engine_sha": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
         "vendor_sha": "c44066fbcf222caa44a29a3752e7852e655d3d21",
         "ps5_validation": false
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-rocksndiamonds",
+        "runtime": "linux_vulkan",
+        "run_id": 48460907492,
+        "run_attempt": 1,
+        "artifact_id": 16362317083,
+        "source_pair": {
+          "engine": "41652270cc2a9ab66ff9494ab012a2d301a40112",
+          "vendor": "ea3bd17418cba813abd8e3a3ed49704c4c73b10c",
+          "testbench": "af4305f90060bf90257f7053ac3ff1ff4c23c146"
+        },
+        "guest_sha256": "a57db2583164f88823b89ef7fdf077f7bbea8ce11d474e3419ce3457b301034b",
+        "frame_sha256": "ff5b0daab158a34630044de8d53dc4d880b7fa28aa9ca9a3934d343c5140c285",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48460907492",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "asset_sidecar_sha256": "fea13389e5e5f828b726fab1299fc23c77c680c88b1ff53424d2b6c628947af1",
+        "asset_sidecar_folder": "rocksndiamonds"
       }
     },
     {
@@ -2343,7 +2425,7 @@
       "generation": "NS1",
       "repo": "rsn8887/rocksndiamonds",
       "url": "https://github.com/rsn8887/rocksndiamonds",
-      "state": "active",
+      "state": "validated",
       "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
       "witness_id": "ns1-mirrormagic",
       "runtime_diagnostic": {
@@ -2354,6 +2436,28 @@
         "engine_sha": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
         "vendor_sha": "c44066fbcf222caa44a29a3752e7852e655d3d21",
         "ps5_validation": false
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-mirrormagic",
+        "runtime": "linux_vulkan",
+        "run_id": 48460907492,
+        "run_attempt": 1,
+        "artifact_id": 16362317083,
+        "source_pair": {
+          "engine": "41652270cc2a9ab66ff9494ab012a2d301a40112",
+          "vendor": "ea3bd17418cba813abd8e3a3ed49704c4c73b10c",
+          "testbench": "af4305f90060bf90257f7053ac3ff1ff4c23c146"
+        },
+        "guest_sha256": "c55e1d4d3768912eb2d0561c7430b8472e16051e8ae6c9cbbd5bfab2aced51de",
+        "frame_sha256": "e987e4ce238afcd903eccd3d6474acf53ee1028ff50e92e851d8def643b2c7a6",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48460907492",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "asset_sidecar_sha256": "8128889374c9aed4bd2b3e0c94ff691d05be639f95de989b682a8fd490c2ccd4",
+        "asset_sidecar_folder": "mirrormagic"
       }
     },
     {
@@ -2770,7 +2874,7 @@
       "generation": "NS1",
       "repo": "nzp-team/nzportable",
       "url": "https://github.com/nzp-team/nzportable",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-nzp",
       "note": "Official game NRO/ZIP verified from release by TestBench #48416400062 artifact #16341330495, byte size and SHA-256 pinned. Original game data sidecar required when declared; no first-frame or gameplay claim yet.",
       "runtime_diagnostic": {
@@ -2781,6 +2885,26 @@
         "engine_sha": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
         "vendor_sha": "c44066fbcf222caa44a29a3752e7852e655d3d21",
         "ps5_validation": false
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-nzp",
+        "runtime": "linux_vulkan",
+        "run_id": 48460907492,
+        "run_attempt": 1,
+        "artifact_id": 16362317083,
+        "source_pair": {
+          "engine": "41652270cc2a9ab66ff9494ab012a2d301a40112",
+          "vendor": "ea3bd17418cba813abd8e3a3ed49704c4c73b10c",
+          "testbench": "af4305f90060bf90257f7053ac3ff1ff4c23c146"
+        },
+        "guest_sha256": "71caf3ba2612f9f51541ee17ee57e0ee341c8f89e2b3f9413bc82cd5cdedeac7",
+        "frame_sha256": "0c42e34d37725e273a81b67f407d70ccbc1b3b4785bbf32e81224202948557db",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48460907492",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
