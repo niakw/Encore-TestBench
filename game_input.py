@@ -121,9 +121,13 @@ def unpack_official_archive(archive, game, retained_path):
     temporary SD root; never extract to the host filesystem's actual SD paths.
     """
     staging = retained_path.parent / (game["id"] + "-archive-stage") / "sdmc"
+    source_size = len(archive) if isinstance(archive, bytes) else Path(archive).stat().st_size
     member_limit, expanded_limit, files_limit = archive_extraction_limits(
-        game, len(archive))
-    with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+        game, source_size)
+    # Accept both the old small in-memory test fixtures and a downloaded file.
+    # Large official ZIPs stay disk-backed through inventory and extraction.
+    source = io.BytesIO(archive) if isinstance(archive, bytes) else archive
+    with zipfile.ZipFile(source) as bundle:
         records = []
         total = 0
         for member in bundle.infolist():
@@ -279,27 +283,42 @@ static const char* DeclaredTarget(const std::vector<u8>& bytes) {
                        check=True,stdout=log,stderr=subprocess.STDOUT,timeout=60)
         # Download from author's own release only; recognition is independent of execution.
         req=urllib.request.Request(game["url"],headers={"User-Agent":"Encore-TestBench"})
-        with urllib.request.urlopen(req,timeout=60) as response:
-            data=response.read(game["size"]+1)
-        if len(data)!=game["size"]:
+        expected_size = game["size"]
+        if type(expected_size) is not int or not 1 <= expected_size <= 1024 * 1024 * 1024:
+            raise ValueError("Invalid bounded publisher release size")
+        download_path = tmp/"official-release"
+        sha256 = hashlib.sha256()
+        md5 = hashlib.md5() if game.get("source_distribution") == "homebrew_appstore" else None
+        copied = 0
+        with urllib.request.urlopen(req, timeout=60) as response, download_path.open("wb") as target:
+            while chunk := response.read(min(1024 * 1024, expected_size + 1 - copied)):
+                copied += len(chunk)
+                if copied > expected_size:
+                    raise ValueError("Official release exceeds pinned size")
+                sha256.update(chunk)
+                if md5 is not None:
+                    md5.update(chunk)
+                target.write(chunk)
+        if copied != expected_size:
             raise ValueError("Official release size mismatch")
-        release_digest=hashlib.sha256(data).hexdigest()
-        if game["sha256"] and release_digest!=game["sha256"]:
+        release_digest = sha256.hexdigest()
+        if game["sha256"] and release_digest != game["sha256"]:
             raise ValueError("Official release SHA-256 mismatch")
-        if game.get("source_distribution") == "homebrew_appstore":
-            if (not game.get("source_md5") or
-                    hashlib.md5(data).hexdigest() != game["source_md5"]):
-                raise ValueError("Homebrew store published MD5 mismatch")
+        if md5 is not None and (not game.get("source_md5")
+                                or md5.hexdigest() != game["source_md5"]):
+            raise ValueError("Homebrew store published MD5 mismatch")
         release_details = ""
         if game.get("archive") == "zip":
             if not game["sha256"]:
                 raise ValueError("ZIP fixtures require a pinned publisher digest")
             data, archive_nro = unpack_official_archive(
-                data, game, retained_path or (tmp/"unretained.nro"))
-            release_details = (f"Official ZIP {game['size']} bytes SHA-256 "
+                download_path, game, retained_path or (tmp/"unretained.nro"))
+            release_details = (f"Official ZIP {expected_size} bytes SHA-256 "
                                f"{release_digest}; extracted NRO at {archive_nro}; ")
         elif game.get("archive") is not None:
             raise ValueError("Unsupported official release container")
+        else:
+            data = download_path.read_bytes()
         digest=hashlib.sha256(data).hexdigest()
         path=tmp/"game.nro"
         path.write_bytes(data)
