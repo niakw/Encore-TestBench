@@ -214,7 +214,30 @@
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48269680354",
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "format_observations": [
+        {
+          "run_id": 48594141068,
+          "artifact_id": 16429570530,
+          "format": "publisher-original ELF -> official elf2nso -> extracted NSP",
+          "source": "official ButtonBreakSwitch2 ELF AArch64",
+          "generation": "NS2",
+          "scene": "ButtonBreakSwitch2 screen with Plus and A action messages and counters, visible text",
+          "frame_sha256": "45e47ac5665a64a2173ecaaae06267c6e37c8166943c86e353163fa9cdd70331",
+          "linux_vulkan_exit_code": 0,
+          "run_duration_s": 18.883,
+          "source_pair": {
+            "engine": "729ed893d0a031ed5ec65e29f694e7db8345fa13",
+            "vendor": "7d084d69c65aef850bb1f4c188430cbbe4c85093",
+            "testbench": "fdfe41ca7fbf852c5f185f0030633948b12258f3"
+          },
+          "input": "Three host mock_read input edges; visible game input-counter changes",
+          "scope": "One real post-input game UI, no sustained gameplay, multiplayer or PS5 proof",
+          "host_guest_capture": "reviewed_real_game_scene",
+          "full_gameplay": false,
+          "ps5_validated": false
+        }
+      ]
     },
     {
       "number": 8,
@@ -3634,7 +3657,30 @@
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48269680354",
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "format_observations": [
+        {
+          "run_id": 48597953061,
+          "artifact_id": 16430960762,
+          "format": "extracted NSP (PFS0)",
+          "source": "original NRO segments reassembled as NSO",
+          "generation": "NS1",
+          "scene": "ButtonBreakSwitch screen and three visible Plus/A/A action counters",
+          "frame_sha256": "c20626f1ef36aacf4c74940a19276089a90f2fd5ac312ae5a10be740d89cb9fa",
+          "linux_vulkan_exit_code": 0,
+          "run_duration_s": 18.861,
+          "source_pair": {
+            "engine": "ef5f076065bd712de76e7ceb1a6419216c6363fc",
+            "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+            "testbench": "f3c96bcb3d5f42e1f029ff4ab4bd84f033d30a9c"
+          },
+          "input": "Three host mock_read button receipts; game text counters support visible button response",
+          "scope": "One real post-input game UI, not sustained gameplay, multiplayer, PS5 or RADV",
+          "host_guest_capture": "reviewed_real_game_scene",
+          "full_gameplay": false,
+          "ps5_validated": false
+        }
+      ]
     },
     {
       "number": 77,
@@ -3939,7 +3985,52 @@
         "scene": "DOOM in-level 3D view, muzzle flash, HUD, health, ammo and PICKED UP A STIMPACK text visible",
         "source_render_path": "native/switch.c present(): CPU renderer produces source RGB(A), rows copied into libounce framebufferBegin and submitted with framebufferEnd",
         "qualification": "Real guest game-scene screenshot; NOT an Ampere 3D shader/pipeline, input responsiveness, sustained gameplay, or PS5 proof"
-      }
+      },
+      "format_observations": [
+        {
+          "run_id": 48595705340,
+          "artifact_id": 16429975381,
+          "format": "NUP v1",
+          "source": "official IZDOOM Switch 2 NRO reassembled as NSO with extracted RomFS tree",
+          "generation": "NS2",
+          "scene": "Real Doom NEW GAME / CHOOSE SKILL LEVEL menu, 3D world image and HUD beneath menu",
+          "frame_sha256": "34d4323ef85993bc673aaccaf0c4a68a1bc854d7037f451690b7336ec6851a23",
+          "linux_vulkan_exit_code": 0,
+          "run_duration_s": 23.688,
+          "source_pair": {
+            "engine": "729ed893d0a031ed5ec65e29f694e7db8345fa13",
+            "vendor": "7d084d69c65aef850bb1f4c188430cbbe4c85093",
+            "testbench": "330ac22da16e76baf38ca8be6f4c0b5fb0f79b73"
+          },
+          "input": "Three host mock_read input edges; menu shown after injection, separate guest input consumption not instrumented",
+          "scope": "Real game menu and HUD, not sustained gameplay, Ampere 3D shaders, multiplayer or PS5 proof",
+          "host_guest_capture": "reviewed_real_game_scene",
+          "full_gameplay": false,
+          "ps5_validated": false
+        },
+        {
+          "run_id": 48597953061,
+          "artifact_id": 16430960762,
+          "format": "extracted NSP with real .romfs member",
+          "source": "official IZDOOM Switch 2 NRO reassembled as NSO plus original RomFS PFS0 member",
+          "generation": "NS2",
+          "scene": "Real Doom NEW GAME / CHOOSE SKILL LEVEL menu, Doom 3D world and HUD, after three host mock_read inputs",
+          "frame_sha256": "d81bb2323af584ecb59cad53cde51c17d43229d78202b9ad0a732bda5c534cd1",
+          "linux_vulkan_exit_code": 0,
+          "run_duration_s": 19.467,
+          "source_pair": {
+            "engine": "ef5f076065bd712de76e7ceb1a6419216c6363fc",
+            "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+            "testbench": "f3c96bcb3d5f42e1f029ff4ab4bd84f033d30a9c"
+          },
+          "input": "Three host mock_read input edges; guest input consumption not separately certified",
+          "prior_failure": "Before vendor e9789ba9: fsp-srv OpenDataStorageByCurrentProcess No file system interface available!, no image and timeout, run 48595705340",
+          "scope": "Causal restored extracted-NSP RomFS route, real game menu and HUD; no sustained gameplay or PS5 proof",
+          "host_guest_capture": "reviewed_real_game_scene",
+          "full_gameplay": false,
+          "ps5_validated": false
+        }
+      ]
     },
     {
       "number": 83,
