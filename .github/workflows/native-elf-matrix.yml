@@ -81,16 +81,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/ProsperoEden-Encore
-          ref: 00c6457d66a96717e68cc2dc7aca052aed43aa82
+          ref: 729ed893d0a031ed5ec65e29f694e7db8345fa13
           path: engine
           fetch-depth: 0
           persist-credentials: false
       - name: Verify exact active engine/vendor gitlink
         run: |
           set -euo pipefail
-          test "$(git -C engine rev-parse HEAD)" = "00c6457d66a96717e68cc2dc7aca052aed43aa82"
+          test "$(git -C engine rev-parse HEAD)" = "729ed893d0a031ed5ec65e29f694e7db8345fa13"
           git -C engine submodule update --init -- vendor
-          test "$(git -C engine/vendor rev-parse HEAD)" = "51daf5a78be67aa720d9bd9a65963407a198c367"
+          test "$(git -C engine/vendor rev-parse HEAD)" = "7d084d69c65aef850bb1f4c188430cbbe4c85093"
       - name: Host packages only, no PS5 build
         run: bash install/setup.sh host
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
