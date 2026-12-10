@@ -69,6 +69,7 @@ jobs:
           repository: niakw/ProsperoEden-Encore
           ref: 9a6aa57c70ea5f605216cf15b44dcaa05db205ea
           path: engine
+          fetch-depth: 0  # Engine's R revision derives from full first-parent history.
           persist-credentials: false
       - name: Verify engine HEAD and exact pinned vendor
         run: |
