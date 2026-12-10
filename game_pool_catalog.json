@@ -169,8 +169,9 @@
       "generation": "NS2",
       "repo": "misshexa66/RingRacers-Ounce",
       "url": "https://github.com/misshexa66/RingRacers-Ounce",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture. Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified.",
+      "witness_id": "ns2-ringracers"
     },
     {
       "number": 7,
@@ -280,8 +281,9 @@
       "generation": "NS2",
       "repo": "NoelleTGS/ounsu",
       "url": "https://github.com/NoelleTGS/ounsu",
-      "state": "candidate",
-      "note": "Confirm redistribution and data dependencies before activating a runtime fixture."
+      "state": "active",
+      "note": "Confirm redistribution and data dependencies before activating a runtime fixture. Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified.",
+      "witness_id": "ns2-ounsu"
     },
     {
       "number": 10,
@@ -314,7 +316,9 @@
       "generation": "NS1",
       "repo": "supertuxkart/stk-code",
       "url": "https://github.com/supertuxkart/stk-code",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-supertuxkart",
+      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified."
     },
     {
       "number": 13,
@@ -732,7 +736,9 @@
       "generation": "NS1",
       "repo": "rsn8887/Enigma",
       "url": "https://github.com/rsn8887/Enigma",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-enigma",
+      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified."
     },
     {
       "number": 22,
@@ -3228,7 +3234,9 @@
       "generation": "NS1",
       "repo": "Slushi-Github/funkin-nx",
       "url": "https://github.com/Slushi-Github/funkin-nx",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-funkinnx",
+      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified."
     },
     {
       "number": 74,
@@ -3238,7 +3246,9 @@
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
       "url": "https://github.com/Slushi-Github/Switch-Funkin",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-switchfunkin",
+      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified."
     },
     {
       "number": 75,

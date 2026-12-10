@@ -13,7 +13,7 @@ from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence,focused_guest_ids
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
-from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, FOCUSED_GAME_LIMIT, RECEIPTS, GATES
+from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, RECEIPTS, GATES
 from retire_passed import retire_verified
 from frame_evidence import qualifies_frame
 from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro
@@ -50,7 +50,7 @@ class Gate(unittest.TestCase):
             ns2_host_pad_stimulus_receipt(mock, guest.replace(
                 "rising=0000000000000400", "rising=0000000000000800"))
 
-    def test_game_pool_all_91_and_conservative_runtime_selection(self):
+    def test_game_pool_all_registered_and_conservative_runtime_selection(self):
         catalogue = load_catalog(ROOT)
         self.assertEqual(len(catalogue), 92)
         self.assertEqual(sum(e["kind"] == "game" for e in catalogue), 83)
@@ -64,7 +64,7 @@ class Gate(unittest.TestCase):
         self.assertEqual({x["id"] for x in select_games(ROOT, manifest)}, active)
         focused = {x["id"] for x in select_games(ROOT, manifest, focused=True)}
         self.assertTrue(focused <= active)
-        self.assertEqual(len(focused), min(len(active), FOCUSED_GAME_LIMIT))
+        self.assertEqual(focused, active)
         self.assertFalse(focused & validated)
         for item in catalogue:
             if item["state"] == "validated":
@@ -85,6 +85,37 @@ class Gate(unittest.TestCase):
         self.assertEqual(paired["generation"], "NS1")
         self.assertNotEqual(paired["sha256"], button_break["sha256"])
 
+
+    def test_all_six_waiting_release_games_are_authenticated_and_not_silently_capped(self):
+        games = json.loads((ROOT / "games.json").read_text())
+        catalog = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        expected = {
+            "ns1-enigma": (76358156, "1826ba51f8090d0627121ab2cc42054bc04b7fc1581e11f56c9f50a523179f95"),
+            "ns1-switchfunkin": (328556163, "c55705da4fb049685a9663e35f6beee3f5682fdad6a1fabb2a6bd4f42540c28e"),
+            "ns2-ounsu": (186145460, "f8ee9fdbb015dd516141382b25f6dd3a2d82c26119f6a92f2156b55eec169f8d"),
+            "ns1-funkinnx": (737899156, "9bc8fb05ad59b4d85fa32fe8141f00a0bdb1dfe0eb322d23afa6019fb82ff81d"),
+            "ns2-ringracers": (762891506, "0c1b2a5952b74024cd86d5f774a86c01dcee582f655ceac343f4519fc17406bc"),
+            "ns1-supertuxkart": (728994451, "12d7c0c5d9dde2953270df5938b515ad3aebc2a866a403affb84"),
+        }
+        for gid, (size, checksum) in expected.items():
+            item = next(g for g in games if g["id"] == gid)
+            self.assertEqual(item["size"], size)
+            self.assertEqual(item["sha256"], checksum)
+            self.assertEqual(item["archive"], "zip")
+            self.assertEqual(catalog[gid]["state"], "active")
+            self.assertFalse(item.get("diagnostic_hold", False))
+        ns1_selected = {g["id"] for g in select_scope_games(ROOT, games, scope="ns1-graphics")}
+        ns2_selected = {g["id"] for g in select_scope_games(ROOT, games, scope="ns2-graphics")}
+        self.assertTrue({"ns1-enigma", "ns1-switchfunkin", "ns1-funkinnx", "ns1-supertuxkart"} <= ns1_selected)
+        self.assertTrue({"ns2-ounsu", "ns2-ringracers"} <= ns2_selected)
+        from game_input import archive_extraction_limits
+        self.assertGreaterEqual(archive_extraction_limits(
+            next(g for g in games if g["id"] == "ns1-enigma"), 76358156)[2], 10015)
+        self.assertGreaterEqual(archive_extraction_limits(
+            next(g for g in games if g["id"] == "ns1-supertuxkart"), 728994451)[1],
+            2 * 1024 * 1024 * 1024)
+        self.assertEqual(archive_extraction_limits({"id": "tiny"}, 256),
+                         (256 * 1024 * 1024, 512 * 1024 * 1024, 4096))
 
     def test_publisher_zip_staging_keeps_sidecars_and_rejects_unsafe_layout(self):
         import io
@@ -258,15 +289,13 @@ class Gate(unittest.TestCase):
             chosen = []
         else:
             chosen = select_scope_games(ROOT, manifest, scope="ns1-graphics")
-        self.assertEqual(len(chosen), min(FOCUSED_GAME_LIMIT, len(eligible)))
+        self.assertEqual(len(chosen), len(eligible))
         ids = {g["id"] for g in chosen}
         self.assertTrue(ids <= eligible)
-        if len(eligible) <= FOCUSED_GAME_LIMIT:
-            self.assertEqual(ids, eligible)
+        self.assertEqual(ids, eligible)
         self.assertTrue(all(catalogue[gid]["state"] == "active" for gid in ids))
         self.assertFalse(any(g.get("diagnostic_hold") for g in chosen))
-        if len(active) >= FOCUSED_GAME_LIMIT:
-            self.assertEqual(ids, active)
+        self.assertTrue(ids <= active)
         for g in manifest:
             if g["id"] in fresh:
                 self.assertEqual(len(g["sha256"]), 64)
@@ -488,9 +517,8 @@ class Gate(unittest.TestCase):
                 select_scope_games(ROOT, manifest, scope="ns1-after-splash")
             return
         selected = select_scope_games(ROOT, manifest, scope="ns1-after-splash")
-        self.assertEqual(len(selected), min(len(expected), FOCUSED_GAME_LIMIT))
-        if len(expected) <= FOCUSED_GAME_LIMIT:
-            self.assertEqual({g["id"] for g in selected}, expected)
+        self.assertEqual(len(selected), len(expected))
+        self.assertEqual({g["id"] for g in selected}, expected)
         self.assertTrue({g["id"] for g in selected} <= expected)
         self.assertTrue(all(g["generation"] == "NS1" for g in selected))
         # Never replay a reviewed post-input UI scene inside a first-frame
@@ -562,7 +590,7 @@ class Gate(unittest.TestCase):
                             for g in selected))
         self.assertTrue(all(catalogue[g["id"]].get("post_input_observation") is None
                             for g in selected))
-        self.assertLessEqual(len(selected), FOCUSED_GAME_LIMIT)
+        self.assertEqual(len(selected), len(expected))
         try:
             ordinary = select_scope_games(ROOT, manifest, scope="ns2-graphics")
         except ValueError as exc:
@@ -600,19 +628,15 @@ class Gate(unittest.TestCase):
                     and not g.get("diagnostic_hold")
                     and catalogue[g["id"]].get("splash_only_observation") is None}
         if expected:
-            if len(expected) >= FOCUSED_GAME_LIMIT:
-                self.assertTrue({g["id"] for g in selected} <= expected)
-            else:
-                self.assertTrue(expected <= {g["id"] for g in selected})
+            self.assertTrue(expected <= {g["id"] for g in selected})
         eligible = {g["id"] for g in manifest
                     if g["generation"] == "NS1"
                     and catalogue[g["id"]]["state"] == "active"
                     and not g.get("diagnostic_hold")
                     and catalogue[g["id"]].get("splash_only_observation") is None}
-        self.assertEqual(len(selected), min(FOCUSED_GAME_LIMIT, len(eligible)))
+        self.assertEqual(len(selected), len(eligible))
         self.assertTrue({g["id"] for g in selected} <= eligible)
-        if len(eligible) <= FOCUSED_GAME_LIMIT:
-            self.assertEqual({g["id"] for g in selected}, eligible)
+        self.assertEqual({g["id"] for g in selected}, eligible)
         self.assertFalse(any(g.get("diagnostic_hold") for g in selected))
         self.assertTrue(all(catalogue[g["id"]]["state"] == "active" for g in selected))
         self.assertTrue(all(g["generation"] == "NS1" for g in selected))
@@ -623,7 +647,7 @@ class Gate(unittest.TestCase):
         ordinary = select_scope_games(ROOT, without_priority, scope="ns1-graphics")
         self.assertNotIn("ns1-space-nx", {g["id"] for g in ordinary})
         self.assertNotIn("ns1-klooni", {g["id"] for g in ordinary})
-        self.assertLessEqual(len(ordinary), FOCUSED_GAME_LIMIT)
+        self.assertEqual({g["id"] for g in ordinary}, eligible)
 
     def test_ns2_first_frame_scope_excludes_qualified_izdoom_and_ns1(self):
         manifest = json.loads((ROOT / "games.json").read_text())
@@ -750,41 +774,33 @@ class Gate(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "identical screenshots"):
                 select_games(root, manifest)
 
-    def test_focused_rotation_includes_new_qualifying_games_without_hardcoded_ids(self):
+    def test_unlimited_focused_pool_never_drops_authenticated_unfinished_titles(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         data = json.loads((ROOT / "game_pool_catalog.json").read_text())
-        base = sum(e["state"] == "active" for e in data["entries"])
-        # Avoid coupling to the current number of certified titles. Add
-        # synthetic entries to exceed the cap, then prove future candidates
-        # receive a turn without weakening the catalogue's validation rules.
-        # The real active pool can already exceed seven after honest
-        # reinstatement of invalid white-frame retirements. Still add at
-        # least two *new* witnesses to exercise future candidate rotation;
-        # never use a negative slice, which takes nearly the whole catalog.
-        need = max(2, FOCUSED_GAME_LIMIT + 2 - base)
-        extras = [e for e in data["entries"]
-                  if e["state"] == "candidate" and e["kind"] == "game"
-                  and e["generation"] == "NS1"][:need]
-        self.assertEqual(len(extras), need)
-        for entry in extras:
-            entry["state"] = "active"
-            entry["witness_id"] = "test-extra-" + entry["id"]
-            manifest.append({"id": entry["witness_id"], "generation": "NS1"})
-        with tempfile.TemporaryDirectory(prefix="encore-rotation-test-") as tmp:
+        # Add a new synthetic future game, not a bypass for a real publisher
+        # input. Every eligible game must be selected regardless of count.
+        number = len(data["entries"]) + 1
+        future = {
+            "number": number, "id": f"g{number:03d}", "name": "Future game selection witness",
+            "kind": "game", "generation": "NS1", "repo": "example/FutureGame",
+            "url": "https://github.com/example/FutureGame", "state": "active",
+            "witness_id": "test-future-game",
+        }
+        data["entries"].append(future)
+        manifest.append({"id": "test-future-game", "generation": "NS1"})
+        with tempfile.TemporaryDirectory(prefix="encore-unlimited-pool-test-") as tmp:
             root = Path(tmp)
             (root / "game_pool_catalog.json").write_text(json.dumps(data))
             all_active = {e["witness_id"] for e in data["entries"]
                           if e["state"] == "active"}
-            self.assertGreaterEqual(len(all_active), FOCUSED_GAME_LIMIT + 2)
             already_validated = {e["witness_id"] for e in data["entries"]
                                  if e["state"] in ("validated", "graduated")}
-            snapshots = [
-                {x["id"] for x in select_games(root, manifest, focused=True, rotation=i)}
-                for i in range(len(manifest) * 2)]
-            self.assertTrue(all(len(ids) == FOCUSED_GAME_LIMIT for ids in snapshots))
-            self.assertNotEqual(snapshots[0], snapshots[1])
-            self.assertEqual(set().union(*snapshots), all_active)
-            self.assertFalse(set().union(*snapshots) & already_validated)
+            for rotation in (0, 1, len(manifest) * 2):
+                chosen = {g["id"] for g in select_games(
+                    root, manifest, focused=True, rotation=rotation)}
+                self.assertEqual(chosen, all_active)
+                self.assertIn("test-future-game", chosen)
+                self.assertFalse(chosen & already_validated)
             with self.assertRaisesRegex(ValueError, "Invalid nonnegative rotation index"):
                 select_games(root, manifest, focused=True, rotation=-1)
 

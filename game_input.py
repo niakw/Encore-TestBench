@@ -3,6 +3,7 @@
 No guest execution, no full emulator build, no binary persistence."""
 import hashlib
 import io
+import shutil
 from pathlib import Path, PurePosixPath
 import stat
 import zipfile
@@ -96,6 +97,23 @@ int main(int argc,char** argv) {
 """
 
 
+def archive_extraction_limits(game, source_length):
+    """Authenticated-archive-scaled bounds; never allow unlimited ZIP expansion.
+
+    Small homebrew keeps the original 256/512 MiB and 4096-file limits.
+    Large published game releases have larger *finite* caps so complete
+    archives can be checked without dropping real games from the pool.
+    """
+    size = game.get("size", source_length)
+    if type(size) is not int or size < 1 or size > 1024 * 1024 * 1024:
+        raise ValueError("Invalid bounded publisher ZIP size")
+    mib = 1024 * 1024
+    member_bytes = min(1024 * mib, max(256 * mib, size * 2))
+    total_bytes = min(3 * 1024 * mib, max(512 * mib, size * 4))
+    member_count = min(30000, max(4096, size // 4096))
+    return member_bytes, total_bytes, member_count
+
+
 def unpack_official_archive(archive, game, retained_path):
     """Bounded, checksum-qualified official Switch ZIP, preserving SD data paths.
 
@@ -103,6 +121,8 @@ def unpack_official_archive(archive, game, retained_path):
     temporary SD root; never extract to the host filesystem's actual SD paths.
     """
     staging = retained_path.parent / (game["id"] + "-archive-stage") / "sdmc"
+    member_limit, expanded_limit, files_limit = archive_extraction_limits(
+        game, len(archive))
     with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
         records = []
         total = 0
@@ -129,11 +149,11 @@ def unpack_official_archive(archive, game, retained_path):
                 if parts not in (("LICENSE",), ("README.md",)):
                     raise ValueError("Unexpected publisher file outside sd/")
                 continue
-            if (member.file_size > 256 * 1024 * 1024 or
+            if (member.file_size > member_limit or
                     member.compress_size == 0 and member.file_size != 0):
                 raise ValueError("Oversized or invalid ZIP member")
             total += member.file_size
-            if total > 512 * 1024 * 1024 or len(records) >= 4096:
+            if total > expanded_limit or len(records) >= files_limit:
                 raise ValueError("ZIP expansion exceeds bounded corpus budget")
             records.append((member, parts))
         nro_members = [(m, parts) for m, parts in records
@@ -192,13 +212,14 @@ def unpack_official_archive(archive, game, retained_path):
             paths.add(relative.as_posix().casefold())
             output = staging.joinpath(*relative.parts)
             output.parent.mkdir(parents=True, exist_ok=True)
-            with bundle.open(member) as src:
-                payload = src.read(member.file_size + 1)
-            if len(payload) != member.file_size:
+            # Stream verified ZIP members to bounded temporary SD files. A
+            # 700 MiB asset must not allocate a second 700 MiB payload buffer.
+            with bundle.open(member) as src, output.open("wb") as target:
+                shutil.copyfileobj(src, target, 1024 * 1024)
+            if output.stat().st_size != member.file_size:
                 raise ValueError("Archive member size mismatch")
-            output.write_bytes(payload)
             if member is nro_members[0][0]:
-                nro = payload
+                nro = output.read_bytes()
         if nro is None or len(nro) < 128:
             raise ValueError("Archive contains no valid-sized NRO")
         return nro, relative_nro.as_posix()

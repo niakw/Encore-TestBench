@@ -13,7 +13,6 @@ import re
 
 CATALOG = "game_pool_catalog.json"
 BASELINE = "ns1-2048"
-FOCUSED_GAME_LIMIT = 7
 # A validated title cannot occupy a slot again merely because it was once
 # a baseline. Draw from all currently active, authenticated games instead.
 RECEIPTS = frozenset({
@@ -184,25 +183,9 @@ def select_games(root, runnable, focused=False, rotation=0):
         raise ValueError(f"Active inputs absent from games.json: {sorted(missing)}")
     if not selected:
         raise ValueError("No unvalidated executable witnesses selected")
-    if not focused or len(selected) <= FOCUSED_GAME_LIMIT:
-        return selected
+    # Do not silently drop authenticated games because of an arbitrary slot limit.
+    return selected
 
-    ns2 = [g for g in selected if g["generation"] == "NS2"]
-    ns1 = [g for g in selected if g["generation"] == "NS1"]
-    # Preserve both generations and prevent a stalled NS2 from permanently
-    # excluding new NS1 games (or the reverse). Fairly rotate within each
-    # generation using the GitHub workflow's monotonic run number.
-    slots_ns2 = min(3, len(ns2))
-    slots_ns1 = min(FOCUSED_GAME_LIMIT - slots_ns2, len(ns1))
-    slots_ns2 = min(FOCUSED_GAME_LIMIT - slots_ns1, len(ns2))
-    def take(items, count):
-        if not items or not count:
-            return []
-        return [items[(rotation + i) % len(items)] for i in range(count)]
-    chosen = take(ns2, slots_ns2) + take(ns1, slots_ns1)
-    if len(chosen) != FOCUSED_GAME_LIMIT:
-        raise ValueError("Incomplete focused rotation capacity")
-    return chosen
 
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
@@ -226,8 +209,7 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
                 candidates.append(game)
         if not candidates:
             raise ValueError("No reviewed NS2 post-title witnesses pending")
-        return [candidates[(rotation + i) % len(candidates)]
-                for i in range(min(len(candidates), FOCUSED_GAME_LIMIT))]
+        return candidates
     if scope == "ns1-after-splash":
         # A first-frame screenshot is not game progression. Preserve the
         # original active splash cases and reviewed first-frame title cases
@@ -245,10 +227,7 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
                                and entry.get("post_input_pending") is True))]
         if not candidates:
             raise ValueError("No unfinished NS1 post-splash witnesses")
-        if len(candidates) <= FOCUSED_GAME_LIMIT:
-            return candidates
-        return [candidates[(rotation + i) % len(candidates)]
-                for i in range(FOCUSED_GAME_LIMIT)]
+        return candidates
     if scope == "ns1-gdx":
         # Explicit follow-up AFTER authenticated first-frame qualification.
         # These titles must leave normal first-frame rotation, but an
@@ -294,7 +273,7 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         if backlog:
             offset = rotation % len(backlog)
             backlog = backlog[offset:] + backlog[:offset]
-        selected = (priority + backlog)[:FOCUSED_GAME_LIMIT]
+        selected = (priority + backlog)
     if scope == "ns2-vi2":
         selected = [g for g in selected if g["generation"] == "NS2"]
         if not selected:
@@ -323,7 +302,7 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         if backlog:
             offset = rotation % len(backlog)
             backlog = backlog[offset:] + backlog[:offset]
-        selected = (priority + backlog)[:FOCUSED_GAME_LIMIT]
+        selected = (priority + backlog)
     return selected
 
 
