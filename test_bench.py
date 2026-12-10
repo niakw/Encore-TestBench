@@ -817,7 +817,10 @@ class Gate(unittest.TestCase):
                             for g in selected))
         recovered = {g["id"] for g in selected
                      if is_ns1_post_input_recovery(catalogue[g["id"]])}
-        self.assertEqual(len(recovered), 8)
+        # The six reviewed graphics successes and unsupported offline-WebApplet
+        # title are archived. Only TooTall remains for the new active FS fix;
+        # never replay all previously qualified screens.
+        self.assertEqual(recovered, {"ns1-tootall-2048"})
         # One verified source-level change replaces the former Plus-to-quit
         # input; fail closed if replay flags leak to previously passed scenes.
         self.assertNotIn("ns1-bouncy-brawl", recovered)

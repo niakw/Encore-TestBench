@@ -608,7 +608,35 @@
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true
+      "post_input_recovery_pending": false,
+      "post_input_recovery_observation": {
+        "run_id": 48628087362,
+        "artifact_id": 16446428573,
+        "source_pair": {
+          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+        },
+        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+        "status": "PASS",
+        "classification": "RECOGNIZABLE_POST_INPUT_LINUX_VULKAN_FRAME",
+        "frame_sha256": "4f4f67217581123391a30f37bcb3af7f69594c624c567ba7363445243fd06b74",
+        "scene_observed": "Recognizable Hexagonest arena UI",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0x1",
+          "0x2000",
+          "0x4000"
+        ],
+        "no_guest_consumption_proof": true,
+        "original_first_frame_retained": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 15,
@@ -924,7 +952,38 @@
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true
+      "post_input_recovery_pending": true,
+      "post_input_recovery_observation": {
+        "run_id": 48628087362,
+        "artifact_id": 16446428573,
+        "source_pair": {
+          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+        },
+        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+        "status": "FAIL",
+        "classification": "FS_SAVE_SPACE_100_101_CRITICAL",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0x1",
+          "0x2000",
+          "0x4000"
+        ],
+        "error": "No verified NS1 capture lifecycle: maintained SaveDataFactory emitted <Critical> on ProperSystem/SafeMode spaces (100/101); kernel draw/capture observed but rejected by unchanged capture gate.",
+        "candidate_fix": {
+          "vendor": "660ff3702697097c3fba34c91352ac402ca03c88",
+          "engine": "7cbef182ad692576d52390e127caded135773997",
+          "ps5_validation": false
+        },
+        "original_first_frame_retained": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 20,
@@ -1276,7 +1335,35 @@
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true
+      "post_input_recovery_pending": false,
+      "post_input_recovery_observation": {
+        "run_id": 48628087362,
+        "artifact_id": 16446428573,
+        "source_pair": {
+          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+        },
+        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+        "status": "PASS",
+        "classification": "RECOGNIZABLE_POST_INPUT_LINUX_VULKAN_FRAME",
+        "frame_sha256": "23b7c303016ba71df2f612892e1296ee86dbf59903ce415bca4488e9016de57e",
+        "scene_observed": "Klooni 1010 start buttons/menu",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0x1",
+          "0x2000",
+          "0x4000"
+        ],
+        "no_guest_consumption_proof": true,
+        "original_first_frame_retained": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 27,
@@ -1354,7 +1441,35 @@
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true
+      "post_input_recovery_pending": false,
+      "post_input_recovery_observation": {
+        "run_id": 48628087362,
+        "artifact_id": 16446428573,
+        "source_pair": {
+          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+        },
+        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+        "status": "PASS",
+        "classification": "RECOGNIZABLE_POST_INPUT_LINUX_VULKAN_FRAME",
+        "frame_sha256": "e2f3d77d92016e1c9429b8250355bb2e56cf65a47ead490420f27f322a88bee0",
+        "scene_observed": "2048 board showing Score 4 and numbered tiles",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0x1",
+          "0x2000",
+          "0x4000"
+        ],
+        "no_guest_consumption_proof": true,
+        "original_first_frame_retained": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 29,
@@ -1598,7 +1713,35 @@
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true
+      "post_input_recovery_pending": false,
+      "post_input_recovery_observation": {
+        "run_id": 48628087362,
+        "artifact_id": 16446428573,
+        "source_pair": {
+          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+        },
+        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+        "status": "PASS",
+        "classification": "RECOGNIZABLE_POST_INPUT_LINUX_VULKAN_FRAME",
+        "frame_sha256": "28701776fdaeb3da897b02fae4baabf2d5395885774fb2ff8519f34c3a72716f",
+        "scene_observed": "SDL Snake grass field, snake and marker",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0x1",
+          "0x2000",
+          "0x4000"
+        ],
+        "no_guest_consumption_proof": true,
+        "original_first_frame_retained": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 35,
@@ -1919,7 +2062,35 @@
         "linux_vulkan_exit_code": 5,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true
+      "post_input_recovery_pending": false,
+      "post_input_recovery_observation": {
+        "run_id": 48628087362,
+        "artifact_id": 16446428573,
+        "source_pair": {
+          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+        },
+        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+        "status": "PASS",
+        "classification": "RECOGNIZABLE_POST_INPUT_LINUX_VULKAN_FRAME",
+        "frame_sha256": "23ebf8ac7651411220824e1519a4d587c5b15524721f1a68c9179374f775b286",
+        "scene_observed": "Connect 4 board and new-game prompt",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0x1",
+          "0x2000",
+          "0x4000"
+        ],
+        "no_guest_consumption_proof": true,
+        "original_first_frame_retained": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 40,
@@ -2816,7 +2987,26 @@
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true
+      "post_input_recovery_pending": false,
+      "post_input_recovery_observation": {
+        "run_id": 48628087362,
+        "artifact_id": 16446428573,
+        "source_pair": {
+          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+        },
+        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+        "status": "BLOCKED",
+        "classification": "OFFLINE_WEB_APPLET_UNSUPPORTED",
+        "host_mock_pad_steps": [],
+        "guest_npad_published_rising": [],
+        "error": "DinoRunNX publisher source uses webOfflineCreate('.htdocs/dino_run/index.html'); Linux runtime returns Web Browser Applet disabled (STUBBED shim_kind=3) and exits before host PadRead.",
+        "unsupported_interface": "WebDocumentKind_OfflineHtmlPage",
+        "original_first_frame_retained": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 55,
@@ -3781,7 +3971,35 @@
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true
+      "post_input_recovery_pending": false,
+      "post_input_recovery_observation": {
+        "run_id": 48628087362,
+        "artifact_id": 16446428573,
+        "source_pair": {
+          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+        },
+        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+        "status": "PASS",
+        "classification": "RECOGNIZABLE_POST_INPUT_LINUX_VULKAN_FRAME",
+        "frame_sha256": "28183e4c459d8093c38a59bdb75c9fe5f9288e872070025acf5c57a983f9a2c1",
+        "scene_observed": "Bomberman level 1 arena and sprite",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0x1",
+          "0x2000",
+          "0x4000"
+        ],
+        "no_guest_consumption_proof": true,
+        "original_first_frame_retained": true,
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 73,
