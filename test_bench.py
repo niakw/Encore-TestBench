@@ -239,6 +239,17 @@ class Gate(unittest.TestCase):
         # records its original failure and the changed native owner/SHAs.
         for gid in ("ns1-nxquake2", "ns1-nxengine"):
             game = next(g for g in manifest if g["id"] == gid)
+            if gid == "ns1-nxengine":
+                # A nonuniform LOADING-only image cannot retire an unfinished
+                # game; preserve this exact reviewed post-splash receipt.
+                self.assertEqual(catalogue[gid]["state"], "active")
+                self.assertNotIn("validation", catalogue[gid])
+                self.assertEqual(
+                    catalogue[gid]["splash_only_observation"]["proof"]["run_id"],
+                    48482705841)
+                self.assertEqual(
+                    catalogue[gid]["splash_only_observation"]["proof"]["artifact_id"],
+                    16371880154)
             entry = catalogue[gid]
             retest = entry["runtime_diagnostic"].get("domain_reply_retest")
             if game["diagnostic_hold"]:
@@ -251,6 +262,8 @@ class Gate(unittest.TestCase):
                     "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2")
                 self.assertEqual(
                     retest["claim"],
+                    ("RETEST_DONE: guest renders LOADING-only splash, no qualified "
+                     "game scene or gameplay") if gid == "ns1-nxengine" else
                     "RETEST_PENDING; no new first image or gameplay asserted")
         self.assertEqual(catalogue["ns1-asquare"]["state"], "active")
         self.assertTrue(next(g for g in manifest if g["id"] == "ns1-asquare")
