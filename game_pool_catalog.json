@@ -4475,6 +4475,30 @@
         "sustained_gameplay": false,
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "combat_observation": {
+        "tier": "reviewed_linux_vulkan_in_level_combat_control",
+        "run_id": 48625998290,
+        "artifact_id": 16446055487,
+        "source_pair": {
+          "engine": "db4cb2e7556cfa205b1915db61789d57f8816bf7",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "d768efbf24119b55d01142b12c8e9f4cba3b7f5f"
+        },
+        "classification": "VISUAL_E1M1_FIRE_AMMO_DECREASE_AFTER_ZR",
+        "frame_sha256": "bd657a45d814ee30d4bc064d027f4ea2305e48303ebf8e5461e9f6dec5460894",
+        "baseline_frame_sha256": "eb1c1e3266013540695a7667fb7538ac9221651f83c328543af03e13aed2fc3b",
+        "input": "Host PadRead Plus/A/A/A then Up held 1200ms, then ZR/R2 trigger held 500ms; six exact mock_read steps emitted. Publisher IZDOOM v0.2.0 native/switch.c maps HidNpadButton_ZR to IZ_FIRE.",
+        "scene_observed": "Independent in-level screenshot shows the Doom weapon and HUD: AMMO 48 after ZR versus AMMO 50 before; HEALTH 100%, ARMOR 0%. Visual evidence of attempted and responsive combat, no independently traced guest ZR read.",
+        "observed_process_generation": "NS2",
+        "linux_vulkan_exit_code": 0,
+        "run_duration_s": 24.784,
+        "host_pad_stimulus_delivered": true,
+        "guest_consumed_input": false,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "scope": "One reviewed Linux/Lavapipe in-level fire/action response; no sustained combat, enemy hit, frame pacing, accurate Ampere 3D GPU rendering, PS5/RADV or gameplay completion claim."
       }
     },
     {
