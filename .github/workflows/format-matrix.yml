@@ -101,6 +101,7 @@ jobs:
       - name: Execute each renderer/HID/two-user case once
         env:
           ONLY_GENERATION: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[format-ns1-only]') && 'NS1' || 'all' }}
+          ONLY_SUITE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[extended-formats]') && 'new-format' || 'all' }}
         run: |
           set -euo pipefail
           ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
@@ -110,6 +111,7 @@ jobs:
             --root . --source format-matrix-build \
             --runtime engine/build/headless-host/eden-headless \
             --only-generation "$ONLY_GENERATION" \
+            --only-suite "$ONLY_SUITE" \
             --out format-matrix-parameters
       - name: Preserve actual per-setting host results separately from game PASS
         if: always()

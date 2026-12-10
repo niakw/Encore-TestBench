@@ -19,7 +19,7 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 GAMES={'ns1-enigma','ns2-izdoom','ns1-buttonbreak','ns2-buttonbreak'}
-MAGIC={'.nso':b'NSO0','.nsp':b'PFS0','.nx':b'NXAR'}
+MAGIC={'.nso':b'NSO0','.nsp':b'PFS0','.nx':b'NXAR','.nup':b'NUP\x01'}
 
 
 def sha256(path):
@@ -49,9 +49,11 @@ def validate_plan(root=ROOT):
             raise ValueError('Unsupported input/surface scenario')
         if not 10<=s['timeout']<=cap['max_seconds_each']<=40:
             raise ValueError('Scenario timeout exceeds budget')
-        if s['file'] not in ('main.nso','main.lz4.nso',
-                             'main.nsp','main.lz4.nsp',
-                             'main.nx','main.zstd.nx'):
+        if s.get('suite') not in ('legacy-param','new-format'):
+            raise ValueError('Unreviewed scenario suite')
+        if s['file'] not in ('main.nso','main.lz4.nso','main.zbic.nso',
+                             'main.nsp','main.lz4.nsp','main.zbic.nsp',
+                             'main.nx','main.zstd.nx','main.nup','exefs/main'):
             raise ValueError('Unsupported converted non-NRO input')
     return data
 
@@ -75,8 +77,11 @@ def file_qualified(source, game, name):
             second=stream.read(4)
             if second!=b'NXAR':
                 raise ValueError('NXAR redundant header absent')
-    if first!=MAGIC.get(suffix):
+    expected=b'NSO0' if name=='exefs/main' else MAGIC.get(suffix)
+    if first!=expected:
         raise ValueError('Converted input is not the promised actual format')
+    if name=='exefs/main' and not (source/game/'exefs/main.npdm').is_file():
+        raise ValueError('ExeFS main has no signed-off research NPDM')
     return input_file.resolve(), receipt
 
 
@@ -187,11 +192,13 @@ def main():
     parser.add_argument('--out',type=Path)
     parser.add_argument('--plan',action='store_true')
     parser.add_argument('--only-generation',choices=('all','NS1','NS2'),default='all')
+    parser.add_argument('--only-suite',choices=('all','new-format','legacy-param'),default='all')
     args=parser.parse_args()
     plan=validate_plan(args.root)
     scenarios=[s for s in plan['scenarios']
                if args.only_generation=='all' or
                s['game'].startswith(args.only_generation.lower()+'-')]
+    scenarios=[s for s in scenarios if args.only_suite=='all' or s['suite']==args.only_suite]
     if not scenarios:
         parser.error('No scenarios for requested generation')
     if args.plan:

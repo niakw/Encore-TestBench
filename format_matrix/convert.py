@@ -19,6 +19,11 @@ import tempfile
 import urllib.request
 import zipfile
 
+if __package__:
+    from . import extended_formats as extra
+else:
+    import extended_formats as extra
+
 ROOT = Path(__file__).resolve().parents[1]
 CASE_IDS = ('ns1-enigma', 'ns2-izdoom', 'ns1-buttonbreak', 'ns2-buttonbreak')
 MAX_SOURCE = 900_000_000
@@ -261,7 +266,7 @@ def package_nx(assemble, nso: bytes, npdm: bytes, generation: str,
     return archive
 
 
-def convert_game(game: dict, builder: bytes, assemble, target: Path, index: int) -> dict:
+def convert_game(game: dict, builder: bytes, assemble, nup_builder, zbic_lib, target: Path, index: int) -> dict:
     nro = verified_download(game)
     nso, assets = nro_to_nso(nro)
     validate_nso(nso,nro)
@@ -274,20 +279,34 @@ def convert_game(game: dict, builder: bytes, assemble, target: Path, index: int)
     pfs = pack_pfs0(files)
     lz4 = compress_lz4(nso)
     lz4nsp = pack_pfs0({**files,'main':lz4})
+    zbic=extra.package_zbic_nso(nso,zbic_lib)
+    zbicnsp=pack_pfs0({**files,'main':zbic})
+    nup=extra.package_nup(nup_builder,nso,npdm)
     target.mkdir(parents=True,exist_ok=False)
     paths = {
         'main.nso':nso, 'main.lz4.nso':lz4,
         'main.nsp':pfs, 'main.lz4.nsp':lz4nsp,
+        'main.nup':nup,
+        'main.zbic.nso':zbic,
+        'main.zbic.nsp':zbicnsp,
+        'exefs/main':nso,
+        'exefs/main.npdm':npdm,
         'main.nx':package_nx(assemble,nso,npdm,game['generation'],game['name']),
         'main.zstd.nx':package_nx(assemble,nso,npdm,game['generation'],game['name'],
                                   compress=True),
     }
+    if game['id']=='ns1-buttonbreak':
+        paths['research.kip']=extra.package_kip_research(nso)
     for name,payload in paths.items():
-        (target/name).write_bytes(payload)
+        output=target/name
+        output.parent.mkdir(parents=True,exist_ok=True)
+        output.write_bytes(payload)
     meta = {
         'id':game['id'],'generation':game['generation'],
         'publisher_nro_sha256':digest(nro),'publisher_asset_sha256':game['sha256'],
         'source_segments_equal':True,'aset_assets':{k:digest(v) for k,v in assets.items()},
+        'nup_exefs_only':True,'original_romfs_not_reconstructed_for_nup_nx':bool(assets.get('romfs')),
+        'kip_game_boot_supported':False,'nca_based_formats_tested_from_nro':False,
         'status':'STRUCTURAL_CONVERSION_ONLY',
         'homebrew_abi':'NRO homebrew entry x0=ConfigEntry*, x1=-1; NSO main entry ABI is different',
         'native_guest_boot':'NOT_TESTED','playability':'NOT_TESTED','PS5':'NOT_TESTED',
@@ -312,6 +331,8 @@ def main(argv=None):
     ids=[g for family,values in families.items() if args.family in ('all',family) for g in values]
     builder=fetch_npdm_builder()
     nx_writer=pinned_nx_writer()
+    nup_builder=extra.nup_builder()
+    zbic_lib,zbic_work=extra.zbic_codec()
     args.out.mkdir(parents=True)
     results=[]
     failures=[]
@@ -319,7 +340,7 @@ def main(argv=None):
         if id_ not in ids: continue
         target=args.out/id_
         try:
-            result=convert_game(by_id[id_],builder,nx_writer,target,i)
+            result=convert_game(by_id[id_],builder,nx_writer,nup_builder,zbic_lib,target,i)
             results.append(result)
             print(json.dumps({'converted':id_,'outputs':list(result['outputs'])}),flush=True)
         except (ValueError, KeyError, OSError, zipfile.BadZipFile) as error:
@@ -331,7 +352,9 @@ def main(argv=None):
                      'reason':str(error)[:450]}
             failures.append(failure)
             print(json.dumps(failure),flush=True)
+    zbic_work.cleanup()
     summary={'converted':len(results),'blocked':len(failures),
+             'format_capabilities':json.loads((ROOT/'format_matrix/capabilities.json').read_text())['matrix'],
              'runtime_boot_proven':0,'PS5_boot_proven':0,
              'families':args.family,'outcomes':results,'failures':failures}
     (args.out/'matrix-report.json').write_text(json.dumps(summary,indent=2)+'\n')

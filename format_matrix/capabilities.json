@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "authority": "Active Encore paths; pinned publisher NRO conversion; structural does not imply executable ABI or PS5 boot.",
+  "matrix": {
+    "NRO": {
+      "from_nro": "SOURCE_ONLY_ALREADY_TESTED",
+      "status": "ORIGINAL_HOMEBREW_ABI"
+    },
+    "NSO": {
+      "output": "main.nso",
+      "from_nro": "STRUCTURAL",
+      "status": "NRO_ABI_MISMATCH"
+    },
+    "ExeFS": {
+      "output": "exefs/main",
+      "from_nro": "STRUCTURAL",
+      "status": "SYNTHETIC_NPDM_ABI_MISMATCH"
+    },
+    "NSP": {
+      "output": "main.nsp",
+      "from_nro": "STRUCTURAL_EXTRACTED_PFS0",
+      "status": "EXTRACTED_EXEFS_NOT_PROGRAM_NCA"
+    },
+    "NUP": {
+      "output": "main.nup",
+      "from_nro": "STRUCTURAL_UNENCRYPTED_TREE",
+      "status": "EXEFS_TREE_WITHOUT_RECONSTRUCTED_ROMFS_TREE"
+    },
+    "NX": {
+      "output": "main.nx",
+      "from_nro": "STRUCTURAL_NXAR",
+      "status": "NXAR_PROGRAM_SNAPSHOT_NO_RECONSTRUCTED_ROMFS_TREE"
+    },
+    "LZ4": {
+      "output": "main.lz4.nso",
+      "from_nro": "REAL_CODEC",
+      "status": "NSO_SEGMENT_COMPRESSION"
+    },
+    "ZBIC": {
+      "output": "main.zbic.nso",
+      "from_nro": "REAL_CODEC",
+      "status": "PINNED_ZSTD_ZBIC_SUPPORT"
+    },
+    "Zstd": {
+      "output": "main.zstd.nx",
+      "from_nro": "REAL_CODEC",
+      "status": "NX_BLOCK_COMPRESSION_NOT_NCZ"
+    },
+    "KIP": {
+      "output": "research.kip",
+      "from_nro": "STRUCTURAL_KERNEL_MODULE_ONLY",
+      "status": "INVALID_AS_NORMAL_GAME"
+    },
+    "BLZ": {
+      "from_nro": "NOT_QUALIFIED",
+      "status": "ONLY_EXISTING_SEPARATE_SYNTHETIC_KIP_FIXTURE"
+    },
+    "XCI": {
+      "from_nro": "NOT_DERIVABLE",
+      "status": "NEEDS_VALID_HFS0_GAMECARD_PARTITIONS_AND_PROGRAM_NCA"
+    },
+    "DXCI": {
+      "from_nro": "NOT_DERIVABLE",
+      "status": "NEEDS_VALID_DECRYPTED_GAMECARD_AND_PROGRAM_NCA"
+    },
+    "NCA": {
+      "from_nro": "NOT_DERIVABLE",
+      "status": "NEEDS_FULL_NCA_SECTIONS_METADATA_CRYPTO_CONTRACT"
+    },
+    "NAX": {
+      "from_nro": "NOT_DERIVABLE",
+      "status": "SD_PATH_BOUND_NCA_ENCRYPTION"
+    },
+    "NCZ": {
+      "from_nro": "NOT_DERIVABLE",
+      "status": "COMPRESSED_NCA_NOT_EXECUTABLE_ARCHIVE"
+    },
+    "NSZ": {
+      "from_nro": "NOT_DERIVABLE",
+      "status": "PFS0_WITH_REAL_NCZ_SECTIONS"
+    },
+    "XCZ": {
+      "from_nro": "NOT_DERIVABLE",
+      "status": "HFS0_WITH_REAL_NCZ_SECTIONS"
+    },
+    "DNSP": {
+      "from_nro": "NOT_DERIVABLE",
+      "status": "NEEDS_DECRYPTED_CONTENT_PACKAGE_NOT_RENAMED_PFS0"
+    }
+  },
+  "invariants": [
+    "No extension aliases counted as real NCA/NCZ compression",
+    "No NRO forwarders counted as game conversion",
+    "KIP is a kernel-module parser fixture, not a normal game",
+    "NUP and NX do not reconstruct an embedded RomFS image into a directory tree",
+    "Original NRO x0/x1 homebrew ABI is not preserved by these repackagings"
+  ]
+}

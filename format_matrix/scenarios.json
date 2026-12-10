@@ -1,16 +1,116 @@
 {
   "schema": 1,
-  "budget": {"max_scenarios": 8, "max_parallel": 1, "max_seconds_each": 40},
-  "policy": "Converted NSO/NSP/NX structural receipts are not gameplay. Real Linux host Vulkan readback is not PS5/RADV. Each scenario is one isolated launch, never run in game_pool.",
+  "budget": {
+    "max_scenarios": 8,
+    "max_parallel": 1,
+    "max_seconds_each": 40
+  },
+  "policy": "8 bounded launches, 4 new-format and 4 retained controls; no pool mutation; NUP/KIP/ZBIC structural receipts never imply playable guest.",
   "scenarios": [
-    {"id":"enigma-pfs0-vulkan","game":"ns1-enigma","file":"main.nsp","backend":"vulkan","players":1,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"NS1 large assets/TTF/sdmc path and PFS0 loader"},
-    {"id":"enigma-nx-vulkan","game":"ns1-enigma","file":"main.nx","backend":"vulkan","players":1,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"NXAR NS1 platform and compositor; SD assets not transformed"},
-    {"id":"izdoom-pfs0-vulkan","game":"ns2-izdoom","file":"main.nsp","backend":"vulkan","players":1,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"NS2 native ABI, CPU framebuffer, original embedded RomFS"},
-    {"id":"izdoom-nx-vulkan","game":"ns2-izdoom","file":"main.nx","backend":"vulkan","players":1,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"NXAR platform 2, no Ampere 3D shader claim"},
-    {"id":"buttonbreak-ns1-nsp-pad","game":"ns1-buttonbreak","file":"main.nsp","backend":"vulkan","players":1,"pad":"confirm","xvfb":"1280x720","timeout":30,"purpose":"NS1 PFS0 HID Plus/A/A and screenshot"},
-    {"id":"buttonbreak-ns2-nsp-pad","game":"ns2-buttonbreak","file":"main.nsp","backend":"vulkan","players":1,"pad":"confirm","xvfb":"1280x720","timeout":30,"purpose":"NS2 PFS0 HID Plus/A/A and screenshot"},
-    {"id":"buttonbreak-two-users","game":"ns1-buttonbreak","file":"main.lz4.nsp","backend":"vulkan","players":2,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"Two real mock signed-in pads; not multiplayer gameplay evidence"},
-    {"id":"buttonbreak-nso-null","game":"ns2-buttonbreak","file":"main.lz4.nso","backend":"null","players":1,"pad":"neutral","xvfb":"1280x720","timeout":20,"purpose":"NS2 NSO loader without GPU, distinguish loader from rendering"}
+    {
+      "id": "buttonbreak-zbic-nsp-vulkan",
+      "game": "ns1-buttonbreak",
+      "file": "main.zbic.nsp",
+      "backend": "vulkan",
+      "players": 1,
+      "pad": "neutral",
+      "xvfb": "1280x720",
+      "timeout": 26,
+      "purpose": "Actual ZBIC-compressed NSO in extracted PFS0, bounded Linux Vulkan load",
+      "suite": "new-format"
+    },
+    {
+      "id": "enigma-nup-vulkan",
+      "game": "ns1-enigma",
+      "file": "main.nup",
+      "backend": "vulkan",
+      "players": 1,
+      "pad": "neutral",
+      "xvfb": "1280x720",
+      "timeout": 26,
+      "purpose": "Actual NUP v1 TOC/exefs snapshot, separate NS1 ABI proof",
+      "suite": "new-format"
+    },
+    {
+      "id": "izdoom-pfs0-vulkan",
+      "game": "ns2-izdoom",
+      "file": "main.nsp",
+      "backend": "vulkan",
+      "players": 1,
+      "pad": "neutral",
+      "xvfb": "1280x720",
+      "timeout": 26,
+      "purpose": "NS2 native ABI, CPU framebuffer, original embedded RomFS",
+      "suite": "legacy-param"
+    },
+    {
+      "id": "izdoom-nup-vulkan",
+      "game": "ns2-izdoom",
+      "file": "main.nup",
+      "backend": "vulkan",
+      "players": 1,
+      "pad": "neutral",
+      "xvfb": "1280x720",
+      "timeout": 26,
+      "purpose": "Actual NUP v1 NS2 program snapshot, no NRO ABI conversion",
+      "suite": "new-format"
+    },
+    {
+      "id": "buttonbreak-ns1-nsp-pad",
+      "game": "ns1-buttonbreak",
+      "file": "main.nsp",
+      "backend": "vulkan",
+      "players": 1,
+      "pad": "confirm",
+      "xvfb": "1280x720",
+      "timeout": 30,
+      "purpose": "NS1 PFS0 HID Plus/A/A and screenshot",
+      "suite": "legacy-param"
+    },
+    {
+      "id": "buttonbreak-ns2-nsp-pad",
+      "game": "ns2-buttonbreak",
+      "file": "main.nsp",
+      "backend": "vulkan",
+      "players": 1,
+      "pad": "confirm",
+      "xvfb": "1280x720",
+      "timeout": 30,
+      "purpose": "NS2 PFS0 HID Plus/A/A and screenshot",
+      "suite": "legacy-param"
+    },
+    {
+      "id": "buttonbreak-two-users",
+      "game": "ns1-buttonbreak",
+      "file": "main.lz4.nsp",
+      "backend": "vulkan",
+      "players": 2,
+      "pad": "neutral",
+      "xvfb": "1280x720",
+      "timeout": 26,
+      "purpose": "Two real mock signed-in pads; not multiplayer gameplay evidence",
+      "suite": "legacy-param"
+    },
+    {
+      "id": "buttonbreak-exefs-null",
+      "game": "ns2-buttonbreak",
+      "file": "exefs/main",
+      "backend": "null",
+      "players": 1,
+      "pad": "neutral",
+      "xvfb": "1280x720",
+      "timeout": 20,
+      "purpose": "Actual standalone ExeFS main + research NPDM, NS2 null renderer",
+      "suite": "new-format"
+    }
   ],
-  "not_probed_host_only": ["PS5 RADV native", "FSR/Neural AA", "anisotropic filtering", "HDR", "120Hz VRR", "real two-client networking", "real multiplayer gameplay"]
+  "not_probed_host_only": [
+    "PS5 RADV native",
+    "FSR/Neural AA",
+    "anisotropic filtering",
+    "HDR",
+    "120Hz VRR",
+    "real two-client networking",
+    "real multiplayer gameplay"
+  ]
 }
