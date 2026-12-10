@@ -196,7 +196,67 @@ def compress_lz4(nso: bytes) -> bytes:
     return bytes(out)
 
 
-def convert_game(game: dict, builder: bytes, target: Path, index: int) -> dict:
+
+NX_REV = '5945353a297884108240dd496ad00462961942a4'
+NX_BLOB = '233281ea756c6fac67bcb22be1bd305a666ef28f'
+
+
+class NxZstd:
+    """Optional independent compression; original pinned writer is unchanged."""
+    @staticmethod
+    def compress(blob: bytes) -> bytes:
+        lib = ctypes.CDLL('libzstd.so.1')
+        lib.ZSTD_compressBound.argtypes = [ctypes.c_size_t]
+        lib.ZSTD_compressBound.restype = ctypes.c_size_t
+        lib.ZSTD_compress.argtypes = [ctypes.c_void_p,ctypes.c_size_t,
+                                      ctypes.c_void_p,ctypes.c_size_t,ctypes.c_int]
+        lib.ZSTD_compress.restype = ctypes.c_size_t
+        lib.ZSTD_isError.argtypes = [ctypes.c_size_t]
+        lib.ZSTD_isError.restype = ctypes.c_uint
+        capacity = lib.ZSTD_compressBound(len(blob))
+        dest = ctypes.create_string_buffer(capacity)
+        stored = lib.ZSTD_compress(dest,capacity,blob,len(blob),3)
+        if lib.ZSTD_isError(stored) or stored == 0:
+            raise ValueError('NX zstd codec rejected a block')
+        return dest.raw[:stored]
+
+
+def pinned_nx_writer():
+    url = ('https://raw.githubusercontent.com/fab918/nxformat/' + NX_REV +
+           '/tests/conformance/build_fixtures.py')
+    with urllib.request.urlopen(url,timeout=40) as response:
+        source=response.read(128 * 1024 + 1)
+    if len(source)>128 * 1024:
+        raise ValueError('NX writer exceeds pinned source budget')
+    blob=hashlib.sha1(b'blob '+str(len(source)).encode()+b'\x00'+source).hexdigest()
+    if blob!=NX_BLOB:
+        raise ValueError('NX format writer source changed')
+    source_text=source.decode('utf-8')
+    dependency='from compression import zstd\n'
+    if source_text.count(dependency)!=1:
+        raise ValueError('NX writer import contract changed')
+    with tempfile.TemporaryDirectory() as td:
+        filename=Path(td)/'nx_writer.py'
+        filename.write_text(source_text.replace(dependency,''),encoding='utf-8')
+        return runpy.run_path(str(filename),init_globals={'zstd':NxZstd})['assemble']
+
+
+def package_nx(assemble, nso: bytes, npdm: bytes, generation: str,
+               game_name: str, *, compress=False) -> bytes:
+    title_id,=struct.unpack_from('<Q',npdm,0x90)
+    archive=assemble(app_id=title_id,platform=1 if generation=='NS1' else 2,
+                     program_ids=[title_id], title=game_name,publisher=None,
+                     directories=[[('exefs',1,1)],
+                                  [('main',2,0),('main.npdm',2,1)]],
+                     file_bytes=[nso,npdm],
+                     snapshots=[{'program':0,'type':0,'version':1,'root':0}],
+                     compress=compress)
+    if len(archive)>MAX_IMAGE or archive[:4]!=b'NXAR' or archive[4096:4100]!=b'NXAR':
+        raise ValueError('NX archive lacks two valid header signatures or exceeds bound')
+    return archive
+
+
+def convert_game(game: dict, builder: bytes, assemble, target: Path, index: int) -> dict:
     nro = verified_download(game)
     nso, assets = nro_to_nso(nro)
     validate_nso(nso,nro)
@@ -210,7 +270,13 @@ def convert_game(game: dict, builder: bytes, target: Path, index: int) -> dict:
     lz4 = compress_lz4(nso)
     lz4nsp = pack_pfs0({**files,'main':lz4})
     target.mkdir(parents=True,exist_ok=False)
-    paths = {'main.nso':nso,'main.lz4.nso':lz4,'main.nsp':pfs,'main.lz4.nsp':lz4nsp}
+    paths = {
+        'main.nso':nso, 'main.lz4.nso':lz4,
+        'main.nsp':pfs, 'main.lz4.nsp':lz4nsp,
+        'main.nx':package_nx(assemble,nso,npdm,game['generation'],game['name']),
+        'main.zstd.nx':package_nx(assemble,nso,npdm,game['generation'],game['name'],
+                                  compress=True),
+    }
     for name,payload in paths.items():
         (target/name).write_bytes(payload)
     meta = {
@@ -240,11 +306,12 @@ def main(argv=None):
               'crossgen':['ns1-buttonbreak','ns2-buttonbreak']}
     ids=[g for family,values in families.items() if args.family in ('all',family) for g in values]
     builder=fetch_npdm_builder()
+    nx_writer=pinned_nx_writer()
     args.out.mkdir(parents=True)
     results=[]
     for i,id_ in enumerate(CASE_IDS):
         if id_ not in ids: continue
-        results.append(convert_game(by_id[id_],builder,args.out/id_,i))
+        results.append(convert_game(by_id[id_],builder,nx_writer,args.out/id_,i))
         print(json.dumps({'converted':id_,'outputs':list(results[-1]['outputs'])}),flush=True)
     summary={'converted':len(results),'runtime_boot_proven':0,'PS5_boot_proven':0,
              'families':args.family,'outcomes':results}
