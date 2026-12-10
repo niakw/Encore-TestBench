@@ -780,6 +780,16 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_pending": true,
+      "first_frame_review": {
+        "run_id": 48487026775,
+        "artifact_id": 16372658090,
+        "classification": "TITLE_MENU",
+        "original_ppm_sha256": "2ed6376dbfae73b68586885fd9beea1ca4a836326fc9d8063bb5cabcf57fe619",
+        "summary": "Human-reviewed original 1280x720 Vulkan capture: Enigma branding and scene background visible; five menu button captions are black/blank and cannot establish fidelity or playable controls. Distinct post-input witness required.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
