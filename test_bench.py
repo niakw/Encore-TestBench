@@ -324,8 +324,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(demo["asset_external"]["sha256"],
                          demo["asset_external"]["member_sha256"])
         self.assertEqual(catalogue[demo["id"]]["state"], "active")
-        self.assertEqual({g["id"] for g in select_scope_games(
-            ROOT, manifest, scope="ns2-graphics")}, {"ns2-devilutionx"})
+        eligible_ns2 = {g["id"] for g in manifest
+                        if g["generation"] == "NS2"
+                        and catalogue[g["id"]]["state"] == "active"
+                        and not g.get("diagnostic_hold")}
+        selected_ns2 = {g["id"] for g in select_scope_games(
+            ROOT, manifest, scope="ns2-graphics")}
+        self.assertEqual(selected_ns2, eligible_ns2)
+        self.assertIn("ns2-devilutionx", selected_ns2)
 
         # Reopening an older held NRO is legitimate only when the catalog
         # records its original failure and the changed native owner/SHAs.
