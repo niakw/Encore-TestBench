@@ -7,29 +7,34 @@ from format_matrix import parameter_bench as bench
 class HostEventCapture(unittest.TestCase):
     def test_late_pad_edges_beyond_short_preview_and_verified_frame(self):
         with tempfile.TemporaryDirectory() as td:
-            p=Path(td)/'stdout.log'
-            with p.open('wb') as out:
-                out.write(b'EDEN_HOST_PROCESS_GENERATION switch2=0\n')
-                out.write((b'ordinary renderer output\n')*50000)
-                out.write(b'EDEN_HOST_FRAME stage=renderer_raw_pixels mapped=1 valid=1 varied=1\n')
-                out.write(b'EDEN_HOST_FRAME stage=capture_callback varied=1\n')
-                out.write(b'EDEN_HOST_FRAME stage=swapchain_present_return\n')
-                for i,key in enumerate(('plus','a','a'),1):
-                    out.write(f'EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button={key}\n'.encode())
-            self.assertGreater(p.stat().st_size,131072)
-            x=bench.scan_runtime_events(p)
+            out=Path(td)/'stdout.log'
+            err=Path(td)/'stderr.log'
+            with out.open('wb') as stream:
+                stream.write((b'ordinary renderer output\n')*50000)
+                stream.write(b'EDEN_HOST_FRAME stage=renderer_raw_pixels mapped=1 valid=1 varied=1\n')
+                stream.write(b'EDEN_HOST_FRAME stage=capture_callback varied=1\n')
+                stream.write(b'EDEN_HOST_FRAME stage=swapchain_present_return\n')
+            with err.open('wb') as stream:
+                # The live headless C++ emits generation and mock pad edges to stderr.
+                stream.write(b'EDEN_HOST_PROCESS_GENERATION switch2=0\n')
+                for i,key in enumerate(('plus','a','a','a'),1):
+                    stream.write(f'EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button={key}\n'.encode())
+            self.assertGreater(out.stat().st_size,131072)
+            x=bench.scan_runtime_events((out,err))
             self.assertEqual(x['process_generation'],'NS1')
-            self.assertEqual(x['pad_steps'],[(1,'plus'),(2,'a'),(3,'a')])
+            self.assertEqual(x['pad_steps'],[(1,'plus'),(2,'a'),(3,'a'),(4,'a')])
             self.assertTrue(x['raw_pixels_varied'])
             self.assertTrue(x['capture_varied'])
             self.assertEqual(x['present_returns'],1)
 
     def test_conflicting_generation_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
-            p=Path(td)/'stdout.log'
-            p.write_bytes(b'EDEN_HOST_PROCESS_GENERATION switch2=0\nEDEN_HOST_PROCESS_GENERATION switch2=1\n')
+            out=Path(td)/'stdout.log'
+            err=Path(td)/'stderr.log'
+            out.write_bytes(b'EDEN_HOST_PROCESS_GENERATION switch2=0\n')
+            err.write_bytes(b'EDEN_HOST_PROCESS_GENERATION switch2=1\n')
             with self.assertRaisesRegex(ValueError,'Contradictory'):
-                bench.scan_runtime_events(p)
+                bench.scan_runtime_events((out,err))
 
     def test_file_budget_not_silently_truncated(self):
         with tempfile.TemporaryDirectory() as td:
