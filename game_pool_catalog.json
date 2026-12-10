@@ -607,7 +607,8 @@
         ],
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
-      }
+      },
+      "post_input_recovery_pending": true
     },
     {
       "number": 15,
@@ -922,7 +923,8 @@
         ],
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
-      }
+      },
+      "post_input_recovery_pending": true
     },
     {
       "number": 20,
@@ -1273,7 +1275,8 @@
         ],
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
-      }
+      },
+      "post_input_recovery_pending": true
     },
     {
       "number": 27,
@@ -1350,7 +1353,8 @@
         ],
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
-      }
+      },
+      "post_input_recovery_pending": true
     },
     {
       "number": 29,
@@ -1593,7 +1597,8 @@
         ],
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
-      }
+      },
+      "post_input_recovery_pending": true
     },
     {
       "number": 35,
@@ -1913,7 +1918,8 @@
         ],
         "linux_vulkan_exit_code": 5,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
-      }
+      },
+      "post_input_recovery_pending": true
     },
     {
       "number": 40,
@@ -2809,7 +2815,8 @@
         "guest_npad_rising": [],
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
-      }
+      },
+      "post_input_recovery_pending": true
     },
     {
       "number": 55,
@@ -3773,7 +3780,8 @@
         ],
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
-      }
+      },
+      "post_input_recovery_pending": true
     },
     {
       "number": 73,

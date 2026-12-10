@@ -13,7 +13,7 @@ from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence,focused_guest_ids
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt, read_host_input_receipts
-from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, RECEIPTS, GATES
+from game_pool import load_catalog, select_games, select_scope_games, is_ns1_post_input_recovery, require_proof, require_validation, RECEIPTS, GATES
 from retire_passed import retire_verified
 from frame_evidence import qualifies_frame
 from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro, ns2_host_input_plan
@@ -786,12 +786,13 @@ class Gate(unittest.TestCase):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
         expected = {id_ for id_, e in catalogue.items()
-                    if ((e["state"] == "active"
-                         and e.get("splash_only_observation") is not None)
-                        or (e["state"] == "validated"
-                            and e.get("post_input_pending") is True))
-                    and e["generation"] == "NS1"
-                    and e.get("post_input_observation") is None}
+                    if e["generation"] == "NS1"
+                    and ((e.get("post_input_observation") is None
+                          and ((e["state"] == "active"
+                                and e.get("splash_only_observation") is not None)
+                               or (e["state"] == "validated"
+                                   and e.get("post_input_pending") is True)))
+                         or is_ns1_post_input_recovery(e))}
         if not expected:
             # Empty unfinished pool must fail closed instead of re-running
             # seven previously reviewed post-input menus or stalling.
@@ -808,10 +809,26 @@ class Gate(unittest.TestCase):
         # continuation. A new menu/gameplay transition needs a different,
         # explicit input witness and cannot reuse the same Plus/A/A case.
         self.assertTrue(all(catalogue[g["id"]].get("post_input_observation") is None
+                            or is_ns1_post_input_recovery(catalogue[g["id"]])
                             for g in selected))
         self.assertTrue(all(catalogue[g["id"]].get("post_input_pending") is True
                             or catalogue[g["id"]].get("splash_only_observation") is not None
+                            or is_ns1_post_input_recovery(catalogue[g["id"]])
                             for g in selected))
+        recovered = {g["id"] for g in selected
+                     if is_ns1_post_input_recovery(catalogue[g["id"]])}
+        self.assertEqual(len(recovered), 8)
+        # One verified source-level change replaces the former Plus-to-quit
+        # input; fail closed if replay flags leak to previously passed scenes.
+        self.assertNotIn("ns1-bouncy-brawl", recovered)
+        self.assertNotIn("ns1-pong", recovered)
+        for gid in recovered:
+            entry = catalogue[gid]
+            self.assertEqual(entry["post_input_observation"]["status"], "FAIL")
+            self.assertFalse(entry["post_input_observation"]["full_gameplay"])
+            self.assertFalse(entry["post_input_observation"]["ps5_validated"])
+            self.assertFalse(is_ns1_post_input_recovery(
+                dict(entry, post_input_recovery_pending=False)))
         # No identical Plus/A/A replays after both raw post-input screens
         # were reviewed. Neither an intro dialogue nor a port disclaimer
         # can ever certify sustained gameplay or responsiveness.

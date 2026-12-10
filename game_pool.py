@@ -187,6 +187,25 @@ def select_games(root, runnable, focused=False, rotation=0):
     return selected
 
 
+def is_ns1_post_input_recovery(entry):
+    """One explicit, causally changed A/Up/Right retry of prior Plus exits.
+
+    Do not reopen an existing successful post-input scene, missing-NPad
+    failure, unreviewed title, or an identical Plus/A/A attempt.
+    The catalogue flag is cleared after the new run's raw result is reviewed.
+    """
+    prior = entry.get("post_input_observation")
+    return (entry.get("generation") == "NS1"
+            and entry.get("state") == "validated"
+            and entry.get("post_input_recovery_pending") is True
+            and isinstance(prior, dict)
+            and prior.get("run_id") == 48615034566
+            and prior.get("status") == "FAIL"
+            and "Do not retry identical Plus/A/A until causal change." in prior.get("reason", "")
+            and prior.get("full_gameplay") is False
+            and prior.get("ps5_validated") is False)
+
+
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
     if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns2-after-splash",
@@ -217,14 +236,23 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
         # into repetitive first-frame qualification.
         registered = {e["witness_id"]: e for e in load_catalog(root)
                       if e.get("witness_id")}
-        candidates = [g for g in runnable
-                      if g.get("generation") == "NS1"
-                      and (entry := registered.get(g.get("id"))) is not None
-                      and entry.get("post_input_observation") is None
-                      and ((entry["state"] == "active"
-                            and entry.get("splash_only_observation") is not None)
-                           or (entry["state"] == "validated"
-                               and entry.get("post_input_pending") is True))]
+        candidates = []
+        for game in runnable:
+            if game.get("generation") != "NS1":
+                continue
+            entry = registered.get(game.get("id"))
+            if entry is None:
+                continue
+            new_scene = (entry.get("post_input_observation") is None
+                         and ((entry["state"] == "active"
+                               and entry.get("splash_only_observation") is not None)
+                              or (entry["state"] == "validated"
+                                  and entry.get("post_input_pending") is True)))
+            recovery = is_ns1_post_input_recovery(entry)
+            if new_scene or recovery:
+                if entry["state"] == "validated":
+                    require_validation(entry)
+                candidates.append(game)
         if not candidates:
             raise ValueError("No unfinished NS1 post-splash witnesses")
         return candidates
