@@ -67,17 +67,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/ProsperoEden-Encore
-          ref: 729ed893d0a031ed5ec65e29f694e7db8345fa13
+          ref: ef5f076065bd712de76e7ceb1a6419216c6363fc
           path: engine
           fetch-depth: 0  # Engine's R revision derives from full first-parent history.
           persist-credentials: false
       - name: Verify engine HEAD and exact pinned vendor
         run: |
           set -euo pipefail
-          test "$(git -C engine rev-parse HEAD)" = "729ed893d0a031ed5ec65e29f694e7db8345fa13"
+          test "$(git -C engine rev-parse HEAD)" = "ef5f076065bd712de76e7ceb1a6419216c6363fc"
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/niakw/Prospero.Eden-Encore-vendor.git"
           git -C engine submodule update --init -- vendor
-          test "$(git -C engine/vendor rev-parse HEAD)" = "7d084d69c65aef850bb1f4c188430cbbe4c85093"
+          test "$(git -C engine/vendor rev-parse HEAD)" = "e9789ba9eee437efc0f6febfba57ffe200472214"
       - name: Host packages only — NO native PS5 build
         run: bash install/setup.sh host
       - name: Restore reusable Linux compiler cache
@@ -101,7 +101,7 @@ jobs:
       - name: Execute each renderer/HID/two-user case once
         env:
           ONLY_GENERATION: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[format-ns1-only]') && 'NS1' || 'all' }}
-          ONLY_SUITE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-format-return]') && 'ns2-format-return' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[route-next]') && 'route-next' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[extended-formats]') || contains(github.event.head_commit.message, '[romfs-restoration]')) && 'new-format' || 'all')) }}
+          ONLY_SUITE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[nsp-romfs-causal]') && 'nsp-romfs-causal' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-format-return]') && 'ns2-format-return' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[route-next]') && 'route-next' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[extended-formats]') || contains(github.event.head_commit.message, '[romfs-restoration]')) && 'new-format' || 'all'))) }}
         run: |
           set -euo pipefail
           ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"

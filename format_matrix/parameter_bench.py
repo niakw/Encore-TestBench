@@ -49,7 +49,7 @@ def validate_plan(root=ROOT):
             raise ValueError('Unsupported input/surface scenario')
         if not 10<=s['timeout']<=cap['max_seconds_each']<=40:
             raise ValueError('Scenario timeout exceeds budget')
-        if s.get('suite') not in ('legacy-param','new-format','route-next','ns2-format-return'):
+        if s.get('suite') not in ('legacy-param','new-format','route-next','ns2-format-return','nsp-romfs-causal'):
             raise ValueError('Unreviewed scenario suite')
         if s['file'] not in ('main.nso','main.lz4.nso','main.zbic.nso',
                              'main.nsp','main.lz4.nsp','main.zbic.nsp',
@@ -236,7 +236,7 @@ def main():
     parser.add_argument('--out',type=Path)
     parser.add_argument('--plan',action='store_true')
     parser.add_argument('--only-generation',choices=('all','NS1','NS2'),default='all')
-    parser.add_argument('--only-suite',choices=('all','new-format','legacy-param','route-next','ns2-format-return'),default='all')
+    parser.add_argument('--only-suite',choices=('all','new-format','legacy-param','route-next','ns2-format-return','nsp-romfs-causal'),default='all')
     args=parser.parse_args()
     plan=validate_plan(args.root)
     scenarios=[s for s in plan['scenarios']

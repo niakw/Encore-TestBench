@@ -40,8 +40,8 @@
       "pad": "confirm",
       "xvfb": "1280x720",
       "timeout": 30,
-      "purpose": "NS2 real NRO-derived extracted ExeFS NSP, following confirmed 12-GiB prekernel fix; original code ABI remains NRO",
-      "suite": "ns2-format-return"
+      "purpose": "NS2 extracted NSP genuine game.romfs mount via active AppLoader_NSP::ReadRomFS; measure real Doom scene",
+      "suite": "nsp-romfs-causal"
     },
     {
       "id": "buttonbreak-nx-pad",
@@ -64,8 +64,8 @@
       "pad": "confirm",
       "xvfb": "1280x720",
       "timeout": 30,
-      "purpose": "NS1 PFS0 HID Plus/A/A and screenshot",
-      "suite": "legacy-param"
+      "purpose": "NS1 extracted NSP without embedded RomFS: regression sentinel for unchanged fallback and controller input",
+      "suite": "nsp-romfs-causal"
     },
     {
       "id": "buttonbreak-ns2-nsp-pad",
