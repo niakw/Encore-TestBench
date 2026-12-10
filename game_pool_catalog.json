@@ -542,7 +542,7 @@
       "url": "https://github.com/RedTopper/Super-Haxagon",
       "state": "validated",
       "witness_id": "ns1-haxagon",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-haxagon",
@@ -562,6 +562,32 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "NO_COMPLETED_POST_INPUT_VULKAN_FRAME",
+        "host_mock_pad_steps": [
+          1
+        ],
+        "guest_npad_rising": [
+          "0x400"
+        ],
+        "linux_vulkan_exit_code": 1,
+        "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       }
     },
     {
@@ -574,7 +600,7 @@
       "url": "https://github.com/TechMaster85/bouncy_brawl",
       "state": "validated",
       "witness_id": "ns1-bouncy-brawl",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-bouncy-brawl",
@@ -594,6 +620,38 @@
         "scope": "Independent Linux Vulkan NS1 nonuniform image and clean exit; archived raw PPM SHA-256 verified. No complete gameplay/PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "PASS",
+        "classification": "RECOGNIZABLE_BOUNCY_BRAWL_ARENA_AFTER_HID_EDGES",
+        "frame_sha256": "bc2661ef940073d2172f91bc9a717bc0f687878bb035cea4b7d6fcffd84d7ca2",
+        "image": "Moon-crater arena, two colored players and HUD scores 0.00; game interaction/movement not confirmed",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_rising": [
+          "0x400",
+          "0x1",
+          "0x1"
+        ],
+        "npad_wrote": true,
+        "linux_vulkan_exit_code": 0
       }
     },
     {
@@ -799,7 +857,7 @@
       "url": "https://github.com/TooTallNate/switch-2048",
       "state": "validated",
       "witness_id": "ns1-tootall-2048",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-tootall-2048",
@@ -819,6 +877,32 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "NO_COMPLETED_POST_INPUT_VULKAN_FRAME",
+        "host_mock_pad_steps": [
+          1
+        ],
+        "guest_npad_rising": [
+          "0x400"
+        ],
+        "linux_vulkan_exit_code": 1,
+        "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       }
     },
     {
@@ -1124,7 +1208,7 @@
       "url": "https://github.com/SwitchGDX/Klooni1010-SwitchGDX",
       "state": "validated",
       "witness_id": "ns1-klooni",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-klooni",
@@ -1144,6 +1228,32 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "NO_COMPLETED_POST_INPUT_VULKAN_FRAME",
+        "host_mock_pad_steps": [
+          1
+        ],
+        "guest_npad_rising": [
+          "0x400"
+        ],
+        "linux_vulkan_exit_code": 1,
+        "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       }
     },
     {
@@ -1175,7 +1285,7 @@
       "url": "https://github.com/BernardoGiordano/2048",
       "state": "validated",
       "witness_id": "ns1-2048",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "host-runtime-vulkan-frame",
@@ -1195,6 +1305,32 @@
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48269680354",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "NO_COMPLETED_POST_INPUT_VULKAN_FRAME",
+        "host_mock_pad_steps": [
+          1
+        ],
+        "guest_npad_rising": [
+          "0x400"
+        ],
+        "linux_vulkan_exit_code": 1,
+        "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       }
     },
     {
@@ -1383,7 +1519,7 @@
       "url": "https://github.com/ev-wilt/SDL-Snake-Switch",
       "state": "validated",
       "witness_id": "ns1-sdl-snake",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "binary_provenance": {
         "publisher": "GitHub repository-tracked NRO at immutable author commit",
         "commit": "643556b1ac331ca7b7da2fb6f09da0f9ad36b83b",
@@ -1412,6 +1548,32 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "NO_COMPLETED_POST_INPUT_VULKAN_FRAME",
+        "host_mock_pad_steps": [
+          1
+        ],
+        "guest_npad_rising": [
+          "0x400"
+        ],
+        "linux_vulkan_exit_code": 1,
+        "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       }
     },
     {
@@ -1435,7 +1597,7 @@
       "url": "https://github.com/TheKgg/switch-pong",
       "state": "validated",
       "witness_id": "ns1-pong",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-pong",
@@ -1455,6 +1617,35 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "PONG_GAME_SCENE_WITH_UNPUBLISHED_NPAD_INPUT",
+        "frame_sha256": "f86d6f1462ebb375993307bce9461edb6c30acd24b47278687eb2c6f8cf1c55e",
+        "image": "Pong paddles, ball and score 0-3, captured after attempted Plus/A/A",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_rising": [],
+        "npad_wrote": false,
+        "reason": "NPad sampling=0 wrote=false despite PadRead mock steps; no proof that Pong received the controls.",
+        "linux_vulkan_exit_code": 0
       }
     },
     {
@@ -1657,7 +1848,7 @@
       "url": "https://github.com/LiquidFenrir/Connect-4-Dual-Edition",
       "state": "validated",
       "witness_id": "ns1-connect4",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-connect4",
@@ -1677,6 +1868,32 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "NO_COMPLETED_POST_INPUT_VULKAN_FRAME",
+        "host_mock_pad_steps": [
+          1
+        ],
+        "guest_npad_rising": [
+          "0x400"
+        ],
+        "linux_vulkan_exit_code": 5,
+        "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       }
     },
     {
@@ -2530,7 +2747,7 @@
       "url": "https://github.com/HarryPeach/DinoRunNX",
       "state": "validated",
       "witness_id": "ns1-dinorun",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
       "validation": {
         "tier": "vulkan_frame",
@@ -2551,6 +2768,28 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "NO_COMPLETED_POST_INPUT_VULKAN_FRAME",
+        "host_mock_pad_steps": [],
+        "guest_npad_rising": [],
+        "linux_vulkan_exit_code": 1,
+        "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       }
     },
     {
@@ -3469,7 +3708,7 @@
       "url": "https://github.com/SwitchGDX/Bomberman-SwitchGDX",
       "state": "validated",
       "witness_id": "ns1-bomberman-gdx",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-bomberman-gdx",
@@ -3489,6 +3728,32 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_linux_vulkan_provenance",
+        "run_id": 48615034566,
+        "artifact_id": 16439382000,
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "c3a4bdbd29465e29a5430c5fb93eaf85600465c7"
+        },
+        "host_pad_pattern": "Plus/A/A",
+        "first_image_remains_valid": true,
+        "input_consumption_unverified": true,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "status": "FAIL",
+        "classification": "NO_COMPLETED_POST_INPUT_VULKAN_FRAME",
+        "host_mock_pad_steps": [
+          1
+        ],
+        "guest_npad_rising": [
+          "0x400"
+        ],
+        "linux_vulkan_exit_code": 1,
+        "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       }
     },
     {
@@ -4161,6 +4426,36 @@
         "full_gameplay": false,
         "ps5_validated": false,
         "scope": "One real post-input game scene. No movement, attacks, continuous gameplay, game completion, PS5/RADV or Ampere native 3D GPU correctness demonstrated."
+      },
+      "movement_observation": {
+        "tier": "reviewed_linux_vulkan_in_level_control",
+        "run_id": 48615461231,
+        "artifact_id": 16437523043,
+        "source_pair": {
+          "engine": "c97784473437201d0bcdcce0f2551469e04d3b79",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "e20e85e08b7585b4c9078bf193974557a71fa664"
+        },
+        "classification": "VISUAL_FORWARD_MOVEMENT_E1M1",
+        "baseline_frame_sha256": "eb1c1e3266013540695a7667fb7538ac9221651f83c328543af03e13aed2fc3b",
+        "after_forward_frame_sha256": "ee7cb4b3d160ef16f438ee7ccd0dae57239d9cd4e215ff2d057673ec8e71dc1b",
+        "scene_observed": "The formerly distant blue pool and columns move into foreground after forward hold; HUD 50 ammunition, 100% health unchanged.",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "mock_fifth_button": "D-pad Up held for 1200ms",
+        "guest_npad_watchdog": "at 21.90s: buttons=0x2000, wrote=true, sample=4234",
+        "control_result": "Visual position change consistent with forward gameplay movement, with NPad Up publication.",
+        "linux_vulkan_exit_code": 0,
+        "run_duration_s": 23.787,
+        "scope": "One reproducible in-level directional response, not sustained FPS, multi-action combat, GPU Ampere 3D shader fidelity or native PS5 gameplay.",
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {

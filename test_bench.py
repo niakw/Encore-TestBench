@@ -782,6 +782,48 @@ class Gate(unittest.TestCase):
                                      rotation=i) for i in range(len(expected))]
         self.assertEqual({g["id"] for row in rounds for g in row}, expected)
 
+    def test_reviewed_ns1_post_input_cases_and_ns2_forward_control_preserve_provenance(self):
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        archived = ["ns1-haxagon","ns1-bouncy-brawl","ns1-tootall-2048","ns1-klooni","ns1-2048","ns1-sdl-snake","ns1-pong","ns1-connect4","ns1-dinorun","ns1-bomberman-gdx"]
+        self.assertEqual(len(archived), 10)
+        for gid in archived:
+            entry = catalogue[gid]
+            self.assertEqual(entry["state"], "validated")
+            self.assertFalse(entry.get("post_input_pending", False))
+            receipt = entry["post_input_observation"]
+            self.assertEqual(receipt["run_id"], 48615034566)
+            self.assertEqual(receipt["artifact_id"], 16439382000)
+            self.assertEqual(receipt["source_pair"]["engine"],
+                             "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71")
+            self.assertEqual(receipt["source_pair"]["vendor"],
+                             "e9789ba9eee437efc0f6febfba57ffe200472214")
+            self.assertFalse(receipt["full_gameplay"])
+            self.assertFalse(receipt["ps5_validated"])
+            self.assertTrue(receipt["first_image_remains_valid"])
+            require_validation(entry)
+        bouncy = catalogue["ns1-bouncy-brawl"]["post_input_observation"]
+        self.assertEqual(bouncy["classification"], "RECOGNIZABLE_BOUNCY_BRAWL_ARENA_AFTER_HID_EDGES")
+        self.assertEqual(bouncy["guest_npad_rising"], ["0x400", "0x1", "0x1"])
+        self.assertEqual(bouncy["frame_sha256"],
+                         "bc2661ef940073d2172f91bc9a717bc0f687878bb035cea4b7d6fcffd84d7ca2")
+        pong = catalogue["ns1-pong"]["post_input_observation"]
+        self.assertEqual(pong["classification"], "PONG_GAME_SCENE_WITH_UNPUBLISHED_NPAD_INPUT")
+        self.assertEqual(pong["status"], "FAIL")
+        self.assertIs(pong["npad_wrote"], False)
+        self.assertEqual(pong["frame_sha256"],
+                         "f86d6f1462ebb375993307bce9461edb6c30acd24b47278687eb2c6f8cf1c55e")
+        movement = catalogue["ns2-izdoom"]["movement_observation"]
+        self.assertEqual(movement["classification"], "VISUAL_FORWARD_MOVEMENT_E1M1")
+        self.assertEqual(movement["run_id"], 48615461231)
+        self.assertEqual(movement["artifact_id"], 16437523043)
+        self.assertEqual(movement["source_pair"]["engine"],
+                         "c97784473437201d0bcdcce0f2551469e04d3b79")
+        self.assertEqual(movement["host_mock_pad_steps"], [1,2,3,4,5])
+        self.assertNotEqual(movement["baseline_frame_sha256"],
+                            movement["after_forward_frame_sha256"])
+        self.assertFalse(movement["sustained_gameplay"])
+        self.assertFalse(movement["ps5_validated"])
+
     def test_ns2_post_title_scope_preserves_first_frame_and_requires_pending(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
