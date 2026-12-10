@@ -99,6 +99,8 @@ jobs:
           bash tools/build-headless-host.sh --runtime-only
           test -x build/headless-host/eden-headless
       - name: Execute each renderer/HID/two-user case once
+        env:
+          ONLY_GENERATION: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[format-ns1-only]') && 'NS1' || 'all' }}
         run: |
           set -euo pipefail
           ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
@@ -107,6 +109,7 @@ jobs:
           python3 -B format_matrix/parameter_bench.py \
             --root . --source format-matrix-build \
             --runtime engine/build/headless-host/eden-headless \
+            --only-generation "$ONLY_GENERATION" \
             --out format-matrix-parameters
       - name: Preserve actual per-setting host results separately from game PASS
         if: always()
