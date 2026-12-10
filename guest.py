@@ -254,6 +254,21 @@ def stage_verified_external_sd_nro(game, item, retained_root):
     return stage
 
 
+def ns2_host_input_plan(game: dict, scope: str):
+    """Use one real host-input contract for both legacy and generic NS2 owners.
+
+    NCES/Cave Story are handled by a specialized NRO staging branch. That path
+    must not skip the same real PadRead/NPad gate as the generic NS2 branch.
+    """
+    if game.get("generation") != "NS2":
+        raise ValueError("NS2 host input plan requires an NS2 guest")
+    after_title = scope == "ns2-after-splash"
+    explicit = game["id"] == "ns2-buttonbreak" or game.get("host_input_probe") is True
+    diagnostic_only = game["id"] == "ns2-cavestory"
+    return ("late" if after_title else (explicit or diagnostic_only),
+            after_title or explicit)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--engine", required=True, type=Path)
@@ -454,14 +469,15 @@ def main():
                             "Authenticated NRO staged at sdmc:/switch/nxengine/"
                             "Ounce-NXEngine-Evo-2.6.5.nro; upstream relative "
                             "userdata/debug.log captured; NRO and RomFS unchanged")
+                    input_probe, after_input = ns2_host_input_plan(game, args.scope)
                     observe_vulkan_frame(engine, out, data,
                                          executable, item,
                                          samples=1, title=title, setup=stage_cave,
                                          expected_generation="NS2",
-                                         # Exercise the existing universal Plus/A/A host HID path
-                                         # during the Cave Story loading stall. A published edge
-                                         # is not proof of guest consumption or gameplay.
-                                         input_probe=(game["id"] == "ns2-cavestory"),
+                                         # The specialized NCES/Cave Story path must use
+                                         # the same post-title admission as generic NS2.
+                                         input_probe=input_probe,
+                                         capture_after_pad=after_input,
                                          timeout=ns2_capture_timeout)
                 elif game["generation"] == "NS1":
                     stage_sidecar = None
@@ -568,21 +584,14 @@ def main():
                             item.update(status="FAIL",
                                         reason="Pinned NS2 shareware data invalid: " + str(exc))
                             continue
+                    input_probe, after_input = ns2_host_input_plan(game, args.scope)
                     observe_vulkan_frame(engine, out, data,
                                          Path(retained.name)/(game["id"]+".nro"), item,
                                          samples=1, title=game["name"],
                                          setup=stage_ns2,
                                          expected_generation="NS2",
-                                         # Explicitly bound host inputs distinguish a
-                                         # guest sitting on a disclaimer or menu from a
-                                         # stalled graphics queue. Other NS2 titles
-                                         # retain their original unmodified stimulus.
-                                         input_probe=("late" if args.scope == "ns2-after-splash" else
-                                                      (game["id"] == "ns2-buttonbreak" or
-                                                       game.get("host_input_probe") is True)),
-                                         capture_after_pad=(args.scope == "ns2-after-splash" or
-                                                            game["id"] == "ns2-buttonbreak" or
-                                                            game.get("host_input_probe") is True),
+                                         input_probe=input_probe,
+                                         capture_after_pad=after_input,
                                          timeout=ns2_capture_timeout)
                 else:
                     observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)
@@ -593,6 +602,22 @@ def main():
     except (OSError, ValueError, KeyError) as exc:
         data["error"] = str(exc)
     finally:
+        # A reviewed NS2 post-title replay is never a first-frame replay.
+        # Reject any seemingly green Vulkan capture that missed the actual
+        # PadRead -> guest NPad publication and capture-after-pad boundary.
+        # This also catches a future specialized branch that drops the input.
+        if args.scope == "ns2-after-splash":
+            selected_ids = {game["id"] for game in games}
+            for item in data["cases"]:
+                if item.get("id") in selected_ids and item.get("status") == "PASS":
+                    pad = item.get("host_pad_input_path", {})
+                    if (not item.get("paired_input_boundary") or
+                            pad.get("boundary") != "GUEST_NPAD_PUBLISHED"):
+                        item.update(
+                            status="FAIL",
+                            reason="NS2 post-title requires Plus/A guest NPad "
+                                   "publication before the captured frame; "
+                                   "first-frame evidence is not progression")
         # Persist an outcome computed from executed requirements, NOT the
         # default fail-closed placeholder in the initial report structure.
         # The CLI exit and uploaded JSON must agree for every scope.

@@ -16,7 +16,7 @@ from host_runtime import services_exefs, validate_exefs_receipt, classify_game_o
 from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, RECEIPTS, GATES
 from retire_passed import retire_verified
 from frame_evidence import qualifies_frame
-from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro
+from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro, ns2_host_input_plan
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parent
@@ -823,6 +823,31 @@ class Gate(unittest.TestCase):
                             movement["after_forward_frame_sha256"])
         self.assertFalse(movement["sustained_gameplay"])
         self.assertFalse(movement["ps5_validated"])
+
+    def test_ns2_specialized_nro_loader_retains_post_title_hid_contract(self):
+        # The earlier NCES run reproduced a menu because its special-case
+        # loader never passed host input or capture-after-pad to the runtime.
+        nces = {"id": "ns2-nces", "generation": "NS2"}
+        cave = {"id": "ns2-cavestory", "generation": "NS2"}
+        button = {"id": "ns2-buttonbreak", "generation": "NS2"}
+        other = {"id": "ns2-ringracers", "generation": "NS2"}
+        self.assertEqual(ns2_host_input_plan(nces, "ns2-after-splash"), ("late", True))
+        self.assertEqual(ns2_host_input_plan(nces, "ns2-graphics"), (False, False))
+        self.assertEqual(ns2_host_input_plan(cave, "ns2-graphics"), (True, False))
+        self.assertEqual(ns2_host_input_plan(button, "ns2-graphics"), (True, True))
+        self.assertEqual(ns2_host_input_plan(other, "ns2-graphics"), (False, False))
+        self.assertEqual(ns2_host_input_plan(
+            dict(other, host_input_probe=True), "ns2-graphics"), (True, True))
+        with self.assertRaisesRegex(ValueError, "requires an NS2 guest"):
+            ns2_host_input_plan({"id": "ns1-pong", "generation": "NS1"},
+                                "ns2-after-splash")
+        catalog = {e["witness_id"]: e for e in load_catalog(ROOT) if e.get("witness_id")}
+        nces_receipt = catalog["ns2-nces"]["post_input_probe_invalid_observation"]
+        self.assertEqual(nces_receipt["run_id"], 48617545314)
+        self.assertEqual(nces_receipt["artifact_id"], 16438139299)
+        self.assertEqual(nces_receipt["failure"], "NO_HOST_PAD_STIMULUS")
+        self.assertTrue(catalog["ns2-nces"]["post_input_pending"])
+        self.assertIsNone(catalog["ns2-nces"].get("post_input_observation"))
 
     def test_ns2_post_title_scope_preserves_first_frame_and_requires_pending(self):
         manifest = json.loads((ROOT / "games.json").read_text())

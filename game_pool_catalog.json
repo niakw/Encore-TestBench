@@ -32,6 +32,25 @@
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48269680354",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_probe_invalid_observation": {
+        "run_id": 48617545314,
+        "artifact_id": 16438139299,
+        "status": "INVALID_POST_TITLE_INPUT_WITNESS",
+        "failure": "NO_HOST_PAD_STIMULUS",
+        "source_pair": {
+          "engine": "c97784473437201d0bcdcce0f2551469e04d3b79",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "f675d271f2f61107c4f9f4cc6edb5924c1b"
+        },
+        "first_frame_sha256": "63acea491c232248b6770c649b57653e5edc12f7a8b358f266fb02dcb323e838",
+        "image_same_as_previous": true,
+        "guest_npad_samples_wrote": true,
+        "mock_read_steps": [],
+        "cause": "Special NCES/Cave Story branch did not pass input_probe or capture_after_pad, so the first frame was collected before requested late input.",
+        "resolution": "Use shared ns2_host_input_plan and require actual PadRead -> NPad publication before qualifying post-title captures.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
