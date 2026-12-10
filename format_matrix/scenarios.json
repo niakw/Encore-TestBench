@@ -20,16 +20,16 @@
       "suite": "new-format"
     },
     {
-      "id": "buttonbreak-nup-vulkan",
-      "game": "ns1-buttonbreak",
+      "id": "izdoom-nup-vulkan",
+      "game": "ns2-izdoom",
       "file": "main.nup",
       "backend": "vulkan",
       "players": 1,
-      "pad": "neutral",
+      "pad": "confirm",
       "xvfb": "1280x720",
-      "timeout": 26,
-      "purpose": "NS1 NUP program entry, actual guest draw and faithful text",
-      "suite": "route-next"
+      "timeout": 30,
+      "purpose": "NS2 NUP v1 with real ASET RomFS tree; independent resource/loader path after prekernel fix",
+      "suite": "ns2-format-return"
     },
     {
       "id": "izdoom-pfs0-vulkan",
@@ -37,11 +37,11 @@
       "file": "main.nsp",
       "backend": "vulkan",
       "players": 1,
-      "pad": "neutral",
+      "pad": "confirm",
       "xvfb": "1280x720",
-      "timeout": 26,
-      "purpose": "NS2 native ABI, CPU framebuffer, original embedded RomFS",
-      "suite": "legacy-param"
+      "timeout": 30,
+      "purpose": "NS2 real NRO-derived extracted ExeFS NSP, following confirmed 12-GiB prekernel fix; original code ABI remains NRO",
+      "suite": "ns2-format-return"
     },
     {
       "id": "buttonbreak-nx-pad",
