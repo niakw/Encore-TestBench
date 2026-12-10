@@ -240,16 +240,20 @@ class Gate(unittest.TestCase):
         for gid in ("ns1-nxquake2", "ns1-nxengine"):
             game = next(g for g in manifest if g["id"] == gid)
             if gid == "ns1-nxengine":
-                # A nonuniform LOADING-only image cannot retire an unfinished
-                # game; preserve this exact reviewed post-splash receipt.
-                self.assertEqual(catalogue[gid]["state"], "active")
-                self.assertNotIn("validation", catalogue[gid])
+                # The first nonuniform LOADING-only image remains an
+                # unqualified historical splash. A distinct reviewed narrative
+                # dialogue now qualifies the first recognizable game image.
+                self.assertEqual(catalogue[gid]["state"], "validated")
                 self.assertEqual(
                     catalogue[gid]["splash_only_observation"]["proof"]["run_id"],
                     48482705841)
                 self.assertEqual(
-                    catalogue[gid]["splash_only_observation"]["proof"]["artifact_id"],
-                    16371880154)
+                    catalogue[gid]["post_input_observation"]["classification"],
+                    "INTRO_DIALOGUE")
+                self.assertEqual(catalogue[gid]["validation"]["run_id"], 48483612244)
+                self.assertEqual(catalogue[gid]["validation"]["artifact_id"], 16371618266)
+                self.assertFalse(catalogue[gid]["validation"]["full_gameplay"])
+                self.assertFalse(catalogue[gid]["validation"]["ps5_validated"])
             entry = catalogue[gid]
             retest = entry["runtime_diagnostic"].get("domain_reply_retest")
             if game["diagnostic_hold"]:
@@ -262,8 +266,8 @@ class Gate(unittest.TestCase):
                     "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2")
                 self.assertEqual(
                     retest["claim"],
-                    ("RETEST_DONE: guest renders LOADING-only splash, no qualified "
-                     "game scene or gameplay") if gid == "ns1-nxengine" else
+                    ("POST_SPLASH_REVIEWED: Cave Story native intro dialogue, "
+                     "no gameplay or PS5 validation") if gid == "ns1-nxengine" else
                     "RETEST_PENDING; no new first image or gameplay asserted")
         self.assertEqual(catalogue["ns1-asquare"]["state"], "active")
         self.assertTrue(next(g for g in manifest if g["id"] == "ns1-asquare")
@@ -437,6 +441,19 @@ class Gate(unittest.TestCase):
         self.assertTrue(all(catalogue[g["id"]].get("post_input_pending") is True
                             or catalogue[g["id"]].get("splash_only_observation") is not None
                             for g in selected))
+        # No identical Plus/A/A replays after both raw post-input screens
+        # were reviewed. Neither an intro dialogue nor a port disclaimer
+        # can ever certify sustained gameplay or responsiveness.
+        for gid, classification in (
+                ("ns1-nxengine", "INTRO_DIALOGUE"),
+                ("ns1-ddlc", "UNOFFICIAL_PORT_DISCLAIMER")):
+            observation = catalogue[gid]["post_input_observation"]
+            self.assertEqual(observation["classification"], classification)
+            self.assertEqual(observation["run_id"], 48483612244)
+            self.assertEqual(observation["artifact_id"], 16371618266)
+            self.assertFalse(observation["full_gameplay"])
+            self.assertFalse(observation["ps5_validated"])
+            self.assertNotIn(gid, expected)
         self.assertNotIn("ns1-shiromino", expected)
         self.assertFalse({"ns1-sudokul", "ns1-broguece",
                           "ns1-triplane", "ns1-arkanoidnx",

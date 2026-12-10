@@ -2681,8 +2681,8 @@
       "generation": "NS1",
       "repo": "carstene1ns/nxengine-evo",
       "url": "https://github.com/carstene1ns/nxengine-evo",
-      "state": "active",
-      "note": "Homebrew App Store curator ZIP authenticated by published MD5 and pinned SHA-256 in TestBench #48418977329 artifact #16340159373; a single native NRO plus all packaged SD data, no first-frame/gameplay claim.",
+      "state": "validated",
+      "note": "Previously authenticated Homebrew App Store NRO and SD data; Linux Vulkan first narrative dialogue visually reviewed after upstream SD path relocation in TestBench #48483612244. Not sustained gameplay or PS5 proof.",
       "witness_id": "ns1-nxengine",
       "runtime_diagnostic": {
         "run_id": 48419454370,
@@ -2700,7 +2700,7 @@
             "vendor_gitlink": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
           },
           "original_run_id": 48419454370,
-          "claim": "RETEST_DONE: guest renders LOADING-only splash, no qualified game scene or gameplay"
+          "claim": "POST_SPLASH_REVIEWED: Cave Story native intro dialogue, no gameplay or PS5 validation"
         }
       },
       "splash_only_observation": {
@@ -2725,6 +2725,56 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
+      },
+      "post_input_pending": false,
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "INTRO_DIALOGUE",
+        "scene_observed": "Cave Story opening narrative: dark field, bordered lower dialogue box and white pixel text 'From somewhere, a transmis…'; actual game content after earlier LOADING-only splash, not a playable scene.",
+        "source_pair": {
+          "engine": "bbff86e721bca6c9986b3bd4266590338d6908c2",
+          "vendor": "d17eac64e152a598a04f787dc1431dd19fd31cfd",
+          "testbench": "cf5a22dbb65f90bf504915794503c78555f59e6e"
+        },
+        "run_id": 48483612244,
+        "artifact_id": 16371618266,
+        "guest_sha256": "084cae255ee6fe7b3adb3b5f81fe8b6139bf2477ce81fc692e17bb7416e37828",
+        "frame_sha256": "fa619fcad2537822d41cd11abd01e8ff82d222da27004bcd0a48dc22b9721a04",
+        "observed_duration_seconds": 20.38,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "launch_lifecycle": "PASS",
+        "proof_scope": "One genuine Vulkan screenshot captured AFTER bounded host PadRead Plus/A/A and guest NPad publication. Game consumption, continuous updates, responsive gameplay, PS5/RADV not certified.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-nxengine",
+        "runtime": "linux_vulkan",
+        "run_id": 48483612244,
+        "run_attempt": 1,
+        "artifact_id": 16371618266,
+        "source_pair": {
+          "engine": "bbff86e721bca6c9986b3bd4266590338d6908c2",
+          "vendor": "d17eac64e152a598a04f787dc1431dd19fd31cfd",
+          "testbench": "cf5a22dbb65f90bf504915794503c78555f59e6e"
+        },
+        "guest_sha256": "084cae255ee6fe7b3adb3b5f81fe8b6139bf2477ce81fc692e17bb7416e37828",
+        "frame_sha256": "fa619fcad2537822d41cd11abd01e8ff82d222da27004bcd0a48dc22b9721a04",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48483612244",
+        "scope": "Human-reviewed Cave Story narrative introduction after earlier LOADING-only splash; one guest image and NPad publication, not continuous gameplay/PS5.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -3353,7 +3403,36 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_input_pending": true
+      "post_input_pending": false,
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "UNOFFICIAL_PORT_DISCLAIMER",
+        "scene_observed": "Doki Doki Literature Club LOVE artwork plus lower pink warning 'This is an unofficial port of Doki Doki Literature Club.' No title/menu/gameplay demonstrated.",
+        "source_pair": {
+          "engine": "bbff86e721bca6c9986b3bd4266590338d6908c2",
+          "vendor": "d17eac64e152a598a04f787dc1431dd19fd31cfd",
+          "testbench": "cf5a22dbb65f90bf504915794503c78555f59e6e"
+        },
+        "run_id": 48483612244,
+        "artifact_id": 16371618266,
+        "guest_sha256": "1e7cd43beee26ef28640a5cfaa4e33be86894bb2b07f3dcf08c5322cb5416992",
+        "frame_sha256": "1dfd7c7f7dabc8ec4cf427ff44d6da4fcf437f3c4cfa931ae75b316a827320e8",
+        "observed_duration_seconds": 20.5,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "launch_lifecycle": "PASS",
+        "proof_scope": "One genuine Vulkan screenshot captured AFTER bounded host PadRead Plus/A/A and guest NPad publication. Game consumption, continuous updates, responsive gameplay, PS5/RADV not certified.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 78,
