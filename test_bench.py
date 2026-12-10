@@ -12,7 +12,7 @@ from publish_report import read_report
 from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence,focused_guest_ids
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
-from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt
+from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt, read_host_input_receipts
 from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, RECEIPTS, GATES
 from retire_passed import retire_verified
 from frame_evidence import qualifies_frame
@@ -22,6 +22,44 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_native_late_pad_receipts_survive_renderer_log_over_2mb(self):
+        # The real NS2 post-title stimulus starts after 26 seconds. A Vulkan
+        # prefix-only reader could drop every PadRead/NPad receipt while
+        # accepting an unrelated first-frame image.
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "stderr.log"
+            guest = Path(td) / "guest.log"
+            prefix = b"ordinary Vulkan diagnostics before post-title input\n" * 55000
+            self.assertGreater(len(prefix), 2_000_000)
+            out.write_bytes(prefix + (
+                b"EDEN_HOST_PAD_STIMULUS stage=mock_read step=1 button=plus\n"
+                b"EDEN_HOST_PAD_STIMULUS stage=mock_read step=2 button=a\n"
+                b"EDEN_HOST_PAD_STIMULUS stage=mock_read step=3 button=a\n"))
+            guest.write_bytes(b"ordinary guest telemetry\n" * 100000 + (
+                b"[ 27.101] Service.HID <Info> EDEN_HOST_GUEST_HID_EDGE "
+                b"buttons=0000000000000400 rising=0000000000000400 "
+                b"sample=101 wrote=true\n"
+                b"[ 29.101] Service.HID <Info> EDEN_HOST_GUEST_HID_EDGE "
+                b"buttons=0000000000000001 rising=0000000000000001 "
+                b"sample=201 wrote=true\n"))
+            mock = read_host_input_receipts(out,
+                b"EDEN_HOST_PAD_STIMULUS stage=mock_read")
+            published = read_host_input_receipts(guest,
+                b"EDEN_HOST_GUEST_HID_EDGE buttons=")
+            proof = ns2_host_pad_stimulus_receipt(mock, published)
+            self.assertEqual(proof["mock_read_steps"], [1, 2, 3])
+            self.assertEqual(proof["boundary"], "GUEST_NPAD_PUBLISHED")
+            self.assertEqual({int(edge["rising"], 16)
+                              for edge in proof["guest_hid_edges"]}, {0x400, 0x1})
+            with self.assertRaisesRegex(ValueError, "bounded evidence budget"):
+                read_host_input_receipts(out, b"EDEN_HOST_PAD_STIMULUS",
+                                         max_bytes=2_000_000)
+            out.write_bytes(b"EDEN_HOST_PAD_STIMULUS stage=mock_read step=1 "
+                            b"button=plus\n" * 40)
+            with self.assertRaisesRegex(ValueError, "Unbounded"):
+                read_host_input_receipts(out, b"EDEN_HOST_PAD_STIMULUS",
+                                         max_lines=32)
+
     def test_native_pad_guest_memory_proof_is_distinct_from_mock_read(self):
         mock = ("EDEN_HOST_PAD_STIMULUS stage=mock_read step=1 button=plus\n"
                 "EDEN_HOST_PAD_STIMULUS stage=mock_read step=2 button=a\n"

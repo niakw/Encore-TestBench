@@ -1306,6 +1306,29 @@ def observed_process_generation(stderr):
 
 
 
+def read_host_input_receipts(path: Path, marker: bytes, *,
+                             max_bytes: int = 16 * 1024 * 1024,
+                             max_lines: int = 32) -> str:
+    """Scan both bounded log streams for late receipts, never a 2 MiB prefix.
+
+    Keep original lines so downstream parsing and duplicate/rising-edge
+    rejection remain unchanged. Reject oversized/unbounded evidence rather
+    than mistaking a truncated log for proof that an input was never emitted.
+    """
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("Host input receipt log missing or unsafe")
+    if path.stat().st_size > max_bytes:
+        raise ValueError("Host input receipt log exceeds bounded evidence budget")
+    receipts = []
+    with path.open("rb") as stream:
+        for line in stream:
+            if marker in line:
+                if len(receipts) >= max_lines:
+                    raise ValueError("Unbounded host input receipt lines")
+                receipts.append(line.decode("utf-8", errors="replace"))
+    return "".join(receipts)
+
+
 def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text):
     """Distinguish opt-in mock reads from guest NPad shared-memory writes."""
     mock = re.findall(
@@ -1967,10 +1990,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 "First low NRO code window: " + str(error)[:250])
                     if input_probe:
                         try:
-                            with stderr.open("rb") as stream:
-                                mock_receipts = stream.read(2_000_000).decode("utf-8", errors="replace")
-                            with guest_log.open("rb") as stream:
-                                guest_receipts = stream.read(2_000_000).decode("utf-8", errors="replace")
+                            mock_receipts = read_host_input_receipts(
+                                stderr, b"EDEN_HOST_PAD_STIMULUS stage=mock_read")
+                            guest_receipts = read_host_input_receipts(
+                                guest_log, b"EDEN_HOST_GUEST_HID_EDGE buttons=")
                             case["host_pad_input_path"] = ns2_host_pad_stimulus_receipt(
                                 mock_receipts, guest_receipts)
                         except (OSError, ValueError) as error:
