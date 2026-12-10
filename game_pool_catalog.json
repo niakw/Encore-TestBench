@@ -1320,6 +1320,18 @@
           "original_run_id": 48412481851,
           "claim": "RETEST_PENDING; no new first image or gameplay asserted"
         }
+      },
+      "diagnostic_hold_observation": {
+        "run_id": 48612698474,
+        "artifact_id": 16437337990,
+        "case_id": "ns1-tetrisnx",
+        "guest_status": "FAIL",
+        "classification": "GUEST_EXIT_BEFORE_FIRST_FRAME",
+        "summary": "Authentic NRO opened VI path but exited before completed Vulkan frame; Linux runtime exit=1 in run #48612698474. Needs first-exit reason, not identical retry.",
+        "engine_sha": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+        "vendor_sha": "e9789ba9eee437efc0f6febfba57ffe200472214",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -2299,6 +2311,18 @@
           "original_run_id": 48412481851,
           "claim": "RETEST_PENDING; no new first image or gameplay asserted"
         }
+      },
+      "diagnostic_hold_observation": {
+        "run_id": 48612698474,
+        "artifact_id": 16437337990,
+        "case_id": "ns1-sdl-lopan",
+        "guest_status": "FAIL",
+        "classification": "BUFFERQUEUE_DETACH_AND_GUEST_UNMAPPED_WRITE",
+        "summary": "Authentic game produced Nvnflinger DetachBuffer ownership errors followed by guest unmapped write at 0x18; no completed Vulkan frame in run #48612698474. Root cause requires active VI/guest inspection; no same-binary retry until causal fix.",
+        "engine_sha": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+        "vendor_sha": "e9789ba9eee437efc0f6febfba57ffe200472214",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -3461,7 +3485,19 @@
       "url": "https://github.com/Slushi-Github/funkin-nx",
       "state": "active",
       "witness_id": "ns1-funkinnx",
-      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified."
+      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified.",
+      "diagnostic_hold_observation": {
+        "run_id": 48612698474,
+        "artifact_id": 16437337990,
+        "case_id": "ns1-funkinnx",
+        "guest_status": "FAIL",
+        "classification": "FLAT_OR_MISSING_GUEST_FRAME",
+        "summary": "Original publisher archive ran as NS1 but capture was missing/truncated/uniform or near-flat. Repeated GPU draw configure_failed receipts; no recognizable game image. Do not retry until renderer owner changes.",
+        "engine_sha": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+        "vendor_sha": "e9789ba9eee437efc0f6febfba57ffe200472214",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 74,
@@ -3879,6 +3915,18 @@
           "original_run_id": 48419454370,
           "claim": "RETEST_PENDING; no new first image or gameplay asserted"
         }
+      },
+      "diagnostic_hold_observation": {
+        "run_id": 48612698474,
+        "artifact_id": 16437337990,
+        "case_id": "ns1-nxquake2",
+        "guest_status": "FAIL",
+        "classification": "GUEST_EXIT_BEFORE_FIRST_FRAME",
+        "summary": "Authenticated NRO and original Quake II demo data exited before first Vulkan frame (guest PC previously recorded as quake2+0x543928 and +0x54d670); Linux exit=1 in run #48612698474. Requires causal loader/FS/guest analysis.",
+        "engine_sha": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+        "vendor_sha": "e9789ba9eee437efc0f6febfba57ffe200472214",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -3957,7 +4005,7 @@
       "state": "validated",
       "note": "Native NS2 AArch64 NRO and release SHA-256 verified; actual software-rendered Doom scene captured on Linux/Vulkan. PS5 and Ampere shader correctness remain unverified.",
       "witness_id": "ns2-izdoom",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns2-izdoom",
@@ -4029,8 +4077,67 @@
           "host_guest_capture": "reviewed_real_game_scene",
           "full_gameplay": false,
           "ps5_validated": false
+        },
+        {
+          "run_id": 48607680066,
+          "artifact_id": 16436859803,
+          "frame_sha256": "eb1c1e3266013540695a7667fb7538ac9221651f83c328543af03e13aed2fc3b",
+          "source_pair": {
+            "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+            "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+            "testbench": "612357a7ca57dda67bdc6d6d25881be65491bd96"
+          },
+          "format": "extracted NSP with authenticated original RomFS PFS0 member",
+          "classification": "E1M1_IN_LEVEL_SCENE_AFTER_FOUR_MOCK_BUTTONS",
+          "scene_observed": "Recognizable Doom E1M1 first-person in-level room (blue pool, pillars and enemy remains) with complete HUD showing AMMO 50, HEALTH 100%, ARMOR 0%; not merely the skill-selection menu.",
+          "host_mock_pad_steps": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "observed_process_generation": "NS2",
+          "linux_vulkan_exit_code": 0,
+          "run_duration_s": 22.999,
+          "host_guest_capture": "reviewed_real_game_scene",
+          "host_input_dispatched": true,
+          "guest_consumed_input": false,
+          "sustained_gameplay": false,
+          "full_gameplay": false,
+          "ps5_validated": false,
+          "scope": "One real post-input game scene. No movement, attacks, continuous gameplay, game completion, PS5/RADV or Ampere native 3D GPU correctness demonstrated.",
+          "source": "official IZDOOM NS2 NRO reassembled as genuine NSO plus original RomFS PFS0 member"
         }
-      ]
+      ],
+      "post_input_observation": {
+        "run_id": 48607680066,
+        "artifact_id": 16436859803,
+        "frame_sha256": "eb1c1e3266013540695a7667fb7538ac9221651f83c328543af03e13aed2fc3b",
+        "source_pair": {
+          "engine": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+          "testbench": "612357a7ca57dda67bdc6d6d25881be65491bd96"
+        },
+        "format": "extracted NSP with authenticated original RomFS PFS0 member",
+        "classification": "E1M1_IN_LEVEL_SCENE_AFTER_FOUR_MOCK_BUTTONS",
+        "scene_observed": "Recognizable Doom E1M1 first-person in-level room (blue pool, pillars and enemy remains) with complete HUD showing AMMO 50, HEALTH 100%, ARMOR 0%; not merely the skill-selection menu.",
+        "host_mock_pad_steps": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "observed_process_generation": "NS2",
+        "linux_vulkan_exit_code": 0,
+        "run_duration_s": 22.999,
+        "host_guest_capture": "reviewed_real_game_scene",
+        "host_input_dispatched": true,
+        "guest_consumed_input": false,
+        "sustained_gameplay": false,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "scope": "One real post-input game scene. No movement, attacks, continuous gameplay, game completion, PS5/RADV or Ampere native 3D GPU correctness demonstrated."
+      }
     },
     {
       "number": 83,

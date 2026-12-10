@@ -120,8 +120,33 @@ class Gate(unittest.TestCase):
                                  "96dc21aa3b79a4ee60159587389c539f18946be8")
                 self.assertEqual(receipt["vendor_sha"],
                                  "d17eac64e152a598a04f787dc1431dd19fd31cfd")
+            elif gid == "ns1-funkinnx":
+                # Preserve the first authenticated regression: the unqualified
+                # renderer frame is not a PASS and must not silently rerun.
+                self.assertTrue(item.get("diagnostic_hold"))
+                receipt = catalog[gid]["diagnostic_hold_observation"]
+                self.assertEqual(receipt["run_id"], 48612698474)
+                self.assertEqual(receipt["artifact_id"], 16437337990)
+                self.assertEqual(receipt["case_id"], gid)
+                self.assertEqual(receipt["engine_sha"],
+                                 "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71")
+                self.assertEqual(receipt["vendor_sha"],
+                                 "e9789ba9eee437efc0f6febfba57ffe200472214")
+                self.assertFalse(receipt["full_gameplay"])
             else:
                 self.assertFalse(item.get("diagnostic_hold", False))
+        for gid in ("ns1-sdl-lopan", "ns1-tetrisnx", "ns1-nxquake2"):
+            item = next(g for g in games if g["id"] == gid)
+            self.assertTrue(item.get("diagnostic_hold"))
+            receipt = catalog[gid]["diagnostic_hold_observation"]
+            self.assertEqual(receipt["run_id"], 48612698474)
+            self.assertEqual(receipt["artifact_id"], 16437337990)
+            self.assertEqual(receipt["case_id"], gid)
+            self.assertEqual(receipt["engine_sha"],
+                             "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71")
+            self.assertEqual(receipt["vendor_sha"],
+                             "e9789ba9eee437efc0f6febfba57ffe200472214")
+            self.assertFalse(receipt["full_gameplay"])
         ns1_eligible = {g["id"] for g in games
                         if g["generation"] == "NS1"
                         and catalog[g["id"]]["state"] == "active"
@@ -131,7 +156,12 @@ class Gate(unittest.TestCase):
                         if g["generation"] == "NS2"
                         and catalog[g["id"]]["state"] == "active"
                         and not g.get("diagnostic_hold")}
-        ns1_selected = {g["id"] for g in select_scope_games(ROOT, games, scope="ns1-graphics")}
+        if ns1_eligible:
+            ns1_selected = {g["id"] for g in select_scope_games(ROOT, games, scope="ns1-graphics")}
+        else:
+            with self.assertRaisesRegex(ValueError, "No active unheld NS1"):
+                select_scope_games(ROOT, games, scope="ns1-graphics")
+            ns1_selected = set()
         self.assertEqual(ns1_selected, ns1_eligible)
         if ns2_eligible:
             ns2_selected = {g["id"] for g in select_scope_games(

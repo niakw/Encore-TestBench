@@ -512,7 +512,8 @@
     "archive": "zip",
     "diagnostic_priority": false,
     "candidate_asset_nro": "switch/SDLlopan/SDLLopan.nro",
-    "diagnostic_hold": false
+    "diagnostic_hold": true,
+    "diagnostic_hold_reason": "BUFFERQUEUE_DETACH_AND_GUEST_UNMAPPED_WRITE: Authentic game produced Nvnflinger DetachBuffer ownership errors followed by guest unmapped write at 0x18; no completed Vulkan frame in run #48612698474. Root cause requires active VI/guest inspection; no same-binary retry until causal fix."
   },
   {
     "id": "ns1-tetrisnx",
@@ -527,7 +528,8 @@
     "archive": "zip",
     "diagnostic_priority": false,
     "candidate_asset_nro": "TetrisNX/TetrisNX.nro",
-    "diagnostic_hold": false
+    "diagnostic_hold": true,
+    "diagnostic_hold_reason": "GUEST_EXIT_BEFORE_FIRST_FRAME: Authentic NRO opened VI path but exited before completed Vulkan frame; Linux runtime exit=1 in run #48612698474. Needs first-exit reason, not identical retry."
   },
   {
     "id": "ns1-bombermannx",
@@ -811,7 +813,8 @@
     "license": "Verified original homebrew release or third-party homebrew-store freeware/demo package. Input is not redistributed.",
     "archive": "zip",
     "source_distribution": "homebrew_appstore",
-    "diagnostic_hold": false
+    "diagnostic_hold": true,
+    "diagnostic_hold_reason": "GUEST_EXIT_BEFORE_FIRST_FRAME: Authenticated NRO and original Quake II demo data exited before first Vulkan frame (guest PC previously recorded as quake2+0x543928 and +0x54d670); Linux exit=1 in run #48612698474. Requires causal loader/FS/guest analysis."
   },
   {
     "id": "ns1-hcl",
@@ -1137,7 +1140,9 @@
     "archive": "zip",
     "archive_sd_root": "",
     "diagnostic_priority": true,
-    "note": "Original 0.8.7 Switch NRO ZIP, SHA-256 pinned from publisher metadata; installed in sdmc:/switch. Large distribution stays bounded and unmodified."
+    "note": "Original 0.8.7 Switch NRO ZIP, SHA-256 pinned from publisher metadata; installed in sdmc:/switch. Large distribution stays bounded and unmodified.",
+    "diagnostic_hold": true,
+    "diagnostic_hold_reason": "FLAT_OR_MISSING_GUEST_FRAME: Original publisher archive ran as NS1 but capture was missing/truncated/uniform or near-flat. Repeated GPU draw configure_failed receipts; no recognizable game image. Do not retry until renderer owner changes."
   },
   {
     "id": "ns2-ringracers",
