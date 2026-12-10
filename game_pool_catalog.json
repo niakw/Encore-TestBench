@@ -1048,7 +1048,17 @@
       "generation": "NS1",
       "repo": "ev-wilt/SDL-Snake-Switch",
       "url": "https://github.com/ev-wilt/SDL-Snake-Switch",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-sdl-snake",
+      "binary_provenance": {
+        "publisher": "GitHub repository-tracked NRO at immutable author commit",
+        "commit": "643556b1ac331ca7b7da2fb6f09da0f9ad36b83b",
+        "git_blob_sha1": "ed0055d1490cdae03e7a02fffc25de4fcd87c822",
+        "sha256": "4d7bdb0e2e8bf2c91eb1426709e0062e0c2072ae8b4cc40478b86b3e48b25bef",
+        "size_bytes": 9080405,
+        "download_url": "https://raw.githubusercontent.com/ev-wilt/SDL-Snake-Switch/643556b1ac331ca7b7da2fb6f09da0f9ad36b83b/sdl-snake.nro",
+        "license_note": "Source repository does not declare a license; no redistribution or repackaging"
+      }
     },
     {
       "number": 35,
@@ -1954,7 +1964,17 @@
       "generation": "NS1",
       "repo": "Maschell/PushA_NX",
       "url": "https://github.com/Maschell/PushA_NX",
-      "state": "candidate"
+      "state": "active",
+      "witness_id": "ns1-pusha-nx",
+      "binary_provenance": {
+        "publisher": "GitHub repository-tracked NRO at immutable author commit",
+        "commit": "ae12ae4a2aa58cc2c56aaee2d0563484e02cee6e",
+        "git_blob_sha1": "69314f8930358d17c08b39ea7283e93069357cd6",
+        "sha256": "eb70d05624e7b18f32b44c7640d161f202bd30e7d57e6e5e162b32a9c9bc2c33",
+        "size_bytes": 2052096,
+        "download_url": "https://raw.githubusercontent.com/Maschell/PushA_NX/ae12ae4a2aa58cc2c56aaee2d0563484e02cee6e/hello.nro",
+        "license_note": "Source repository does not declare a license; no redistribution or repackaging"
+      }
     },
     {
       "number": 51,
