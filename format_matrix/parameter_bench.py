@@ -34,7 +34,8 @@ def validate_plan(root=ROOT):
     data=json.loads((root/'format_matrix/scenarios.json').read_text())
     scenarios=data.get('scenarios',[])
     cap=data.get('budget',{})
-    if data.get('schema')!=1 or cap.get('max_parallel')!=1 or not 1<=len(scenarios)<=8:
+    if (data.get('schema')!=1 or cap.get('max_parallel')!=1 or
+            not 1<=len(scenarios)<=cap.get('max_scenarios',0)<=9):
         raise ValueError('Scenario budget violated')
     if len({s['id'] for s in scenarios})!=len(scenarios):
         raise ValueError('Duplicate scenario')
