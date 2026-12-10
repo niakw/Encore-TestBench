@@ -174,18 +174,23 @@ class Gate(unittest.TestCase):
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
                      if e.get("witness_id")}
         expected = {"ns1-switchfunkin", "ns1-supertuxkart"}
-        selected = select_scope_games(ROOT, manifest, scope="ns1-late-title")
-        self.assertEqual({game["id"] for game in selected}, expected)
         for gid in expected:
             entry = catalogue[gid]
             require_validation(entry)
-            self.assertTrue(entry["post_title_pending"])
-            self.assertIsNone(entry.get("post_title_observation"))
+            self.assertFalse(entry.get("post_title_pending", False))
             self.assertEqual(entry["post_input_observation"]["run_id"], 48490470601)
             self.assertEqual(entry["post_input_observation"]["artifact_id"], 16374068813)
             self.assertEqual(entry["post_input_observation"]["host_padread_steps"],
                              [1, 2, 3])
             self.assertFalse(entry["post_input_observation"]["full_gameplay"])
+            observed = entry["post_title_observation"]
+            self.assertEqual(observed["run_id"], 48491921873)
+            self.assertEqual(observed["artifact_id"], 16375707339)
+            self.assertEqual(observed["host_padread_steps"], [1, 2, 3])
+            self.assertFalse(observed["real_gameplay_confirmed"])
+            self.assertFalse(observed["ps5_validated"])
+        with self.assertRaisesRegex(ValueError, "No reviewed NS1 post-title input"):
+            select_scope_games(ROOT, manifest, scope="ns1-late-title")
         kart = catalogue["ns1-supertuxkart"]
         self.assertEqual(kart["splash_only_observation"]["proof"]["run_id"],
                          48488782049)
@@ -195,8 +200,15 @@ class Gate(unittest.TestCase):
             kart["validation"]["frame_sha256"])
         self.assertEqual(kart["post_input_observation"]["classification"],
                          "PROFILE_SETUP_TEXT_MISSING")
+        self.assertEqual(kart["post_title_observation"]["classification"],
+                         "GUEST_CLEAN_EXIT_AFTER_THIRD_A_NO_IMAGE")
         self.assertEqual(catalogue["ns1-switchfunkin"]["post_input_observation"]
                          ["classification"], "TITLE_PRESS_ENTER")
+        self.assertEqual(catalogue["ns1-switchfunkin"]["post_title_observation"]
+                         ["classification"], "PSYCH_ENGINE_INTRO_SPLASH")
+        self.assertEqual(catalogue["ns1-switchfunkin"]["post_title_observation"]
+                         ["frame_sha256"],
+                         "f8b526d9b4f4a5bfe2a88e9a32148a1e8731ac656e3ebd37f615653ccfb6cc65")
         self.assertFalse(catalogue["ns1-enigma"].get("post_title_pending", False))
         self.assertFalse(catalogue["ns2-devilutionx"].get("post_title_pending", False))
 

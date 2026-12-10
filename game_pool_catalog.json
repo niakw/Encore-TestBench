@@ -422,7 +422,36 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_title_pending": true
+      "post_title_pending": false,
+      "post_title_observation": {
+        "run_id": 48491921873,
+        "artifact_id": 16375707339,
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "24d659f9edaf7f04ccc0b18c70502f992e56c9b0"
+        },
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "real_gameplay_confirmed": false,
+        "ps5_validated": false,
+        "tier": "late_post_input_runtime_exit",
+        "classification": "GUEST_CLEAN_EXIT_AFTER_THIRD_A_NO_IMAGE",
+        "status": "FAIL",
+        "guest_sha256": "ebeac802b820d915ac1583c14eaac5ac0008337ecf1d203ccf3a6b90552d330a",
+        "observed_duration_seconds": 33.39,
+        "guest_exit_before_image": true,
+        "guest_exit_context": "Svc ExitProcess around 30.674s, x0=0, while last A NPad edge published at 30.009s. Guest SDLController unplugged and AudioOut closed in normal teardown; OpenAL AL_INVALID_OPERATION on cleanup, NVDRV event wait unreserved syncpt after teardown; no guest crash proven.",
+        "caveat": "Temporal proximity does not prove which menu button the game consumed. Host fails because screenshot never completed, not proof of a guest segmentation fault or PS5 failure."
+      }
     },
     {
       "number": 13,
@@ -3469,7 +3498,36 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_title_pending": true
+      "post_title_pending": false,
+      "post_title_observation": {
+        "run_id": 48491921873,
+        "artifact_id": 16375707339,
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "24d659f9edaf7f04ccc0b18c70502f992e56c9b0"
+        },
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "real_gameplay_confirmed": false,
+        "ps5_validated": false,
+        "tier": "late_post_input_scene_snapshot",
+        "classification": "PSYCH_ENGINE_INTRO_SPLASH",
+        "status": "PASS",
+        "guest_sha256": "0218c0ce831e5640e2e8dbabdf2ce88af1d5e850e956b2097a",
+        "frame_sha256": "f8b526d9b4f4a5bfe2a88e9a32148a1e8731ac656e3ebd37f615653ccfb6cc65",
+        "observed_duration_seconds": 37.64,
+        "scene_observed": "The authentic 1280x720 Vulkan PPM shows white 'PSYCH ENGINE BY' on black after the already-reviewed FNF title. Guest NPad Plus/A/A delivered at 26/28/30 seconds. This is a new INTRO splash, not song menu or gameplay.",
+        "caveat": "A published guest NPad edge proves transport only, not which input or game state transition consumed it. No sustained gameplay or PS5 proof."
+      }
     },
     {
       "number": 75,
