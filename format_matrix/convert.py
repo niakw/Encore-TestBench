@@ -21,8 +21,10 @@ import zipfile
 
 if __package__:
     from . import extended_formats as extra
+    from . import romfs_extract
 else:
     import extended_formats as extra
+    import romfs_extract
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE_IDS = ('ns1-enigma', 'ns2-izdoom', 'ns1-buttonbreak', 'ns2-buttonbreak')
@@ -251,26 +253,44 @@ def pinned_nx_writer():
         return runpy.run_path(str(filename),init_globals={'zstd':NxZstd})['assemble']
 
 
-def package_nx(assemble, nso: bytes, npdm: bytes, generation: str,
-               game_name: str, *, compress=False) -> bytes:
+def package_nx(assemble,nso:bytes,npdm:bytes,generation:str,game_name:str,
+               *,compress=False,romfs:dict[str,bytes]|None=None)->bytes:
+    """Snapshot from full authentic program segments and any extracted NRO RomFS."""
     title_id,=struct.unpack_from('<Q',npdm,0x90)
+    directories=[[('exefs',1,1)], [('main',2,0),('main.npdm',2,1)]]
+    file_bytes=[nso,npdm]
+    if romfs:
+        directories[0].append(('romfs',1,2))
+        directories.append([])
+        for name,payload in sorted(romfs.items()):
+            names=name.split('/')
+            current=2
+            for part in names[:-1]:
+                existing=next((target for entry,kind,target in directories[current]
+                               if entry==part and kind==1),None)
+                if existing is None:
+                    existing=len(directories)
+                    directories[current].append((part,1,existing))
+                    directories.append([])
+                current=existing
+            directories[current].append((names[-1],2,len(file_bytes)))
+            file_bytes.append(payload)
+    directories=[sorted(entries,key=lambda item:item[0].encode('utf-8')) for entries in directories]
     archive=assemble(app_id=title_id,platform=1 if generation=='NS1' else 2,
-                     program_ids=[title_id], title=game_name,publisher=None,
-                     directories=[[('exefs',1,1)],
-                                  [('main',2,0),('main.npdm',2,1)]],
-                     file_bytes=[nso,npdm],
+                     program_ids=[title_id],title=game_name,publisher=None,
+                     directories=directories,file_bytes=file_bytes,
                      snapshots=[{'program':0,'type':0,'version':1,'root':0}],
                      compress=compress)
     if len(archive)>MAX_IMAGE or archive[:4]!=b'NXAR' or archive[4096:4100]!=b'NXAR':
         raise ValueError('NX archive lacks two valid header signatures or exceeds bound')
     return archive
 
-
 def convert_game(game: dict, builder: bytes, assemble, nup_builder, zbic_lib, target: Path, index: int) -> dict:
     nro = verified_download(game)
     nso, assets = nro_to_nso(nro)
     validate_nso(nso,nro)
     npdm = synthetic_npdm(game['generation'], index, builder)
+    romfs_members=romfs_extract.extract(assets['romfs']) if 'romfs' in assets else {}
     files = {'main':nso,'main.npdm':npdm}
     if 'romfs' in assets:
         files['game.romfs'] = assets['romfs']
@@ -281,7 +301,7 @@ def convert_game(game: dict, builder: bytes, assemble, nup_builder, zbic_lib, ta
     lz4nsp = pack_pfs0({**files,'main':lz4})
     zbic=extra.package_zbic_nso(nso,zbic_lib)
     zbicnsp=pack_pfs0({**files,'main':zbic})
-    nup=extra.package_nup(nup_builder,nso,npdm)
+    nup=extra.package_nup(nup_builder,nso,npdm,romfs_members)
     target.mkdir(parents=True,exist_ok=False)
     paths = {
         'main.nso':nso, 'main.lz4.nso':lz4,
@@ -291,10 +311,12 @@ def convert_game(game: dict, builder: bytes, assemble, nup_builder, zbic_lib, ta
         'main.zbic.nsp':zbicnsp,
         'exefs/main':nso,
         'exefs/main.npdm':npdm,
-        'main.nx':package_nx(assemble,nso,npdm,game['generation'],game['name']),
+        'main.nx':package_nx(assemble,nso,npdm,game['generation'],game['name'],romfs=romfs_members),
         'main.zstd.nx':package_nx(assemble,nso,npdm,game['generation'],game['name'],
-                                  compress=True),
+                                  compress=True,romfs=romfs_members),
     }
+    for filename,payload in romfs_members.items():
+        paths['romfs/'+filename]=payload
     if game['id']=='ns1-buttonbreak':
         paths['research.kip']=extra.package_kip_research(nso)
     for name,payload in paths.items():
@@ -305,7 +327,9 @@ def convert_game(game: dict, builder: bytes, assemble, nup_builder, zbic_lib, ta
         'id':game['id'],'generation':game['generation'],
         'publisher_nro_sha256':digest(nro),'publisher_asset_sha256':game['sha256'],
         'source_segments_equal':True,'aset_assets':{k:digest(v) for k,v in assets.items()},
-        'nup_exefs_only':True,'original_romfs_not_reconstructed_for_nup_nx':bool(assets.get('romfs')),
+        'nup_exefs_only':not bool(romfs_members),'original_romfs_reconstructed_for_nup_nx':bool(romfs_members),
+        'romfs_member_count':len(romfs_members),
+        'romfs_members_sha256':{k:digest(v) for k,v in romfs_members.items()},
         'kip_game_boot_supported':False,'nca_based_formats_tested_from_nro':False,
         'status':'STRUCTURAL_CONVERSION_ONLY',
         'homebrew_abi':'NRO homebrew entry x0=ConfigEntry*, x1=-1; NSO main entry ABI is different',

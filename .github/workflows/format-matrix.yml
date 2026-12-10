@@ -101,7 +101,7 @@ jobs:
       - name: Execute each renderer/HID/two-user case once
         env:
           ONLY_GENERATION: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[format-ns1-only]') && 'NS1' || 'all' }}
-          ONLY_SUITE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[extended-formats]') && 'new-format' || 'all' }}
+          ONLY_SUITE: ${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[extended-formats]') || contains(github.event.head_commit.message, '[romfs-restoration]')) && 'new-format' || 'all' }}
         run: |
           set -euo pipefail
           ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"

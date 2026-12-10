@@ -24,12 +24,12 @@
     "NUP": {
       "output": "main.nup",
       "from_nro": "STRUCTURAL_UNENCRYPTED_TREE",
-      "status": "EXEFS_TREE_WITHOUT_RECONSTRUCTED_ROMFS_TREE"
+      "status": "EXEFS_AND_REAL_ROMFS_TREE_WHEN_ASET_PRESENT"
     },
     "NX": {
       "output": "main.nx",
       "from_nro": "STRUCTURAL_NXAR",
-      "status": "NXAR_PROGRAM_SNAPSHOT_NO_RECONSTRUCTED_ROMFS_TREE"
+      "status": "NXAR_PROGRAM_SNAPSHOT_WITH_REAL_ROMFS_TREE_WHEN_ASET_PRESENT"
     },
     "LZ4": {
       "output": "main.lz4.nso",
@@ -92,7 +92,7 @@
     "No extension aliases counted as real NCA/NCZ compression",
     "No NRO forwarders counted as game conversion",
     "KIP is a kernel-module parser fixture, not a normal game",
-    "NUP and NX do not reconstruct an embedded RomFS image into a directory tree",
+    "NUP and NX include a validated RomFS file tree only when the NRO has ASET RomFS; other games retain external data requirements",
     "Original NRO x0/x1 homebrew ABI is not preserved by these repackagings"
   ]
 }

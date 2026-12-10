@@ -44,12 +44,16 @@ def nup_builder():
         filename.write_bytes(source)
         return runpy.run_path(str(filename))['build']
 
-def package_nup(build, main:bytes,npdm:bytes)->bytes:
+def package_nup(build, main:bytes,npdm:bytes, romfs:dict[str,bytes]|None=None)->bytes:
     if not main.startswith(b'NSO0') or not npdm.startswith(b'META') or len(npdm)<0x98:
         raise ValueError('NUP requires real NSO0 and research NPDM')
     title_id,=struct.unpack_from('<Q',npdm,0x90)
-    image=build([{'title_id':title_id,'version':1,'kind':0,
-                  'files':{'exefs/main':main,'exefs/main.npdm':npdm}}])
+    files={'exefs/main':main,'exefs/main.npdm':npdm}
+    for path,member in sorted((romfs or {}).items()):
+        if not path or path.startswith('/') or any(p in ('','.', '..') for p in path.split('/')):
+            raise ValueError('Unsafe actual RomFS member in NUP')
+        files['romfs/'+path]=member
+    image=build([{'title_id':title_id,'version':1,'kind':0,'files':files}])
     if not 0x80<=len(image)<=MAX_IMAGE or image[:4]!=b'NUP\x01':
         raise ValueError('NUP v1 header invalid')
     size,version,toc_offset,toc_size=struct.unpack_from('<HHQQ',image,4)
