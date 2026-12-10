@@ -102,12 +102,38 @@ class Gate(unittest.TestCase):
             self.assertEqual(item["size"], size)
             self.assertEqual(item["sha256"], checksum)
             self.assertEqual(item["archive"], "zip")
-            self.assertEqual(catalog[gid]["state"], "active")
+            self.assertIn(catalog[gid]["state"], ("active", "validated"))
+            if catalog[gid]["state"] == "validated":
+                # A reviewed image retires a game from first-frame repeats;
+                # it must carry the original auditable runtime receipt.
+                require_validation(catalog[gid])
             self.assertFalse(item.get("diagnostic_hold", False))
+        ns1_eligible = {g["id"] for g in games
+                        if g["generation"] == "NS1"
+                        and catalog[g["id"]]["state"] == "active"
+                        and not g.get("diagnostic_hold")
+                        and catalog[g["id"]].get("splash_only_observation") is None}
+        ns2_eligible = {g["id"] for g in games
+                        if g["generation"] == "NS2"
+                        and catalog[g["id"]]["state"] == "active"
+                        and not g.get("diagnostic_hold")}
         ns1_selected = {g["id"] for g in select_scope_games(ROOT, games, scope="ns1-graphics")}
-        ns2_selected = {g["id"] for g in select_scope_games(ROOT, games, scope="ns2-graphics")}
-        self.assertTrue({"ns1-enigma", "ns1-switchfunkin", "ns1-funkinnx", "ns1-supertuxkart"} <= ns1_selected)
-        self.assertTrue({"ns2-ounsu", "ns2-ringracers"} <= ns2_selected)
+        self.assertEqual(ns1_selected, ns1_eligible)
+        if ns2_eligible:
+            ns2_selected = {g["id"] for g in select_scope_games(
+                ROOT, games, scope="ns2-graphics")}
+            self.assertEqual(ns2_selected, ns2_eligible)
+        else:
+            with self.assertRaisesRegex(ValueError, "No active unheld NS2"):
+                select_scope_games(ROOT, games, scope="ns2-graphics")
+        for gid in expected:
+            if catalog[gid]["state"] == "validated":
+                self.assertNotIn(gid, ns1_selected | ns2_eligible)
+            elif not next(g for g in games if g["id"] == gid).get("diagnostic_hold"):
+                if catalog[gid]["generation"] == "NS1":
+                    self.assertIn(gid, ns1_selected)
+                else:
+                    self.assertIn(gid, ns2_eligible)
         from game_input import archive_extraction_limits
         self.assertGreaterEqual(archive_extraction_limits(
             next(g for g in games if g["id"] == "ns1-enigma"), 76358156)[2], 10015)
@@ -353,7 +379,9 @@ class Gate(unittest.TestCase):
         self.assertEqual(demo["asset_external"]["magic"], "MPQ\\x1a".encode().decode("unicode_escape"))
         self.assertEqual(demo["asset_external"]["sha256"],
                          demo["asset_external"]["member_sha256"])
-        self.assertEqual(catalogue[demo["id"]]["state"], "active")
+        self.assertIn(catalogue[demo["id"]]["state"], ("active", "validated"))
+        if catalogue[demo["id"]]["state"] == "validated":
+            require_validation(catalogue[demo["id"]])
         eligible_ns2 = {g["id"] for g in manifest
                         if g["generation"] == "NS2"
                         and catalogue[g["id"]]["state"] == "active"
@@ -361,7 +389,8 @@ class Gate(unittest.TestCase):
         selected_ns2 = {g["id"] for g in select_scope_games(
             ROOT, manifest, scope="ns2-graphics")}
         self.assertEqual(selected_ns2, eligible_ns2)
-        self.assertIn("ns2-devilutionx", selected_ns2)
+        self.assertEqual("ns2-devilutionx" in selected_ns2,
+                         catalogue["ns2-devilutionx"]["state"] == "active")
 
         # Reopening an older held NRO is legitimate only when the catalog
         # records its original failure and the changed native owner/SHAs.
