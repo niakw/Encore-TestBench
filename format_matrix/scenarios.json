@@ -104,15 +104,15 @@
       "suite": "new-format"
     },
     {
-      "id": "izdoom-nsp-level-forward",
+      "id": "izdoom-nsp-level-move-fire",
       "game": "ns2-izdoom",
       "file": "main.nsp",
       "backend": "vulkan",
       "players": 1,
-      "pad": "confirm-four-move",
+      "pad": "confirm-four-move-fire",
       "xvfb": "1280x720",
       "timeout": 36,
-      "purpose": "Authenticated IZDOOM NS2 E1M1 already captured after +/A/A/A. Press D-pad Up for 1.2s via real host PadRead, then capture the new scene and compare to baseline. Neither a mock receipt nor a changed image alone proves sustained gameplay.",
+      "purpose": "Authenticated IZDOOM NS2 E1M1 already captured after +/A/A/A. Press D-pad Up for 1.2s, then the officially mapped ZR/FIRE trigger for 0.5s using PadRead. Capture after release to look for real in-game ammunition/weapon changes. Neither PadRead receipts nor a changed image alone proves sustained gameplay.",
       "suite": "post-menu"
     }
   ],

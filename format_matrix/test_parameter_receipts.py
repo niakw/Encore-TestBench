@@ -46,6 +46,26 @@ class HostEventCapture(unittest.TestCase):
                              [(1,'plus'),(2,'a'),(3,'a'),(4,'a'),(5,'up')])
             self.assertTrue(evidence['raw_pixels_varied'])
 
+    def test_post_move_fire_requires_six_real_pad_receipts(self):
+        with tempfile.TemporaryDirectory() as td:
+            out=Path(td)/'stdout.log'
+            err=Path(td)/'stderr.log'
+            out.write_bytes(b'EDEN_HOST_FRAME stage=renderer_raw_pixels mapped=1 valid=1 varied=1\\n'.replace(b'\\n',b'\n'))
+            seq=('plus','a','a','a','up','zr')
+            err.write_bytes(
+                b'EDEN_HOST_PROCESS_GENERATION switch2=1\n' +
+                b''.join(
+                    f'EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button={button}\n'.encode()
+                    for i,button in enumerate(seq,1)
+                )
+            )
+            e=bench.scan_runtime_events((out,err))
+            expected=list(enumerate(seq,1))
+            self.assertEqual(e['pad_steps'],expected)
+            self.assertEqual(e['process_generation'],'NS2')
+            self.assertNotEqual(e['pad_steps'][:-1],expected)
+            self.assertTrue(e['raw_pixels_varied'])
+
     def test_conflicting_generation_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             out=Path(td)/'stdout.log'

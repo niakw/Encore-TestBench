@@ -67,14 +67,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/ProsperoEden-Encore
-          ref: c97784473437201d0bcdcce0f2551469e04d3b79
+          ref: db4cb2e7556cfa205b1915db61789d57f8816bf7
           path: engine
           fetch-depth: 0  # Engine's R revision derives from full first-parent history.
           persist-credentials: false
       - name: Verify engine HEAD and exact pinned vendor
         run: |
           set -euo pipefail
-          test "$(git -C engine rev-parse HEAD)" = "c97784473437201d0bcdcce0f2551469e04d3b79"
+          test "$(git -C engine rev-parse HEAD)" = "db4cb2e7556cfa205b1915db61789d57f8816bf7"
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/niakw/Prospero.Eden-Encore-vendor.git"
           git -C engine submodule update --init -- vendor
           test "$(git -C engine/vendor rev-parse HEAD)" = "e9789ba9eee437efc0f6febfba57ffe200472214"
