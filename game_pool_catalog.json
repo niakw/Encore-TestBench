@@ -1308,7 +1308,6 @@
       "url": "https://github.com/Saaaahil/shiromino",
       "state": "validated",
       "witness_id": "ns1-shiromino",
-      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-shiromino",
@@ -2467,6 +2466,7 @@
       "url": "https://github.com/HarryPeach/DinoRunNX",
       "state": "validated",
       "witness_id": "ns1-dinorun",
+      "post_input_pending": true,
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
       "validation": {
         "tier": "vulkan_frame",
