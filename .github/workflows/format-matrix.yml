@@ -74,7 +74,7 @@ jobs:
       - name: Verify engine HEAD and exact pinned vendor
         run: |
           set -euo pipefail
-          test "$(git -C engine rev-parse HEAD)" = "ef5f076065bd712de76e7ceb1a6419216c6363fc"
+          test "$(git -C engine rev-parse HEAD)" = "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71"
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/niakw/Prospero.Eden-Encore-vendor.git"
           git -C engine submodule update --init -- vendor
           test "$(git -C engine/vendor rev-parse HEAD)" = "e9789ba9eee437efc0f6febfba57ffe200472214"
