@@ -477,11 +477,19 @@ class Gate(unittest.TestCase):
                         if g["generation"] == "NS2"
                         and catalogue[g["id"]]["state"] == "active"
                         and not g.get("diagnostic_hold")}
-        selected_ns2 = {g["id"] for g in select_scope_games(
-            ROOT, manifest, scope="ns2-graphics")}
+        if eligible_ns2:
+            selected_ns2 = {g["id"] for g in select_scope_games(
+                ROOT, manifest, scope="ns2-graphics")}
+        else:
+            # Holding every diagnosed NS2 no-draw input must not invent an
+            # executable witness or block unrelated NS1 title follow-ups.
+            with self.assertRaisesRegex(ValueError, "No active unheld NS2"):
+                select_scope_games(ROOT, manifest, scope="ns2-graphics")
+            selected_ns2 = set()
         self.assertEqual(selected_ns2, eligible_ns2)
         self.assertEqual("ns2-devilutionx" in selected_ns2,
-                         catalogue["ns2-devilutionx"]["state"] == "active")
+                         catalogue["ns2-devilutionx"]["state"] == "active"
+                         and not demo.get("diagnostic_hold", False))
 
         # Reopening an older held NRO is legitimate only when the catalog
         # records its original failure and the changed native owner/SHAs.
