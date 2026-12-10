@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "budget": {"max_scenarios": 8, "max_parallel": 1, "max_seconds_each": 40},
+  "policy": "Converted NSO/NSP/NX structural receipts are not gameplay. Real Linux host Vulkan readback is not PS5/RADV. Each scenario is one isolated launch, never run in game_pool.",
+  "scenarios": [
+    {"id":"enigma-pfs0-vulkan","game":"ns1-enigma","file":"main.nsp","backend":"vulkan","players":1,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"NS1 large assets/TTF/sdmc path and PFS0 loader"},
+    {"id":"enigma-nx-vulkan","game":"ns1-enigma","file":"main.nx","backend":"vulkan","players":1,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"NXAR NS1 platform and compositor; SD assets not transformed"},
+    {"id":"izdoom-pfs0-vulkan","game":"ns2-izdoom","file":"main.nsp","backend":"vulkan","players":1,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"NS2 native ABI, CPU framebuffer, original embedded RomFS"},
+    {"id":"izdoom-nx-vulkan","game":"ns2-izdoom","file":"main.nx","backend":"vulkan","players":1,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"NXAR platform 2, no Ampere 3D shader claim"},
+    {"id":"buttonbreak-ns1-nsp-pad","game":"ns1-buttonbreak","file":"main.nsp","backend":"vulkan","players":1,"pad":"confirm","xvfb":"1280x720","timeout":30,"purpose":"NS1 PFS0 HID Plus/A/A and screenshot"},
+    {"id":"buttonbreak-ns2-nsp-pad","game":"ns2-buttonbreak","file":"main.nsp","backend":"vulkan","players":1,"pad":"confirm","xvfb":"1280x720","timeout":30,"purpose":"NS2 PFS0 HID Plus/A/A and screenshot"},
+    {"id":"buttonbreak-two-users","game":"ns1-buttonbreak","file":"main.lz4.nsp","backend":"vulkan","players":2,"pad":"neutral","xvfb":"1280x720","timeout":26,"purpose":"Two real mock signed-in pads; not multiplayer gameplay evidence"},
+    {"id":"buttonbreak-nso-null","game":"ns2-buttonbreak","file":"main.lz4.nso","backend":"null","players":1,"pad":"neutral","xvfb":"1280x720","timeout":20,"purpose":"NS2 NSO loader without GPU, distinguish loader from rendering"}
+  ],
+  "not_probed_host_only": ["PS5 RADV native", "FSR/Neural AA", "anisotropic filtering", "HDR", "120Hz VRR", "real two-client networking", "real multiplayer gameplay"]
+}
