@@ -235,10 +235,23 @@ class Gate(unittest.TestCase):
             self.assertTrue(asset["target"].endswith(member))
             self.assertEqual(len(asset["sha256"]), 64)
             self.assertEqual(len(asset["member_sha256"]), 64)
-        self.assertTrue(next(g for g in manifest if g["id"] == "ns1-nxquake2")
-                        ["diagnostic_hold"])
-        self.assertTrue(next(g for g in manifest if g["id"] == "ns1-nxengine")
-                        ["diagnostic_hold"])
+        # Reopening an older held NRO is legitimate only when the catalog
+        # records its original failure and the changed native owner/SHAs.
+        for gid in ("ns1-nxquake2", "ns1-nxengine"):
+            game = next(g for g in manifest if g["id"] == gid)
+            entry = catalogue[gid]
+            retest = entry["runtime_diagnostic"].get("domain_reply_retest")
+            if game["diagnostic_hold"]:
+                self.assertIsNone(retest)
+            else:
+                self.assertIsNotNone(retest)
+                self.assertEqual(retest["original_run_id"], 48419454370)
+                self.assertEqual(
+                    retest["source_pair"]["vendor_gitlink"],
+                    "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2")
+                self.assertEqual(
+                    retest["claim"],
+                    "RETEST_PENDING; no new first image or gameplay asserted")
         self.assertEqual(catalogue["ns1-asquare"]["state"], "active")
         self.assertTrue(next(g for g in manifest if g["id"] == "ns1-asquare")
                         ["diagnostic_hold"])
@@ -435,7 +448,23 @@ class Gate(unittest.TestCase):
                     and catalogue[g["id"]]["state"] == "validated"
                     and catalogue[g["id"]].get("post_input_pending") is True
                     and catalogue[g["id"]].get("post_input_observation") is None}
-        self.assertIn("ns2-srb2-ounce", expected)
+        for gid in ("ns2-srb2-ounce", "ns2-supermariowar"):
+            entry = catalogue[gid]
+            self.assertEqual(entry["validation"]["tier"], "vulkan_frame")
+            observation = entry.get("post_input_observation")
+            if observation is not None:
+                self.assertFalse(entry.get("post_input_pending", False))
+                self.assertEqual(
+                    observation["status"], "TIMEOUT_60S_POST_TITLE_UNVERIFIED")
+                self.assertFalse(observation["post_title_progress"])
+                self.assertFalse(observation["full_gameplay"])
+        if not expected:
+            # Previously executed, failed post-title experiments must not be
+            # scheduled again without a new causal owner change.
+            with self.assertRaisesRegex(
+                    ValueError, "No reviewed NS2 post-title witnesses pending"):
+                select_scope_games(ROOT, manifest, scope="ns2-after-splash")
+            return
         selected = select_scope_games(ROOT, manifest, scope="ns2-after-splash")
         self.assertEqual({g["id"] for g in selected}, expected)
         self.assertTrue(all(g["generation"] == "NS2" for g in selected))
@@ -477,7 +506,9 @@ class Gate(unittest.TestCase):
         expected = {g["id"] for g in manifest
                     if g.get("diagnostic_priority") is True
                     and g["generation"] == "NS1"
-                    and catalogue[g["id"]]["state"] == "active"}
+                    and catalogue[g["id"]]["state"] == "active"
+                    and not g.get("diagnostic_hold")
+                    and catalogue[g["id"]].get("splash_only_observation") is None}
         if expected:
             if len(expected) >= FOCUSED_GAME_LIMIT:
                 self.assertTrue({g["id"] for g in selected} <= expected)
