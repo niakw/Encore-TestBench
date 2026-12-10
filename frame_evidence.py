@@ -40,7 +40,27 @@ def qualifies_frame(image):
         # needs visible foreground intensity in addition to contrast.
         # This is content-agnostic: no game IDs, shaders, or palette hashes.
         if high - low >= 16 and high >= 32:
-            return _has_visible_spatial_footprint(pixels)
+            return (_has_readable_luminance(pixels)
+                    and _has_visible_spatial_footprint(pixels))
+    return False
+
+
+def _has_readable_luminance(pixels):
+    """Require a visible signal, not only contrast in a dark RGB channel.
+
+    A gray/black dither with one faint colored symbol previously passed
+    channel contrast and footprint while remaining unreadable by eye.
+    This conservative content-agnostic gate is shared with retirement.
+    """
+    visible = 0
+    for start in range(0, len(pixels), 3):
+        # Integer Rec. 709 luminance approximation; coefficients sum to 256.
+        luma = (54 * pixels[start] + 183 * pixels[start + 1]
+                + 19 * pixels[start + 2])
+        if luma >= 32 * 256:
+            visible += 1
+            if visible >= 64:
+                return True
     return False
 
 

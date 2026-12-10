@@ -724,6 +724,15 @@ class Gate(unittest.TestCase):
             self.assertFalse(entry["validation"]["full_gameplay"])
             self.assertFalse(entry["validation"]["ps5_validated"])
             self.assertEqual(run(data, report), [])
+            # Human-rejected first images must never be auto-reintroduced,
+            # even if a later run supplies a syntactically valid bright PPM.
+            reviewed = fresh_candidate()
+            rejected = next(e for e in reviewed["entries"]
+                            if e.get("witness_id") == "ns1-pixelwheels")
+            rejected["rejected_first_frame"] = {
+                "reason": "Not a recognizable game scene", "original_ppm_verified": True}
+            self.assertEqual(run(reviewed, report), [])
+            self.assertEqual(rejected["state"], "active")
             for variant in (
                 dict(report, binary_sha256="garbage"),
                 dict(report, cases=[dict(c, status="TIMEOUT") if c["id"] == guest["id"]
@@ -1264,6 +1273,19 @@ class Gate(unittest.TestCase):
         self.assertFalse(qualifies_frame(dark_frame))
         with self.assertRaisesRegex(ValueError, "near-flat"):
             validate_vulkan_frame(receipt, stderr, log, dark_frame)
+        # A faint colored motif on a black/gray checker has enough channel
+        # contrast and footprint for the previous oracle, but no readable
+        # luminance. This is not a qualified first game image.
+        dim = bytearray((b"\x00\x00\x00" + b"\x12\x12\x12") * (1280 * 720 // 2))
+        for y in range(270, 350):
+            for x in range(450, 530):
+                if y < 278 or y >= 342 or x < 458 or x >= 522:
+                    at = 3 * (1280 * y + x)
+                    dim[at:at + 3] = b"\x24\x0f\x24"
+        dim_frame = header + bytes(dim)
+        self.assertFalse(qualifies_frame(dim_frame))
+        with self.assertRaisesRegex(ValueError, "near-flat"):
+            validate_vulkan_frame(receipt, stderr, log, dim_frame)
         # DDLC displayed a 256x10 white bottom-edge bar on a black screen
         # after its ACC crash was fixed. This is not a game image.
         thin = bytearray(blank)

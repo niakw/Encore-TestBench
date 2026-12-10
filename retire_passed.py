@@ -89,6 +89,11 @@ def retire_verified(catalogue, games, report, incoming, *, run_id, attempt,
         # qualification is reviewed and recorded.
         if entry.get("splash_only_observation") is not None:
             continue
+        # A reviewed rejection is stronger than an automated RGB PASS.
+        # It must be resolved by an explicit new human review, never erased
+        # by a later full audit that re-captures the same faint scene.
+        if entry.get("rejected_first_frame") is not None:
+            continue
         gid = entry.get("witness_id")
         game = manifest.get(gid)
         case = by_id.get(gid, {})
