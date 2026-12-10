@@ -1084,7 +1084,16 @@
         "reason": "Guest creates managed display layer and starts nvdrv, exits before image/VI buffer submission; need confirm original game exit reason.",
         "first_discriminator": "CreateManagedDisplayLayer then ExitProcess, no captured Vulkan frame",
         "guest_generation": "NS1",
-        "ps5_validation": false
+        "ps5_validation": false,
+        "domain_reply_retest": {
+          "reason": "Previous failed VI/renderer guest on engine 4c0a633e, vendor c44066fb. Domain IPC VI services previously returned non-domain replies; fixed on active VI root/display/Binder chain in vendor 51a8b0c7 and engine 6bc16c9c. Retest only because a real runtime owner changed; earlier exit or buffer defect may remain.",
+          "source_pair": {
+            "engine": "d5f07b275d8f10237c31bfb5e554e6f3869f6be9",
+            "vendor_gitlink": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
+          },
+          "original_run_id": 48412481851,
+          "claim": "RETEST_PENDING; no new first image or gameplay asserted"
+        }
       }
     },
     {
@@ -2051,7 +2060,16 @@
         "reason": "Guest writes to unmapped 0x18 after two Nvnflinger DetachBuffer ownership errors; first pending: buffer ownership / renderer return contract; no blanket null-memory workaround.",
         "first_discriminator": "EDEN_GUEST_FIRST_UNMAPPED_WRITE address=0x18; DetachBuffer slot 0 state=0, slot 1 state=2",
         "guest_generation": "NS1",
-        "ps5_validation": false
+        "ps5_validation": false,
+        "domain_reply_retest": {
+          "reason": "Previous failed VI/renderer guest on engine 4c0a633e, vendor c44066fb. Domain IPC VI services previously returned non-domain replies; fixed on active VI root/display/Binder chain in vendor 51a8b0c7 and engine 6bc16c9c. Retest only because a real runtime owner changed; earlier exit or buffer defect may remain.",
+          "source_pair": {
+            "engine": "d5f07b275d8f10237c31bfb5e554e6f3869f6be9",
+            "vendor_gitlink": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
+          },
+          "original_run_id": 48412481851,
+          "claim": "RETEST_PENDING; no new first image or gameplay asserted"
+        }
       }
     },
     {
@@ -2121,7 +2139,8 @@
         },
         "guest_first_frame": "NOT_VERIFIED",
         "ps5_validation": false,
-        "next_owner": "Legacy libtransistor VI OpenLayer(cmd2020) -> managed layer ARUID/IGBP Binder -> SDL software framebuffer creation; one bounded discriminant, no blind timeouts."
+        "next_owner": "Legacy libtransistor VI OpenLayer(cmd2020) -> managed layer ARUID/IGBP Binder -> SDL software framebuffer creation; one bounded discriminant, no blind timeouts.",
+        "selection": "HELD_PENDING_SPECIFIC_VI_OPEN_LAYER_OWNER: root/display domain replies repaired, still no BufferQueue. Avoid a fourth unchanged timeout."
       }
     },
     {
@@ -2673,7 +2692,16 @@
         "first_jalon": "VI display layer created; no first framebuffer",
         "engine_sha": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
         "vendor_sha": "c44066fbcf222caa44a29a3752e7852e655d3d21",
-        "ps5_validation": false
+        "ps5_validation": false,
+        "domain_reply_retest": {
+          "reason": "Previous failed VI/renderer guest on engine 4c0a633e, vendor c44066fb. Domain IPC VI services previously returned non-domain replies; fixed on active VI root/display/Binder chain in vendor 51a8b0c7 and engine 6bc16c9c. Retest only because a real runtime owner changed; earlier exit or buffer defect may remain.",
+          "source_pair": {
+            "engine": "d5f07b275d8f10237c31bfb5e554e6f3869f6be9",
+            "vendor_gitlink": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
+          },
+          "original_run_id": 48419454370,
+          "claim": "RETEST_PENDING; no new first image or gameplay asserted"
+        }
       }
     },
     {
@@ -3393,7 +3421,16 @@
         "first_jalon": "VI display layer created, BSD registered; before first QueueBuffer/draw",
         "engine_sha": "4c0a633ee47fca8c8eac89203fb9db354eca4d63",
         "vendor_sha": "c44066fbcf222caa44a29a3752e7852e655d3d21",
-        "ps5_validation": false
+        "ps5_validation": false,
+        "domain_reply_retest": {
+          "reason": "Previous failed VI/renderer guest on engine 4c0a633e, vendor c44066fb. Domain IPC VI services previously returned non-domain replies; fixed on active VI root/display/Binder chain in vendor 51a8b0c7 and engine 6bc16c9c. Retest only because a real runtime owner changed; earlier exit or buffer defect may remain.",
+          "source_pair": {
+            "engine": "d5f07b275d8f10237c31bfb5e554e6f3869f6be9",
+            "vendor_gitlink": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
+          },
+          "original_run_id": 48419454370,
+          "claim": "RETEST_PENDING; no new first image or gameplay asserted"
+        }
       }
     },
     {
