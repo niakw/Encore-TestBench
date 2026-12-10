@@ -87,7 +87,16 @@
         "first_frame_preserved_from_run": 48269680354,
         "causal_retest_required": true,
         "full_gameplay": false,
-        "ps5_validated": false
+        "ps5_validated": false,
+        "producer_boundary_observation": {
+          "first_missing_milestone": "No further guest GPFIFO submissions after target 26 at host log t=5.961s; no new VI2 queue after 11 accepted/presented/released images. Guest CPU/HID watchdog remained active.",
+          "producer_fence_receipt": "Native syncpoint #1 guest=26 and host-retired=24 were measured only at the last QueryCounter at t=5.978s, not again at the 61.71s timeout. They do NOT prove that the renderer remained stuck at 24.",
+          "timeout_guest_wait_receipt": "Original timeout sample: EDEN_HOST_GUEST_WAIT_SYNCPT pending_ids=0 captured=0. No pending guest GPU wait was observed by this sampler; other game/kernel/SDL waits are not excluded.",
+          "upstream_semantics": "Lichii nx2 and EglantinePS5 QueryCounter likewise expose the guest producer counter, not a necessarily retired host fence; neither proves NCES's root cause.",
+          "hypothesis_status": "CAUSE_UNPROVEN: check game-side loop / SDL / thread wake and GPFIFO consumption before attributing to GPU fence. Do not retry NCES unchanged.",
+          "full_gameplay": false,
+          "ps5_validated": false
+        }
       }
     },
     {
