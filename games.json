@@ -1194,6 +1194,6 @@
     "host_input_probe": true,
     "note": "Publisher's v0.1.4 SD root ZIP includes authenticated NRO at sdmc:/switch/uzdoom-nx2/uzdoom-nx2.nro and freeware Freedoom Phase 1/2 IWADs at sdmc:/switch/uzdoom-nx2/iwads/. Entire ZIP SHA256 from release API. No commercial IWAD, no game-specific C++ behavior, no first-frame/gameplay/PS5 claim.",
     "diagnostic_hold": true,
-    "diagnostic_hold_reason": "Run #48489107971 authentic OunceVK NS2 NRO and Freedoom staged. Timed out at 61.61s before first draw or queue; producer query syncpt 192 guest reached 300 but host retired remained 0, and no GPFIFO target or GPU draw was observed. Do not retry until causal GPU/service change."
+    "diagnostic_hold_reason": "Run #48489107971: authenticated OunceVK NS2 NRO and Freedoom staged. Timed out at 61.61s without qualified GPFIFO draw or VI2 image. Syncpoint 192 is a native VI2 display-release counter (guest value reached 300), not an NVDRV 0..191 GPU counter; the logged retired=0 is a diagnostic placeholder for this ID, NOT measured GPU retirement. Do not retry until a causal GPU/service change."
   }
 ]

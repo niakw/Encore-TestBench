@@ -4652,7 +4652,7 @@
         "guest_status": "TIMEOUT",
         "duration_seconds": 61.61,
         "classification": "NO_DRAW_SYNCPT_192_PRODUCER_ONLY",
-        "summary": "Authenticated official NRO and free IWADs; host Vulkan guest entered, published Plus/A NPad inputs; no GPFIFO target, draw or complete VI2 image. Producer counter ID192 guest 300, renderer-retired counter 0. Single Linux timeout; provenance from run is not PS5 evidence.",
+        "summary": "Authenticated official NRO and free IWADs; host Vulkan guest entered, published Plus/A NPad inputs; no qualified GPFIFO target, draw or faithful VI2 image. Native VI2 display-release syncpoint ID 192 reached guest count 300; the logged retired=0 is a fixed diagnostic placeholder for IDs >=192, NOT a measured GPU retirement failure. Single Linux timeout; provenance from run is not PS5 evidence.",
         "engine_sha": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
         "vendor_sha": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
         "data_sha256": "477f65b7a85bc35994556466e04b5a9177f17249d32dfcf48c1b195ea6ef07d8"
