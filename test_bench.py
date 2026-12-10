@@ -145,7 +145,19 @@ class Gate(unittest.TestCase):
                 self.assertNotIn(gid, ns1_selected | ns2_eligible)
             elif not next(g for g in games if g["id"] == gid).get("diagnostic_hold"):
                 if catalog[gid]["generation"] == "NS1":
-                    self.assertIn(gid, ns1_selected)
+                    if catalog[gid].get("splash_only_observation") is not None:
+                        # A reviewed LOADING-only image must never return
+                        # to initial-frame qualification. Its original raw
+                        # PASS remains readable on the separate post-input
+                        # path instead of counting as first game content.
+                        self.assertNotIn(gid, ns1_selected)
+                        self.assertIn(gid, {g["id"] for g in select_scope_games(
+                            ROOT, games, scope="ns1-after-splash")})
+                        self.assertEqual(
+                            catalog[gid]["splash_only_observation"]["proof"]["status"],
+                            "PASS")
+                    else:
+                        self.assertIn(gid, ns1_selected)
                 else:
                     self.assertIn(gid, ns2_eligible)
         from game_input import archive_extraction_limits
