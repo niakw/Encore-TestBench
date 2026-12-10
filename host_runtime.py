@@ -1329,23 +1329,27 @@ def read_host_input_receipts(path: Path, marker: bytes, *,
     return "".join(receipts)
 
 
-def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text):
-    """Distinguish opt-in mock reads from guest NPad shared-memory writes."""
+def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text, *, profile="confirm"):
+    """Audit the original host PadRead -> guest NPad publication, not gameplay."""
+    expected = {
+        "confirm": {1: "plus", 2: "a", 3: "a"},
+        "gameplay": {1: "a", 2: "up", 3: "right"},
+    }
+    if profile not in expected:
+        raise ValueError("Unreviewed host pad input profile")
     mock = re.findall(
-        r"^EDEN_HOST_PAD_STIMULUS stage=mock_read step=([1-3]) button=(plus|a)$",
+        r"^EDEN_HOST_PAD_STIMULUS stage=mock_read step=(\\d+) button=([a-z]+)$",
         stderr_text, re.MULTILINE)
     published = re.findall(
         r"EDEN_HOST_GUEST_HID_EDGE buttons=([0-9A-Fa-f]{16})"
-        r" rising=([0-9A-Fa-f]{16}) sample=(\d+) wrote=(true|false|1|0)",
+        r" rising=([0-9A-Fa-f]{16}) sample=(\\d+) wrote=(true|false|1|0)",
         guest_log_text)
-    # A repeated first receipt is a duplicated event, even when it also
-    # crosses the count limit. Preserve both reject conditions and report
-    # the first causal contract breach, never silently clip the log.
     if len({step for step, _ in mock}) != len(mock):
         raise ValueError("Duplicated mock pad stimulus step")
     if len(mock) > 3 or len(published) > 4:
         raise ValueError("Unbounded native pad input receipts")
-    if any((step, button) not in (("1", "plus"), ("2", "a"), ("3", "a"))
+    if any(int(step) not in expected[profile] or
+           expected[profile][int(step)] != button
            for step, button in mock):
         raise ValueError("Unexpected native pad input stimulus")
     events = []
@@ -1778,12 +1782,17 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
     if host_players == 2 and expected_generation != "NS1":
         raise ValueError("Two-player fixture is not qualified for NS2")
     case["host_players"] = host_players
+    if input_probe == "gameplay" and expected_generation != "NS1":
+        raise ValueError("NS1 after-splash gameplay probe cannot alter NS2")
     if capture_after_pad and not input_probe:
         raise ValueError("Post-input capture requires real host PadRead stimulus")
     if nxlink_capture and expected_generation != "NS1":
         raise ValueError("NXLink stderr diagnostic requires an NS1 NRO")
     if input_probe:
-        case["host_pad_stimulus"] = "One bounded Plus/A/A mock PadRead sequence; guest reception unverified"
+        case["host_pad_stimulus"] = (
+            "One bounded A/Up/Right host PadRead sequence, avoiding Plus-to-exit"
+            if input_probe == "gameplay" else
+            "One bounded Plus/A/A mock PadRead sequence; guest reception unverified")
     started = time.monotonic()
     log = out / (case["id"] + ".log")
     binary = engine / "build/headless-host/eden-headless"
@@ -1863,6 +1872,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         # a late title-transition witness changes only timing.
                         mode = "confirm-late" if input_probe == "late" else "confirm"
                         command = f'export EDEN_HOST_PAD_STIMULUS={mode}; ' + command
+                        if input_probe == "gameplay":
+                            # Keep the existing guest NPad proof enabled in
+                            # vendor; change only the host's test button schedule.
+                            command = 'export EDEN_HOST_PAD_GAMEPLAY=1; ' + command
                     if capture_after_pad:
                         # Native host waits for three actual PadRead emissions
                         # before even requesting the first qualified screenshot.
@@ -1995,7 +2008,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                             guest_receipts = read_host_input_receipts(
                                 guest_log, b"EDEN_HOST_GUEST_HID_EDGE buttons=")
                             case["host_pad_input_path"] = ns2_host_pad_stimulus_receipt(
-                                mock_receipts, guest_receipts)
+                                mock_receipts, guest_receipts,
+                                profile="gameplay" if input_probe == "gameplay" else "confirm")
                         except (OSError, ValueError) as error:
                             case.setdefault("diagnostic_capture_errors", []).append(
                                 "Host NPad input path: " + str(error)[:250])
@@ -2078,10 +2092,16 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                 raise ValueError("Paired post-input capture lacks complete native PadRead sequence")
             published = {int(edge["rising"], 16) for edge in evidence.get("guest_hid_edges", [])
                          if edge["first_applet_written"]}
-            if not {0x400, 0x1}.issubset(published):
-                raise ValueError("Paired post-input capture lacks Plus and A in guest NPad shared memory")
+            if input_probe == "gameplay":
+                required = {0x1, 0x2000, 0x4000}
+                description = "Host PadRead A/Up/Right and guest NPad A/Up/Right"
+            else:
+                required = {0x400, 0x1}
+                description = "Host PadRead Plus/A/A and guest NPad Plus/A"
+            if not required.issubset(published):
+                raise ValueError("Paired post-input capture lacks expected controls in guest NPad shared memory")
             case["paired_input_boundary"] = (
-                "Host PadRead Plus/A/A and guest NPad Plus/A written BEFORE screenshot; "
+                description + " written BEFORE screenshot; "
                 "guest input consumption and gameplay not yet established")
         limitation = ("; no gameplay or PS5 proof" if expected_generation == "NS2"
                       else "; no gameplay, NS2 or PS5 proof")

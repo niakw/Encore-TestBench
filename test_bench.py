@@ -60,6 +60,26 @@ class Gate(unittest.TestCase):
                 read_host_input_receipts(out, b"EDEN_HOST_PAD_STIMULUS",
                                          max_lines=32)
 
+    def test_ns1_after_splash_avoids_plus_exit_without_weaker_npad_proof(self):
+        # The publisher's 2048 exits on Plus. A/Up/Right uses the same
+        # real NPad publication, and must not validate missing right input.
+        mock = "".join(
+            f"EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button={button}\\n"
+            for i,button in enumerate(("a", "up", "right"),1))
+        guest = "".join(
+            "[ 18.101] Service.HID <Info> EDEN_HOST_GUEST_HID_EDGE "
+            f"buttons={mask:016X} rising={mask:016X} sample={100+i} wrote=true\\n"
+            for i,mask in enumerate((0x1, 0x2000, 0x4000),1))
+        proof = ns2_host_pad_stimulus_receipt(mock, guest, profile="gameplay")
+        self.assertEqual(proof["mock_read_steps"], [1, 2, 3])
+        self.assertEqual({int(x["rising"],16) for x in proof["guest_hid_edges"]},
+                         {0x1,0x2000,0x4000})
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            ns2_host_pad_stimulus_receipt(mock.replace("step=1 button=a",
+                "step=1 button=plus"), guest, profile="gameplay")
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            ns2_host_pad_stimulus_receipt(mock, guest, profile="confirm")
+
     def test_native_pad_guest_memory_proof_is_distinct_from_mock_read(self):
         mock = ("EDEN_HOST_PAD_STIMULUS stage=mock_read step=1 button=plus\n"
                 "EDEN_HOST_PAD_STIMULUS stage=mock_read step=2 button=a\n"

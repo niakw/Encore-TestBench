@@ -559,7 +559,8 @@ def main():
                                          setup=stage_external or stage_archive or stage_sidecar,
                                          expected_generation="NS1",
                                          host_players=game.get("host_players", 1),
-                                         input_probe=("late" if args.scope == "ns1-late-title" else
+                                         input_probe=("gameplay" if args.scope == "ns1-after-splash" else
+                                                      "late" if args.scope == "ns1-late-title" else
                                                       (game["id"] == "ns1-buttonbreak" or post_input_probe)),
                                          capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_probe),
                                          nxlink_capture=(args.scope == "ns1-gdx" or
