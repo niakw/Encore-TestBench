@@ -108,7 +108,7 @@
       "state": "validated",
       "note": "Official NS2 libounce v2.2.15 ZIP exactly 181,136,482 bytes and publisher SHA-256 verified. One native NRO (24,565,747 bytes) plus 388 original SD files (212,792,493 uncompressed bytes) qualified in input-only run #48423139109, artifact #16343762922; not yet guest graphics/gameplay proof.",
       "witness_id": "ns2-srb2-ounce",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "unverified_graphics_observation": {
         "run_id": 48428712499,
         "artifact_id": 16347356542,
@@ -141,6 +141,22 @@
         "status": "PASS",
         "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48431531864",
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "post_input_observation": {
+        "run_id": 48478905529,
+        "run_attempt": 1,
+        "artifact_id": 16368644670,
+        "source_pair": {
+          "engine": "090df52eae1af14560aa3d3591544cb91670deee",
+          "vendor": "2e624cba97ad2cf517e68af61d00249b88245dc9"
+        },
+        "status": "TIMEOUT_60S_POST_TITLE_UNVERIFIED",
+        "gpu": "Initial GPU source 320x200 nonuniform, later 1280x800 uniform black; VI2 no new buffer, no post-title frame.",
+        "input": "Three mock buttons at 26/28/30s, real NPad guest Plus edge 0x400 at 26.004s with wrote=true; log cuts off ~26.78s before both A. Input consumption unverified.",
+        "first_image_remains_valid": true,
+        "post_title_progress": false,
         "full_gameplay": false,
         "ps5_validated": false
       }
@@ -233,11 +249,27 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_input_pending": true,
+      "post_input_pending": false,
       "post_input_selection": {
         "source_run_id": 48460907492,
         "observed_scene": "Identifiable Super Mario War title asks Press Any Key To Continue",
         "goal": "Check actual guest NPad publication and a distinct visual transition after the title; never infer gameplay or PS5 proof"
+      },
+      "post_input_observation": {
+        "run_id": 48478905529,
+        "run_attempt": 1,
+        "artifact_id": 16368644670,
+        "source_pair": {
+          "engine": "090df52eae1af14560aa3d3591544cb91670deee",
+          "vendor": "2e624cba97ad2cf517e68af61d00249b88245dc9"
+        },
+        "status": "TIMEOUT_60S_POST_TITLE_UNVERIFIED",
+        "gpu": "GPU source nonuniform 1920x1080 visits 1/4/120, positive draw coverage; VI2 no new buffer, no post-title frame.",
+        "input": "Three mock buttons at 26/28/30s; guest HID log cuts off at ~17.4s, before all buttons. No receipt is NOT proof of lost input.",
+        "first_image_remains_valid": true,
+        "post_title_progress": false,
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
@@ -2042,7 +2074,7 @@
         "license_note": "Source repository does not declare a license; no redistribution or repackaging"
       },
       "runtime_diagnostic": {
-        "status": "PENDING_ACTUAL_GUEST_RETEST",
+        "status": "BLOCKED_AFTER_AM_MANAGED_LAYER_CREATE",
         "cause": "A domain IPC request was answered by a non-domain wrapper. First root owner vi:m cmd2, then child owner IApplicationDisplayService cmd100 GetRelayService. Follow the domain object into VI display and Binder child service handlers.",
         "observations": [
           {
@@ -2063,6 +2095,23 @@
               "vendor": "2e624cba97ad2cf517e68af61d00249b88245dc9"
             },
             "observed": "Root VI routing fixed but child IApplicationDisplayService cmd 100 still asserted; guest not progressed; SDL init failed; 60 s timeout"
+          },
+          {
+            "run_id": 48479310957,
+            "run_attempt": 1,
+            "artifact_id": 16370715563,
+            "source_pair": {
+              "engine": "6bc16c9c6087a1e53d26ead132cf96768f80b8a6",
+              "vendor": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
+            },
+            "observed": "Domain IPC asserts eliminated. SelfController command 40 CreateManagedDisplayLayer replied 0x0 at 0.590s. No composed frame/layer buffers, NPad wrote=false through 22.2s of available log, timeout after 60s. Guest thread 85 state=0x1 reason=0; pending syncpoints=0. Guest first frame unverified.",
+            "first_unproven_contract": "Legacy libtransistor vi_open_layer(cmd2020) / container OpenLayerLocked / Binder surface_create after AM cmd40. Specific VI reply/result and guest progress beyond not recorded.",
+            "upstreams": [
+              "Maschell/PushA_NX draw.c",
+              "reswitched/sdl-libtransistor src/video/switch/SDL_switchvideo.c",
+              "reswitched/libtransistor lib/display/display.c and lib/ipc/vi.c"
+            ],
+            "result": "TIMEOUT_NO_FIRST_FRAME"
           }
         ],
         "correction": {
@@ -2071,7 +2120,8 @@
           "scope": "VI display + IHOSBinderDriver child services; both active and mirror owners"
         },
         "guest_first_frame": "NOT_VERIFIED",
-        "ps5_validation": false
+        "ps5_validation": false,
+        "next_owner": "Legacy libtransistor VI OpenLayer(cmd2020) -> managed layer ARUID/IGBP Binder -> SDL software framebuffer creation; one bounded discriminant, no blind timeouts."
       }
     },
     {
