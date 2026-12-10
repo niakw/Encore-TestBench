@@ -12,6 +12,7 @@
       "url": "https://github.com/PennyLoafer5/nces-switch2",
       "state": "validated",
       "witness_id": "ns2-nces",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns2-nces",
@@ -3910,6 +3911,7 @@
       "state": "validated",
       "note": "Native NS2 AArch64 NRO and release SHA-256 verified; actual software-rendered Doom scene captured on Linux/Vulkan. PS5 and Ampere shader correctness remain unverified.",
       "witness_id": "ns2-izdoom",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns2-izdoom",
