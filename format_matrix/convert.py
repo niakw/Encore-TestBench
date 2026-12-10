@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Bounded Eden Encore REAL publisher NRO -> structural NSO/ExeFS/NSP conversion.
+
+Copies real authenticated executable sections and original ASET RomFS where present.
+An NRO uses a different homebrew entry ABI (x0 config, x1=-1) than an NSO.
+These artifacts test parsing/routing, NOT proven game boots; no keys or forwarders.
+"""
+from __future__ import annotations
+import argparse
+import ctypes
+import hashlib
+import io
+import json
+from pathlib import Path
+import runpy
+import struct
+import tempfile
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+CASE_IDS = ('ns1-enigma', 'ns2-izdoom', 'ns1-buttonbreak', 'ns2-buttonbreak')
+MAX_SOURCE = 900_000_000
+MAX_IMAGE = 512_000_000
+TOOL_REV = '9a6aa57c70ea5f605216cf15b44dcaa05db205ea'
+TOOL_BLOB = '9172a7bf12b9b248b005dc1cf94b1dbf186efc52'
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def verified_download(game: dict) -> bytes:
+    if game['id'] not in CASE_IDS or not game.get('sha256') or not game.get('size'):
+        raise ValueError('Unapproved or unpinned game source')
+    url = game['url']
+    if not url.startswith(('https://github.com/', 'https://raw.githubusercontent.com/')):
+        raise ValueError('Unsupported publisher source')
+    if game['size'] > MAX_SOURCE:
+        raise ValueError('Source exceeds matrix byte budget')
+    req = urllib.request.Request(url, headers={'User-Agent':'EdenEncore-FormatBench/1.0'})
+    with urllib.request.urlopen(req, timeout=90) as response:
+        payload = response.read(game['size'] + 1)
+    if len(payload) != game['size'] or digest(payload) != game['sha256']:
+        raise ValueError('Publisher release size or SHA-256 mismatch: ' + game['id'])
+    if game.get('archive') == 'zip':
+        with zipfile.ZipFile(io.BytesIO(payload)) as z:
+            entries = z.infolist()
+            if len(entries) > 16000 or sum(x.file_size for x in entries) > 2_000_000_000:
+                raise ValueError('Publisher ZIP exceeds bounded inventory')
+            selected = [x for x in entries if x.filename.lower().endswith('.nro') and not x.is_dir()]
+            if len(selected) != 1 or selected[0].file_size > MAX_IMAGE:
+                raise ValueError('ZIP lacks unique bounded original NRO')
+            nro = z.read(selected[0])
+    else:
+        nro = payload
+    if not 0x80 <= len(nro) <= MAX_IMAGE or nro[0x10:0x14] != b'NRO0':
+        raise ValueError('Authenticated publisher source is not an NRO image')
+    return nro
+
+
+def split_nro(nro: bytes) -> tuple[list[tuple[int,bytes]], dict[str, bytes], int]:
+    """Encore NroHeader + MOD0 + ASET offsets, with bounded extent checks."""
+    if len(nro) < 0x80 or nro[0x10:0x14] != b'NRO0':
+        raise ValueError('NRO0 header missing')
+    mod_offset, = struct.unpack_from('<I', nro, 0x4)
+    file_size, = struct.unpack_from('<I', nro, 0x18)
+    bss_size, = struct.unpack_from('<I', nro, 0x38)
+    if not 0x80 <= file_size <= len(nro) or file_size > MAX_IMAGE or bss_size > MAX_IMAGE:
+        raise ValueError('NRO code/BSS size malformed')
+    if mod_offset > file_size - 0x1c:
+        raise ValueError('NRO MOD0 location outside code image')
+    if nro[mod_offset:mod_offset+4] != b'MOD0':
+        raise ValueError('NRO missing original MOD0; cannot preserve module metadata')
+    segments, previous_end = [], 0
+    for i in range(3):
+        offset, size = struct.unpack_from('<II', nro, 0x20+i*8)
+        if (not size or offset < previous_end or offset > file_size or
+                size > file_size - offset or offset % 0x1000):
+            raise ValueError('NRO segment is out of bounds, overlapping or unaligned')
+        segments.append((offset, nro[offset:offset+size]))
+        previous_end = offset + size
+    if segments[0][0] != 0:
+        raise ValueError('NRO entry segment is not at offset zero')
+    if mod_offset >= segments[0][0] + len(segments[0][1]):
+        raise ValueError('NRO MOD0 not contained in text segment')
+    assets = {}
+    if file_size + 0x38 <= len(nro) and nro[file_size:file_size+4] == b'ASET':
+        for name, at in (('icon', 0x8), ('nacp', 0x18), ('romfs', 0x28)):
+            off, length = struct.unpack_from('<QQ', nro, file_size + at)
+            if length:
+                if (off < 0x38 or length > MAX_IMAGE or off > len(nro) - file_size or
+                        length > len(nro) - file_size - off):
+                    raise ValueError('ASET asset out of source bounds: ' + name)
+                assets[name] = nro[file_size+off:file_size+off+length]
+    return segments, assets, bss_size
+
+
+def nro_to_nso(nro: bytes) -> tuple[bytes, dict[str, bytes]]:
+    segments, assets, bss = split_nro(nro)
+    output = bytearray(0x100)
+    output[:4] = b'NSO0'
+    output[0x40:0x60] = hashlib.sha256(nro).digest()  # research fingerprint, not original build ID
+    for i,(location,body) in enumerate(segments):
+        if len(output) + len(body) > MAX_IMAGE:
+            raise ValueError('Converted NSO exceeds byte budget')
+        struct.pack_into('<IIII', output, 0x10+i*16,
+                         len(output), location, len(body), bss if i == 2 else 0)
+        struct.pack_into('<I', output, 0x60+i*4, len(body))
+        output[0xA0+i*0x20:0xC0+i*0x20] = hashlib.sha256(body).digest()
+        output.extend(body)
+    return bytes(output), assets
+
+
+def validate_nso(nso: bytes, nro: bytes) -> None:
+    original, _, bss = split_nro(nro)
+    if nso[:4] != b'NSO0':
+        raise ValueError('NSO format conversion failed')
+    if struct.unpack_from('<I',nso,0x3c)[0] != bss:
+        raise ValueError('Converted BSS mismatch')
+    for i,(location,segment) in enumerate(original):
+        offset,virt,size = struct.unpack_from('<III',nso,0x10+i*16)
+        if virt != location or size != len(segment) or nso[offset:offset+size] != segment:
+            raise ValueError('NSO segment altered original game code')
+
+
+def synthetic_npdm(guest_generation: str, game_index: int, generator: bytes) -> bytes:
+    """Unsigned research NPDM from pinned engine fixture, never publisher metadata."""
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td)/'source.py'
+        p.write_bytes(generator)
+        build = runpy.run_path(str(p))['synthetic_npdm']
+        meta = bytearray(build())
+    title_id = 0x0100000000010000 + game_index * 0x10000
+    struct.pack_into('<Q', meta, 0x90, title_id)
+    if guest_generation == 'NS1':
+        meta[0x140:0x240] = meta[0x440:0x540]
+        meta[0x180:0x190] = meta[0x480:0x490]
+        meta[0x440:0x540] = bytes(0x100)
+        struct.pack_into('<I', meta, 0x160, 0x40)
+        acid = 0x140
+    elif guest_generation == 'NS2':
+        acid = 0x440
+    else:
+        raise ValueError('Unknown generation')
+    struct.pack_into('<QQ',meta,acid+0x10,title_id,title_id)
+    return bytes(meta)
+
+
+def pack_pfs0(members: dict[str,bytes]) -> bytes:
+    if not 2 <= len(members) <= 8:
+        raise ValueError('Unbounded PFS0 member count')
+    table,names,data = bytearray(),bytearray(),bytearray()
+    for key in sorted(members):
+        content = members[key]
+        if not key.isascii() or not key or '/' in key or '\\' in key or '\x00' in key:
+            raise ValueError('Bad PFS0 filename')
+        if len(data) + len(content) > MAX_IMAGE:
+            raise ValueError('PFS0 image exceeds byte budget')
+        table += struct.pack('<QQII',len(data),len(content),len(names),0)
+        names += key.encode()+b'\x00'
+        data += content
+    return struct.pack('<4sIII',b'PFS0',len(members),len(names),0)+table+names+data
+
+
+def fetch_npdm_builder() -> bytes:
+    url = ('https://raw.githubusercontent.com/niakw/ProsperoEden-Encore/' + TOOL_REV +
+           '/tools/ns2/build_public_exefs_fixture.py')
+    with urllib.request.urlopen(url, timeout=30) as resp:
+        src = resp.read(16_384)
+    got = hashlib.sha1(b'blob '+str(len(src)).encode()+b'\x00'+src).hexdigest()
+    if got != TOOL_BLOB:
+        raise ValueError('Engine research NPDM source is not pinned')
+    return src
+
+
+def compress_lz4(nso: bytes) -> bytes:
+    lib = ctypes.CDLL('liblz4.so.1')
+    lib.LZ4_compressBound.argtypes = [ctypes.c_int]
+    lib.LZ4_compressBound.restype = ctypes.c_int
+    lib.LZ4_compress_default.argtypes = [ctypes.c_void_p,ctypes.c_void_p,ctypes.c_int,ctypes.c_int]
+    lib.LZ4_compress_default.restype = ctypes.c_int
+    out = bytearray(nso[:0x100])
+    struct.pack_into('<I',out,0xC,7)
+    for i in range(3):
+        off,_,size = struct.unpack_from('<III',nso,0x10+i*16)
+        source = nso[off:off+size]
+        capacity = lib.LZ4_compressBound(len(source))
+        dest = ctypes.create_string_buffer(capacity)
+        result = lib.LZ4_compress_default(source,dest,len(source),capacity)
+        if result <= 0:
+            raise ValueError('LZ4 compressor failed')
+        struct.pack_into('<I',out,0x10+i*16,len(out))
+        struct.pack_into('<I',out,0x60+i*4,result)
+        out.extend(dest.raw[:result])
+    return bytes(out)
+
+
+def convert_game(game: dict, builder: bytes, target: Path, index: int) -> dict:
+    nro = verified_download(game)
+    nso, assets = nro_to_nso(nro)
+    validate_nso(nso,nro)
+    npdm = synthetic_npdm(game['generation'], index, builder)
+    files = {'main':nso,'main.npdm':npdm}
+    if 'romfs' in assets:
+        files['game.romfs'] = assets['romfs']
+    if 'nacp' in assets:
+        files['control.nacp'] = assets['nacp']
+    pfs = pack_pfs0(files)
+    lz4 = compress_lz4(nso)
+    lz4nsp = pack_pfs0({**files,'main':lz4})
+    target.mkdir(parents=True,exist_ok=False)
+    paths = {'main.nso':nso,'main.lz4.nso':lz4,'main.nsp':pfs,'main.lz4.nsp':lz4nsp}
+    for name,payload in paths.items():
+        (target/name).write_bytes(payload)
+    meta = {
+        'id':game['id'],'generation':game['generation'],
+        'publisher_nro_sha256':digest(nro),'publisher_asset_sha256':game['sha256'],
+        'source_segments_equal':True,'aset_assets':{k:digest(v) for k,v in assets.items()},
+        'status':'STRUCTURAL_CONVERSION_ONLY',
+        'homebrew_abi':'NRO homebrew entry x0=ConfigEntry*, x1=-1; NSO main entry ABI is different',
+        'native_guest_boot':'NOT_TESTED','playability':'NOT_TESTED','PS5':'NOT_TESTED',
+        'outputs':{k:{'bytes':len(v),'sha256':digest(v)} for k,v in paths.items()}
+    }
+    (target/'conversion.json').write_text(json.dumps(meta,sort_keys=True,indent=2)+'\n')
+    return meta
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--root',type=Path,default=ROOT)
+    p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--family',choices=('all','ns1','ns2','crossgen'),default='all')
+    args=p.parse_args(argv)
+    if args.out.exists():
+        p.error('Output directory must not already exist')
+    source=json.loads((args.root/'games.json').read_text())
+    by_id={x['id']:x for x in source}
+    families={'ns1':['ns1-enigma'],'ns2':['ns2-izdoom'],
+              'crossgen':['ns1-buttonbreak','ns2-buttonbreak']}
+    ids=[g for family,values in families.items() if args.family in ('all',family) for g in values]
+    builder=fetch_npdm_builder()
+    args.out.mkdir(parents=True)
+    results=[]
+    for i,id_ in enumerate(CASE_IDS):
+        if id_ not in ids: continue
+        results.append(convert_game(by_id[id_],builder,args.out/id_,i))
+        print(json.dumps({'converted':id_,'outputs':list(results[-1]['outputs'])}),flush=True)
+    summary={'converted':len(results),'runtime_boot_proven':0,'PS5_boot_proven':0,
+             'families':args.family,'outcomes':results}
+    (args.out/'matrix-report.json').write_text(json.dumps(summary,indent=2)+'\n')
+    print(json.dumps({'converted':len(results),'structural_only':True,'out':str(args.out)}))
+    return 0
+
+
+if __name__=='__main__':
+    raise SystemExit(main())
