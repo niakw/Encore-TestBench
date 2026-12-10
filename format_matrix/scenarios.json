@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "budget": {
-    "max_scenarios": 8,
+    "max_scenarios": 9,
     "max_parallel": 1,
     "max_seconds_each": 40
   },
-  "policy": "8 bounded launches, 4 new-format and 4 retained controls; no pool mutation; NUP/KIP/ZBIC structural receipts never imply playable guest.",
+  "policy": "9 bounded launches: original eight controls retained plus one selected NS2 post-menu attempt; no pool mutation and no gameplay assertion from input receipts alone.",
   "scenarios": [
     {
       "id": "buttonbreak-zbic-nsp-vulkan",
@@ -102,6 +102,18 @@
       "timeout": 20,
       "purpose": "Actual standalone ExeFS main + research NPDM, NS2 null renderer",
       "suite": "new-format"
+    },
+    {
+      "id": "izdoom-nsp-fourth-confirm",
+      "game": "ns2-izdoom",
+      "file": "main.nsp",
+      "backend": "vulkan",
+      "players": 1,
+      "pad": "confirm-four",
+      "xvfb": "1280x720",
+      "timeout": 36,
+      "purpose": "Original IZDOOM A/Plus controls: fourth A selects difficulty after the confirmed menu; test first in-level scene rather than the old menu screen. Host-only input, not a bypass.",
+      "suite": "post-menu"
     }
   ],
   "not_probed_host_only": [

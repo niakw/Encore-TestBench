@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/ProsperoEden-Encore
-          ref: ef5f076065bd712de76e7ceb1a6419216c6363fc
+          ref: 318b578a1dc9d3d549581b63dea2e5f4bd4a4c71
           path: engine
           fetch-depth: 0  # Engine's R revision derives from full first-parent history.
           persist-credentials: false
@@ -101,7 +101,7 @@ jobs:
       - name: Execute each renderer/HID/two-user case once
         env:
           ONLY_GENERATION: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[format-ns1-only]') && 'NS1' || 'all' }}
-          ONLY_SUITE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[nsp-romfs-causal]') && 'nsp-romfs-causal' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-format-return]') && 'ns2-format-return' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[route-next]') && 'route-next' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[extended-formats]') || contains(github.event.head_commit.message, '[romfs-restoration]')) && 'new-format' || 'all'))) }}
+          ONLY_SUITE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[post-menu]') && 'post-menu' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nsp-romfs-causal]') && 'nsp-romfs-causal' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-format-return]') && 'ns2-format-return' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[route-next]') && 'route-next' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[extended-formats]') || contains(github.event.head_commit.message, '[romfs-restoration]')) && 'new-format' || 'all')))) }}
         run: |
           set -euo pipefail
           ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
