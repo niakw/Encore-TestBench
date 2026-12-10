@@ -9,6 +9,8 @@ import argparse
 import hashlib
 import json
 import os
+import signal
+import shutil
 from pathlib import Path
 import re
 import subprocess
@@ -128,11 +130,16 @@ def run_case(s,source,runtime,out):
             env['EDEN_HOST_CAPTURE_AFTER_PAD_STIMULUS']='confirm'
         elapsed=None
         with stdout.open('wb') as o,stderr.open('wb') as e:
+            # Kill the complete xvfb-run -> shell -> guest process group after
+            # a bounded timeout. Killing only the wrapper leaves live guests.
+            process=subprocess.Popen(cmd,cwd=work,env=env,stdout=o,stderr=e,
+                                     start_new_session=True)
             try:
-                code=subprocess.run(cmd,cwd=work,env=env,stdout=o,stderr=e,
-                                    timeout=s['timeout'],check=False).returncode
+                code=process.wait(timeout=s['timeout'])
                 timed_out=False
             except subprocess.TimeoutExpired:
+                os.killpg(process.pid,signal.SIGKILL)
+                process.wait(timeout=10)
                 code=None
                 timed_out=True
         elapsed=round(time.monotonic()-started,3)
@@ -145,9 +152,24 @@ def run_case(s,source,runtime,out):
                    'core_shutdown','core_destroyed']
         reached=[name for name in lifecycle if name+'\tPASS' in output]
         status=('TIMEOUT' if timed_out else
-                'GUEST_EXIT_'+str(code) if code not in (0,None) else
-                'HOST_EXIT_0')
+                'RUNTIME_EXIT_'+str(code) if code not in (0,None) else
+                'RUNTIME_EXIT_0')
+        generation_match=re.search(r'EDEN_HOST_PROCESS_GENERATION switch2=(0|1)',errors)
+        observed_gen=('NS2' if generation_match.group(1)=='1' else 'NS1') if generation_match else None
+        # Preserve bounded raw diagnostics for classification of the FIRST
+        # failing milestone. No second diagnostic replay or unbounded logs.
+        case_dir=out/s['id']
+        case_dir.mkdir(parents=True,exist_ok=False)
+        for file,name in ((stdout,'stdout.log'),(stderr,'stderr.log'),
+                          (work/'user/log/eden_log.txt','guest.log')):
+            if file.is_file() and not file.is_symlink():
+                with file.open('rb') as src, (case_dir/name).open('wb') as dst:
+                    shutil.copyfileobj(src,dst,length=1 << 20) if file.stat().st_size <= 1 << 20 else dst.write(src.read(1 << 20))
+        frame=work/'host-frame.ppm'
+        if frame.is_file() and not frame.is_symlink() and 0 < frame.stat().st_size <= 3_000_000:
+            shutil.copyfile(frame,case_dir/'host-frame.ppm')
         return {'id':s['id'],'game':s['game'],'generation':receipt['generation'],
+                'observed_process_generation':observed_gen,
                 'format':s['file'],'backend':s['backend'],'players':s['players'],
                 'pad':s['pad'],'duration_s':elapsed,'exit_code':code,
                 'status':status,'image':image,'lifecycle_reached':reached,
@@ -164,10 +186,16 @@ def main():
     parser.add_argument('--runtime',type=Path)
     parser.add_argument('--out',type=Path)
     parser.add_argument('--plan',action='store_true')
+    parser.add_argument('--only-generation',choices=('all','NS1','NS2'),default='all')
     args=parser.parse_args()
     plan=validate_plan(args.root)
+    scenarios=[s for s in plan['scenarios']
+               if args.only_generation=='all' or
+               s['game'].startswith(args.only_generation.lower()+'-')]
+    if not scenarios:
+        parser.error('No scenarios for requested generation')
     if args.plan:
-        print(json.dumps({'status':'PLAN_VALID','scenarios':len(plan['scenarios']),
+        print(json.dumps({'status':'PLAN_VALID','scenarios':len(scenarios),
                           'unavailable_host_settings':plan['not_probed_host_only']},indent=2))
         return 0
     if not args.runtime or not args.source or not args.out:
@@ -177,7 +205,7 @@ def main():
         parser.error('canonical headless runtime missing or not executable')
     args.out.mkdir(parents=True,exist_ok=False)
     results=[]
-    for s in plan['scenarios']:
+    for s in scenarios:
         try:
             result=run_case(s,args.source.resolve(),runtime,args.out)
         except (OSError,ValueError,subprocess.SubprocessError) as error:
