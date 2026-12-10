@@ -3768,9 +3768,32 @@
       "generation": "NS2",
       "repo": "Cerebral-Context/DevilutionX",
       "url": "https://github.com/Cerebral-Context/DevilutionX",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns2-devilutionx",
-      "note": "Publisher's vSwitch-2-port Ounce NRO and upstream public spawn.mpq demo pinned independently (33,746,527 and 25,448,219 bytes). Legitimate data-only Linux test; runnable game scene and PS5 remain unverified."
+      "note": "Publisher's vSwitch-2-port Ounce NRO and upstream public spawn.mpq demo pinned independently (33,746,527 and 25,448,219 bytes). Legitimate data-only Linux test; runnable game scene and PS5 remain unverified.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns2-devilutionx",
+        "runtime": "linux_vulkan",
+        "run_id": 48486890486,
+        "run_attempt": 1,
+        "artifact_id": 16373700588,
+        "source_pair": {
+          "engine": "96dc21aa3b79a4ee60159587389c539f18946be8",
+          "vendor": "d17eac64e152a598a04f787dc1431dd19fd31cfd",
+          "testbench": "f6a14eecbbd7e33b155eb8af4ddd5503c81ae839"
+        },
+        "guest_sha256": "a359e948c6940bec70bc6b619bedf5e676717093aaa07dee5af64adf24f397ff",
+        "frame_sha256": "ad6829a76dc0e9b0389d6512ea6066f9b6aa867340780d84f1278b90d46cb431",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48486890486",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "asset_external_archive_sha256": "64427cd7c1ba904eaa2e0031c16a6b136d0ecef9abc888c5ff8344b459356e38",
+        "asset_external_member_sha256": "64427cd7c1ba904eaa2e0031c16a6b136d0ecef9abc888c5ff8344b459356e38",
+        "asset_external_target": "switch/spawn.mpq"
+      }
     }
   ]
 }
