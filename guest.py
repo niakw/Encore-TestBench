@@ -263,9 +263,13 @@ def ns2_host_input_plan(game: dict, scope: str):
     if game.get("generation") != "NS2":
         raise ValueError("NS2 host input plan requires an NS2 guest")
     after_title = scope == "ns2-after-splash"
+    post_profile = game.get("post_title_input_profile")
+    if post_profile not in (None, "gameplay"):
+        raise ValueError("Unreviewed native post-title input profile")
     explicit = game["id"] == "ns2-buttonbreak" or game.get("host_input_probe") is True
     diagnostic_only = game["id"] == "ns2-cavestory"
-    return ("late" if after_title else (explicit or diagnostic_only),
+    return (("gameplay-late" if post_profile == "gameplay" else "late")
+            if after_title else (explicit or diagnostic_only),
             after_title or explicit)
 
 

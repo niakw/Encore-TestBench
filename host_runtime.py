@@ -1784,6 +1784,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
     case["host_players"] = host_players
     if input_probe == "gameplay" and expected_generation != "NS1":
         raise ValueError("NS1 after-splash gameplay probe cannot alter NS2")
+    if input_probe == "gameplay-late" and expected_generation != "NS2":
+        raise ValueError("Late NS2 gameplay probe requires an NS2 guest")
     if capture_after_pad and not input_probe:
         raise ValueError("Post-input capture requires real host PadRead stimulus")
     if nxlink_capture and expected_generation != "NS1":
@@ -1791,7 +1793,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
     if input_probe:
         case["host_pad_stimulus"] = (
             "One bounded A/Up/Right host PadRead sequence, avoiding Plus-to-exit"
-            if input_probe == "gameplay" else
+            if input_probe in ("gameplay", "gameplay-late") else
             "One bounded Plus/A/A mock PadRead sequence; guest reception unverified")
     started = time.monotonic()
     log = out / (case["id"] + ".log")
@@ -1870,9 +1872,9 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     if input_probe:
                         # Reuse the native Pad -> guest NPad publication path;
                         # a late title-transition witness changes only timing.
-                        mode = "confirm-late" if input_probe == "late" else "confirm"
+                        mode = "confirm-late" if input_probe in ("late", "gameplay-late") else "confirm"
                         command = f'export EDEN_HOST_PAD_STIMULUS={mode}; ' + command
-                        if input_probe == "gameplay":
+                        if input_probe in ("gameplay", "gameplay-late"):
                             # Keep the existing guest NPad proof enabled in
                             # vendor; change only the host's test button schedule.
                             command = 'export EDEN_HOST_PAD_GAMEPLAY=1; ' + command
@@ -2009,7 +2011,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 guest_log, b"EDEN_HOST_GUEST_HID_EDGE buttons=")
                             case["host_pad_input_path"] = ns2_host_pad_stimulus_receipt(
                                 mock_receipts, guest_receipts,
-                                profile="gameplay" if input_probe == "gameplay" else "confirm")
+                                profile="gameplay" if input_probe in ("gameplay", "gameplay-late") else "confirm")
                         except (OSError, ValueError) as error:
                             case.setdefault("diagnostic_capture_errors", []).append(
                                 "Host NPad input path: " + str(error)[:250])
@@ -2092,7 +2094,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                 raise ValueError("Paired post-input capture lacks complete native PadRead sequence")
             published = {int(edge["rising"], 16) for edge in evidence.get("guest_hid_edges", [])
                          if edge["first_applet_written"]}
-            if input_probe == "gameplay":
+            if input_probe in ("gameplay", "gameplay-late"):
                 required = {0x1, 0x2000, 0x4000}
                 description = "Host PadRead A/Up/Right and guest NPad A/Up/Right"
             else:

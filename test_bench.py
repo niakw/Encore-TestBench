@@ -902,11 +902,18 @@ class Gate(unittest.TestCase):
     def test_ns2_specialized_nro_loader_retains_post_title_hid_contract(self):
         # The earlier NCES run reproduced a menu because its special-case
         # loader never passed host input or capture-after-pad to the runtime.
-        nces = {"id": "ns2-nces", "generation": "NS2"}
+        nces = {"id": "ns2-nces", "generation": "NS2",
+                "post_title_input_profile": "gameplay"}
         cave = {"id": "ns2-cavestory", "generation": "NS2"}
         button = {"id": "ns2-buttonbreak", "generation": "NS2"}
         other = {"id": "ns2-ringracers", "generation": "NS2"}
-        self.assertEqual(ns2_host_input_plan(nces, "ns2-after-splash"), ("late", True))
+        self.assertEqual(ns2_host_input_plan(nces, "ns2-after-splash"), ("gameplay-late", True))
+        self.assertEqual(ns2_host_input_plan(
+            dict(nces, post_title_input_profile=None), "ns2-after-splash"),
+            ("late", True))
+        with self.assertRaisesRegex(ValueError, "Unreviewed native"):
+            ns2_host_input_plan(dict(nces, post_title_input_profile="unsafe"),
+                                "ns2-after-splash")
         self.assertEqual(ns2_host_input_plan(nces, "ns2-graphics"), (False, False))
         self.assertEqual(ns2_host_input_plan(cave, "ns2-graphics"), (True, False))
         self.assertEqual(ns2_host_input_plan(button, "ns2-graphics"), (True, True))

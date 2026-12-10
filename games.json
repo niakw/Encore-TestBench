@@ -62,7 +62,8 @@
     "size": 22086845,
     "url": "https://github.com/PennyLoafer5/nces-switch2/releases/download/release/nces-switch2.nro",
     "sha256": "92325e17e71faa6d8f74a9e941c0b82b19118b31d0024c2131ebd3ec6b8fa384",
-    "diagnostic_priority": false
+    "diagnostic_priority": false,
+    "post_title_input_profile": "gameplay"
   },
   {
     "id": "ns2-buttonbreak",
