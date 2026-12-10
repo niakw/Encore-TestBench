@@ -169,6 +169,37 @@ class Gate(unittest.TestCase):
         self.assertEqual(archive_extraction_limits({"id": "tiny"}, 256),
                          (256 * 1024 * 1024, 512 * 1024 * 1024, 4096))
 
+    def test_late_ns1_title_stage_requires_reviewed_distinct_proofs(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
+                     if e.get("witness_id")}
+        expected = {"ns1-switchfunkin", "ns1-supertuxkart"}
+        selected = select_scope_games(ROOT, manifest, scope="ns1-late-title")
+        self.assertEqual({game["id"] for game in selected}, expected)
+        for gid in expected:
+            entry = catalogue[gid]
+            require_validation(entry)
+            self.assertTrue(entry["post_title_pending"])
+            self.assertIsNone(entry.get("post_title_observation"))
+            self.assertEqual(entry["post_input_observation"]["run_id"], 48490470601)
+            self.assertEqual(entry["post_input_observation"]["artifact_id"], 16374068813)
+            self.assertEqual(entry["post_input_observation"]["host_padread_steps"],
+                             [1, 2, 3])
+            self.assertFalse(entry["post_input_observation"]["full_gameplay"])
+        kart = catalogue["ns1-supertuxkart"]
+        self.assertEqual(kart["splash_only_observation"]["proof"]["run_id"],
+                         48488782049)
+        self.assertEqual(kart["validation"]["run_id"], 48490470601)
+        self.assertNotEqual(
+            kart["splash_only_observation"]["proof"]["frame_sha256"],
+            kart["validation"]["frame_sha256"])
+        self.assertEqual(kart["post_input_observation"]["classification"],
+                         "PROFILE_SETUP_TEXT_MISSING")
+        self.assertEqual(catalogue["ns1-switchfunkin"]["post_input_observation"]
+                         ["classification"], "TITLE_PRESS_ENTER")
+        self.assertFalse(catalogue["ns1-enigma"].get("post_title_pending", False))
+        self.assertFalse(catalogue["ns2-devilutionx"].get("post_title_pending", False))
+
     def test_uzdoom_self_contained_ns2_freedoom_joins_live_gpu_witnesses(self):
         games = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)

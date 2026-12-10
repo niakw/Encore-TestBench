@@ -260,7 +260,7 @@ def main():
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--host-report", type=Path)
     p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics",
-                                     "ns1-after-splash", "ns2-after-splash"), default="full")
+                                     "ns1-after-splash", "ns2-after-splash", "ns1-late-title"), default="full")
     args = p.parse_args()
     focused = args.scope != "full"
     # The prior 30-second NS2 witness reached QueueBuffer only at its deadline.
@@ -531,16 +531,20 @@ def main():
                     # the original host PadRead, then waits for a new compositor
                     # callback AFTER the last stimulus. A changed screenshot is
                     # evidence of progression, not by itself gameplay completion.
-                    post_input_probe = args.scope in ("ns1-gdx", "ns1-after-splash")
+                    post_input_probe = args.scope in ("ns1-gdx", "ns1-after-splash",
+                                                      "ns1-late-title")
                     if post_input_probe:
-                        item["capture_stage"] = "post-pad-stimulus"
+                        item["capture_stage"] = ("late-post-title-pad-stimulus"
+                                                 if args.scope == "ns1-late-title"
+                                                 else "post-pad-stimulus")
                     observe_vulkan_frame(engine, out, data,
                                          Path(retained.name)/(game["id"]+".nro"), item,
                                          samples=1, title=game["name"],
                                          setup=stage_external or stage_archive or stage_sidecar,
                                          expected_generation="NS1",
                                          host_players=game.get("host_players", 1),
-                                         input_probe=(game["id"] == "ns1-buttonbreak" or post_input_probe),
+                                         input_probe=("late" if args.scope == "ns1-late-title" else
+                                                      (game["id"] == "ns1-buttonbreak" or post_input_probe)),
                                          capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_probe),
                                          nxlink_capture=(args.scope == "ns1-gdx" or
                                                          game.get("capture_nxlink") is True),

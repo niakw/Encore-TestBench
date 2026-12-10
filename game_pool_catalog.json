@@ -338,7 +338,7 @@
       "generation": "NS1",
       "repo": "supertuxkart/stk-code",
       "url": "https://github.com/supertuxkart/stk-code",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-supertuxkart",
       "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified.",
       "splash_only_observation": {
@@ -363,7 +363,66 @@
           "full_gameplay": false,
           "ps5_validated": false
         }
-      }
+      },
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-supertuxkart",
+        "runtime": "linux_vulkan",
+        "run_id": 48490470601,
+        "run_attempt": 1,
+        "artifact_id": 16374068813,
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "3444440cf35d5dd915e687a2611705ef608abf31"
+        },
+        "guest_sha256": "ebeac802b820d915ac1583c14eaac5ac0008337ecf1d203ccf3a6b90552d330a",
+        "frame_sha256": "4169fee8aad72665ef33077443a31b3912559afb4d8d1b54f5a1c61c6a0681c3",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48490470601",
+        "scope": "Human-reviewed genuine player/profile selection UI captured after guest NPad Plus/A/A. Some labels are missing. Initial loading-only image remains rejected. Not real gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "first_frame_review": {
+        "run_id": 48490470601,
+        "artifact_id": 16374068813,
+        "classification": "PROFILE_SETUP_UI_WITH_MISSING_LABELS",
+        "original_ppm_sha256": "4169fee8aad72665ef33077443a31b3912559afb4d8d1b54f5a1c61c6a0681c3",
+        "summary": "Human-reviewed 1280x720 Vulkan capture after host PadRead and guest NPad publication: real profile/player selection UI, orange tabs, globe/player icons, blank gray profile fields, cancel/confirm buttons. Entire text layer missing; not gameplay. Earlier checkered-flag loading-only screen remains explicitly rejected.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "post_input_pending": false,
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "PROFILE_SETUP_TEXT_MISSING",
+        "scene_observed": "A profile/player configuration dialog with recognizable controls but absent text; no kart, circuit or game scene. Original loading-only PPM was not a first-game-image proof.",
+        "run_id": 48490470601,
+        "artifact_id": 16374068813,
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "3444440cf35d5dd915e687a2611705ef608abf31"
+        },
+        "guest_sha256": "ebeac802b820d915ac1583c14eaac5ac0008337ecf1d203ccf3a6b90552d330a",
+        "frame_sha256": "4169fee8aad72665ef33077443a31b3912559afb4d8d1b54f5a1c61c6a0681c3",
+        "observed_duration_seconds": 20.56,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "proof_scope": "One genuine Vulkan screenshot after NPad publication. Menu was reached, but input consumption, text fidelity, gameplay, sustained frames and PS5/RADV are unverified.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "post_title_pending": true
     },
     {
       "number": 13,
@@ -3381,7 +3440,36 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_input_pending": true
+      "post_input_pending": false,
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "TITLE_PRESS_ENTER",
+        "scene_observed": "Fully rendered Friday Night Funkin' logo with readable cyan 'Press Enter to Begin' prompt on black; the previous real warning ('flashing lights') was bypassed, but the musical menus and gameplay were not reached.",
+        "run_id": 48490470601,
+        "artifact_id": 16374068813,
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "3444440cf35d5dd915e687a2611705ef608abf31"
+        },
+        "guest_sha256": "0218c0ce831e5640e2e8dbabdf2ce88af1d5e850e956b1edd5b656a506b2097a",
+        "frame_sha256": "9f8f6c389ed6aba4af28082a5d95655daf3b6c4601c51d7c067d46f8656a7055",
+        "observed_duration_seconds": 22.18,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "proof_scope": "One genuine Vulkan screenshot after NPad publication; title progressed beyond photosensitivity warning. Which input caused transition, gameplay, sustained frames and PS5/RADV unverified.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "post_title_pending": true
     },
     {
       "number": 75,

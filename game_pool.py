@@ -190,7 +190,7 @@ def select_games(root, runnable, focused=False, rotation=0):
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
     if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns2-after-splash",
-                      "ns1-gdx", "ns1-graphics", "ns1-after-splash"):
+                      "ns1-gdx", "ns1-graphics", "ns1-after-splash", "ns1-late-title"):
         raise ValueError("Invalid TestBench scope")
     if scope == "ns2-after-splash":
         # A reviewed NS2 first frame retires its graphical witness, not its
@@ -227,6 +227,26 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
                                and entry.get("post_input_pending") is True))]
         if not candidates:
             raise ValueError("No unfinished NS1 post-splash witnesses")
+        return candidates
+    if scope == "ns1-late-title":
+        # Separate, single bounded follow-up after the game's actual title
+        # or player-selection UI was visually reviewed. Never erase the
+        # earlier post-input evidence or rerun an already recorded transition.
+        registered = {e["witness_id"]: e for e in load_catalog(root)
+                      if e.get("witness_id")}
+        candidates = []
+        for game in runnable:
+            if game.get("generation") != "NS1":
+                continue
+            entry = registered.get(game.get("id"))
+            if (entry and entry["state"] == "validated"
+                    and entry.get("post_input_observation") is not None
+                    and entry.get("post_title_pending") is True
+                    and entry.get("post_title_observation") is None):
+                require_validation(entry)
+                candidates.append(game)
+        if not candidates:
+            raise ValueError("No reviewed NS1 post-title input witnesses pending")
         return candidates
     if scope == "ns1-gdx":
         # Explicit follow-up AFTER authenticated first-frame qualification.
