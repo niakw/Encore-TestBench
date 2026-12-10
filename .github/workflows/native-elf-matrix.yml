@@ -1,0 +1,130 @@
+name: Eden Encore — original ELF to NSO/NSP cross-generation
+run-name: Genuine publisher ELF — two games, NS1 and NS2
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'format_matrix/native_elf.py'
+      - 'format_matrix/test_native_elf.py'
+      - '.github/workflows/native-elf-matrix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: encore-authentic-elf
+  cancel-in-progress: false
+
+jobs:
+  conversions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: StrongEnough295/ButtonBreakSwitch
+          ref: 2b03e5d7b1fd140d7a426de534876dd4aa1a04ce
+          path: publisher-ns1
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: StrongEnough295/ButtonBreakSwitch2
+          ref: 26170a0d993bd2bf4aa34c54e1d9bb5631ff9d7d
+          path: publisher-ns2
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: switchbrew/switch-tools
+          ref: 22756068dd0ed6ff9734c59cb4f99ebd3f62555b
+          path: switch-tools
+          persist-credentials: false
+      - name: Verify native ELF preflight gates
+        run: python3 -B -m unittest format_matrix.test_native_elf -v
+      - name: Compile pinned official elf2nso (host only)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends liblz4-dev
+          cc -O2 -Wall -Wextra switch-tools/src/elf2nso.c \
+            switch-tools/src/sha256.c -llz4 -o /tmp/encore-official-elf2nso
+      - name: Produce and verify two original ELF-derived NSO and NSP
+        run: |
+          set -euo pipefail
+          python3 -B format_matrix/native_elf.py build \
+            --src-ns1 publisher-ns1 --src-ns2 publisher-ns2 \
+            --elf2nso /tmp/encore-official-elf2nso \
+            --out authentic-elf-build
+      - name: Preserve ELF-derived authentic conversions
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eden-official-elf-variants
+          path: authentic-elf-build/
+          if-no-files-found: warn
+          retention-days: 7
+
+  guest:
+    needs: conversions
+    if: ${{ needs.conversions.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: eden-official-elf-variants
+          path: authentic-elf-build
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: niakw/ProsperoEden-Encore
+          ref: 9a6aa57c70ea5f605216cf15b44dcaa05db205ea
+          path: engine
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact active engine/vendor gitlink
+        run: |
+          set -euo pipefail
+          test "$(git -C engine rev-parse HEAD)" = "9a6aa57c70ea5f605216cf15b44dcaa05db205ea"
+          git -C engine submodule update --init -- vendor
+          test "$(git -C engine/vendor rev-parse HEAD)" = "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87"
+      - name: Host packages only, no PS5 build
+        run: bash install/setup.sh host
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/encore-testbench/ccache
+          key: linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-${{ github.run_id }}
+          restore-keys: |
+            linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-
+            linux-ccache-v1-ubuntu24-${{ runner.arch }}-
+      - name: Link single canonical host guest runtime
+        working-directory: engine
+        run: |
+          set -euo pipefail
+          export CCACHE_DIR="$HOME/.cache/encore-testbench/ccache"
+          export CCACHE_BASEDIR="$HOME" CCACHE_COMPILERCHECK=content CCACHE_MAXSIZE=2G
+          export CMAKE_C_COMPILER_LAUNCHER="$(command -v ccache)"
+          export CMAKE_CXX_COMPILER_LAUNCHER="$(command -v ccache)"
+          bash tools/build-headless-host.sh --runtime-only
+          test -x build/headless-host/eden-headless
+      - name: One real NSP guest per generation
+        run: |
+          set -euo pipefail
+          ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD"
+          python3 -B format_matrix/native_elf.py run \
+            --source authentic-elf-build \
+            --runtime engine/build/headless-host/eden-headless \
+            --out authentic-elf-guest-results
+      - name: Preserve raw guest capture and bounded logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eden-official-elf-guest-results
+          path: authentic-elf-guest-results/
+          if-no-files-found: warn
+          retention-days: 7
