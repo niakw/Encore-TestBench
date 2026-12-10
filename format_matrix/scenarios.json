@@ -5,7 +5,7 @@
     "max_parallel": 1,
     "max_seconds_each": 40
   },
-  "policy": "9 bounded launches: original eight controls retained plus one selected NS2 post-menu attempt; no pool mutation and no gameplay assertion from input receipts alone.",
+  "policy": "9 bounded launches: eight existing controls retained plus one NS2 post-level D-pad forward witness; previous E1M1 proof archived; no title-specific runtime bypass, no gameplay assertion from mock input alone.",
   "scenarios": [
     {
       "id": "buttonbreak-zbic-nsp-vulkan",
@@ -104,15 +104,15 @@
       "suite": "new-format"
     },
     {
-      "id": "izdoom-nsp-fourth-confirm",
+      "id": "izdoom-nsp-level-forward",
       "game": "ns2-izdoom",
       "file": "main.nsp",
       "backend": "vulkan",
       "players": 1,
-      "pad": "confirm-four",
+      "pad": "confirm-four-move",
       "xvfb": "1280x720",
       "timeout": 36,
-      "purpose": "Original IZDOOM A/Plus controls: fourth A selects difficulty after the confirmed menu; test first in-level scene rather than the old menu screen. Host-only input, not a bypass.",
+      "purpose": "Authenticated IZDOOM NS2 E1M1 already captured after +/A/A/A. Press D-pad Up for 1.2s via real host PadRead, then capture the new scene and compare to baseline. Neither a mock receipt nor a changed image alone proves sustained gameplay.",
       "suite": "post-menu"
     }
   ],

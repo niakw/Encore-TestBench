@@ -46,7 +46,7 @@ def validate_plan(root=ROOT):
             raise ValueError('Unsupported backend or pad count')
         if s['players']==2 and s['game'].startswith('ns2-'):
             raise ValueError('NS2 two pad host route not qualified')
-        if s['pad'] not in ('neutral','confirm','confirm-four') or s['xvfb']!='1280x720':
+        if s['pad'] not in ('neutral','confirm','confirm-four','confirm-four-move') or s['xvfb']!='1280x720':
             raise ValueError('Unsupported input/surface scenario')
         if not 10<=s['timeout']<=cap['max_seconds_each']<=40:
             raise ValueError('Scenario timeout exceeds budget')
@@ -174,7 +174,7 @@ def run_case(s,source,runtime,out):
         env.pop('EDEN_HOST_CAPTURE_AFTER_PAD_STIMULUS',None)
         if s['players']==2:
             env['EDEN_HOST_MOCK_SIGNED_IN_USERS']='2'
-        if s['pad'] in ('confirm','confirm-four'):
+        if s['pad'] in ('confirm','confirm-four','confirm-four-move'):
             env['EDEN_HOST_PAD_STIMULUS']=s['pad']
             env['EDEN_HOST_CAPTURE_AFTER_PAD_STIMULUS']='confirm'
         elapsed=None
@@ -224,6 +224,8 @@ def run_case(s,source,runtime,out):
                 'status':status,'image':image,'lifecycle_reached':reached,
                 'host_mock_pad_steps':list(native_edges),
                 'host_pad_stimulus_delivered':host_events['pad_steps']==(
+                    [(1,'plus'),(2,'a'),(3,'a'),(4,'a'),(5,'up')]
+                    if s['pad']=='confirm-four-move' else
                     [(1,'plus'),(2,'a'),(3,'a'),(4,'a')]
                     if s['pad']=='confirm-four' else
                     [(1,'plus'),(2,'a'),(3,'a')]),

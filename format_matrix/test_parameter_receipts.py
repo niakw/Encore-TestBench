@@ -27,6 +27,25 @@ class HostEventCapture(unittest.TestCase):
             self.assertTrue(x['capture_varied'])
             self.assertEqual(x['present_returns'],1)
 
+
+    def test_post_level_up_edge_is_collected_from_stderr(self):
+        with tempfile.TemporaryDirectory() as td:
+            out=Path(td)/'stdout.log'
+            err=Path(td)/'stderr.log'
+            out.write_bytes(b'EDEN_HOST_FRAME stage=renderer_raw_pixels mapped=1 valid=1 varied=1\\n'.replace(b'\\n',b'\n'))
+            err.write_bytes(
+                b'EDEN_HOST_PROCESS_GENERATION switch2=1\n' +
+                b''.join(
+                    f'EDEN_HOST_PAD_STIMULUS stage=mock_read step={index} button={button}\n'.encode()
+                    for index,button in enumerate(('plus','a','a','a','up'),1)
+                )
+            )
+            evidence=bench.scan_runtime_events((out,err))
+            self.assertEqual(evidence['process_generation'],'NS2')
+            self.assertEqual(evidence['pad_steps'],
+                             [(1,'plus'),(2,'a'),(3,'a'),(4,'a'),(5,'up')])
+            self.assertTrue(evidence['raw_pixels_varied'])
+
     def test_conflicting_generation_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             out=Path(td)/'stdout.log'
