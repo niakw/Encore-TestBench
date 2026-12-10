@@ -20,16 +20,16 @@
       "suite": "new-format"
     },
     {
-      "id": "enigma-nup-vulkan",
-      "game": "ns1-enigma",
+      "id": "buttonbreak-nup-vulkan",
+      "game": "ns1-buttonbreak",
       "file": "main.nup",
       "backend": "vulkan",
       "players": 1,
       "pad": "neutral",
       "xvfb": "1280x720",
       "timeout": 26,
-      "purpose": "Actual NUP v1 TOC/exefs snapshot, separate NS1 ABI proof",
-      "suite": "new-format"
+      "purpose": "NS1 NUP program entry, actual guest draw and faithful text",
+      "suite": "route-next"
     },
     {
       "id": "izdoom-pfs0-vulkan",
@@ -44,16 +44,16 @@
       "suite": "legacy-param"
     },
     {
-      "id": "izdoom-nup-vulkan",
-      "game": "ns2-izdoom",
-      "file": "main.nup",
+      "id": "buttonbreak-nx-pad",
+      "game": "ns1-buttonbreak",
+      "file": "main.nx",
       "backend": "vulkan",
       "players": 1,
-      "pad": "neutral",
+      "pad": "confirm",
       "xvfb": "1280x720",
       "timeout": 26,
-      "purpose": "Actual NUP v1 NS2 program snapshot, no NRO ABI conversion",
-      "suite": "new-format"
+      "purpose": "NS1 NXAR real program snapshot then three distinct input edges and post-input render",
+      "suite": "route-next"
     },
     {
       "id": "buttonbreak-ns1-nsp-pad",
