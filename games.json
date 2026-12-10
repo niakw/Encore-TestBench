@@ -1054,5 +1054,29 @@
     "source_git_blob_sha1": "69314f8930358d17c08b39ea7283e93069357cd6",
     "diagnostic_hold": true,
     "diagnostic_priority": true
+  },
+  {
+    "id": "ns2-devilutionx",
+    "name": "DevilutionX — Diablo shareware",
+    "generation": "NS2",
+    "repo": "Cerebral-Context/DevilutionX",
+    "license": "DevilutionX GPL-3.0 engine; separately lawfully downloaded publicly released Diablo shareware game data",
+    "asset_id": 769360855,
+    "size": 33746527,
+    "url": "https://github.com/Cerebral-Context/DevilutionX/releases/download/Switch-2-port/devilutionx.nro",
+    "sha256": "a359e948c6940bec70bc6b619bedf5e676717093aaa07dee5af64adf24f397ff",
+    "nro_sd_target": "switch/devilutionx.nro",
+    "asset_external": {
+      "url": "https://github.com/diasurgical/devilutionx-assets/releases/download/v5/spawn.mpq",
+      "size": 25448219,
+      "sha256": "64427cd7c1ba904eaa2e0031c16a6b136d0ecef9abc888c5ff8344b459356e38",
+      "member": null,
+      "member_size": 25448219,
+      "member_sha256": "64427cd7c1ba904eaa2e0031c16a6b136d0ecef9abc888c5ff8344b459356e38",
+      "target": "switch/spawn.mpq",
+      "magic": "MPQ\u001a"
+    },
+    "note": "Experimental publisher libounce NRO and original project-hosted shareware spawn.mpq each SHA-256-pinned from GitHub release assets. No retail DIABDAT.MPQ; external data staged only inside Linux TestBench SD. No first frame or gameplay claimed.",
+    "diagnostic_priority": true
   }
 ]

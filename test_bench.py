@@ -16,7 +16,8 @@ from host_runtime import services_exefs, validate_exefs_receipt, classify_game_o
 from game_pool import load_catalog, select_games, select_scope_games, require_proof, require_validation, FOCUSED_GAME_LIMIT, RECEIPTS, GATES
 from retire_passed import retire_verified
 from frame_evidence import qualifies_frame
-from guest import guest_suite_status
+from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parent
 
@@ -191,6 +192,52 @@ class Gate(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     unpack_official_archive(bad, {"id": "ns1-bad"}, path)
 
+    def test_direct_mpq_shareware_staged_beside_verified_ns2_nro(self):
+        # Exercise the actual generic SD staging owner without a download.
+        # The real release is independently size/SHA pinned in games.json.
+        raw = b"MPQ\\x1a".encode().decode("unicode_escape").encode("latin-1") + b"shareware-data"
+        sha = hashlib.sha256(raw).hexdigest()
+        asset = {
+            "url": "https://example.invalid/spawn.mpq", "size": len(raw),
+            "sha256": sha, "member": None, "member_size": len(raw),
+            "member_sha256": sha, "target": "switch/spawn.mpq",
+            "magic": "MPQ\\x1a".encode().decode("unicode_escape"),
+        }
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            original = root / "ns2-test.nro"
+            original.write_bytes(b"NRO0-demo-verified")
+            game = {"id": "ns2-test", "nro_sd_target": "switch/devilutionx.nro",
+                    "asset_external": asset}
+            item = {}
+            with patch("guest.fetch_pinned", return_value=raw):
+                setup = stage_verified_external_sd_nro(game, item, root)
+            work = root / "run"
+            nro = setup(work)
+            self.assertEqual(nro.read_bytes(), original.read_bytes())
+            self.assertEqual(
+                (work / "user/sdmc/switch/spawn.mpq").read_bytes(), raw)
+            self.assertEqual(item["asset_external_member_sha256"], sha)
+            self.assertEqual(item["asset_external_archive_sha256"], sha)
+            with patch("guest.fetch_pinned", return_value=raw):
+                for invalid in (
+                    dict(asset, magic="IWAD"),
+                    dict(asset, member_size=len(raw) + 1),
+                    dict(asset, member_sha256="0" * 64),
+                    dict(asset, target="../spawn.mpq"),
+                ):
+                    with self.assertRaises(ValueError):
+                        prepare_external_game_asset(invalid, root / "bad")
+                for bad_path in ("../outside.nro", "switch/../escape.nro",
+                                 "sdmc:/switch/a.nro", "switch/asset.txt"):
+                    with self.assertRaises(ValueError):
+                        stage_verified_external_sd_nro(
+                            dict(game, nro_sd_target=bad_path), {}, root)
+                with self.assertRaises(ValueError):
+                    stage_verified_external_sd_nro(
+                        dict(game, nro_sd_target="switch/spawn.mpq"),
+                        {}, root)
+
     def test_replenished_corpus_seven_ns1_and_new_ns2_are_real_candidates(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
@@ -235,6 +282,19 @@ class Gate(unittest.TestCase):
             self.assertTrue(asset["target"].endswith(member))
             self.assertEqual(len(asset["sha256"]), 64)
             self.assertEqual(len(asset["member_sha256"]), 64)
+        # New NS2 libounce game uses the same authentic input and renderer
+        # oracle, and lawful shareware data is independent of its NRO.
+        demo = next(g for g in manifest if g["id"] == "ns2-devilutionx")
+        self.assertEqual(demo["nro_sd_target"], "switch/devilutionx.nro")
+        self.assertEqual(demo["asset_external"]["target"], "switch/spawn.mpq")
+        self.assertIsNone(demo["asset_external"]["member"])
+        self.assertEqual(demo["asset_external"]["magic"], "MPQ\\x1a".encode().decode("unicode_escape"))
+        self.assertEqual(demo["asset_external"]["sha256"],
+                         demo["asset_external"]["member_sha256"])
+        self.assertEqual(catalogue[demo["id"]]["state"], "active")
+        self.assertEqual({g["id"] for g in select_scope_games(
+            ROOT, manifest, scope="ns2-graphics")}, {"ns2-devilutionx"})
+
         # Reopening an older held NRO is legitimate only when the catalog
         # records its original failure and the changed native owner/SHAs.
         for gid in ("ns1-nxquake2", "ns1-nxengine"):

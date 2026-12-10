@@ -3729,6 +3729,18 @@
       "repo": "SwitchGDX/switch-gdx",
       "url": "https://github.com/SwitchGDX/switch-gdx",
       "state": "candidate"
+    },
+    {
+      "number": 92,
+      "id": "g092",
+      "name": "DevilutionX — Diablo shareware (Switch 2)",
+      "kind": "game",
+      "generation": "NS2",
+      "repo": "Cerebral-Context/DevilutionX",
+      "url": "https://github.com/Cerebral-Context/DevilutionX",
+      "state": "active",
+      "witness_id": "ns2-devilutionx",
+      "note": "Publisher's vSwitch-2-port Ounce NRO and upstream public spawn.mpq demo pinned independently (33,746,527 and 25,448,219 bytes). Legitimate data-only Linux test; runnable game scene and PS5 remain unverified."
     }
   ]
 }

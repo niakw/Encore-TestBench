@@ -173,20 +173,32 @@ def prepare_external_game_asset(asset, folder):
     if (asset.get("source_md5") and
             hashlib.md5(raw_archive).hexdigest() != asset["source_md5"]):
         raise ValueError("External shareware publisher MD5 mismatch")
-    with zipfile.ZipFile(io.BytesIO(raw_archive)) as bundle:
-        matches = [z for z in bundle.infolist() if z.filename == asset["member"]]
-        if len(matches) != 1:
-            raise ValueError("External game-data member missing or duplicated")
-        member = matches[0]
-        if (member.is_dir() or stat.S_IFMT(member.external_attr >> 16)
-                not in (0, stat.S_IFREG)
-                or (asset.get("member_size") is not None
-                    and member.file_size != asset["member_size"])
-                or member.file_size < 12 or member.file_size > 64 * 1024 * 1024):
-            raise ValueError("Unexpected external game-data member geometry")
-        with bundle.open(member) as stream:
-            raw = stream.read(member.file_size + 1)
-    if (len(raw) != member.file_size or
+    if asset.get("member") is None:
+        # Official shareware releases can provide the MPQ/WAD directly rather
+        # than inside ZIP. Still bound the size, independently pin its digest,
+        # and verify the magic before exposing it to guest SD.
+        raw = raw_archive
+        member_size = len(raw)
+        if (asset.get("member_size") is not None
+                and member_size != asset["member_size"]):
+            raise ValueError("Direct shareware asset size mismatch")
+    else:
+        with zipfile.ZipFile(io.BytesIO(raw_archive)) as bundle:
+            matches = [z for z in bundle.infolist() if z.filename == asset["member"]]
+            if len(matches) != 1:
+                raise ValueError("External game-data member missing or duplicated")
+            member = matches[0]
+            member_size = member.file_size
+            if (member.is_dir() or stat.S_IFMT(member.external_attr >> 16)
+                    not in (0, stat.S_IFREG)
+                    or (asset.get("member_size") is not None
+                        and member_size != asset["member_size"])):
+                raise ValueError("Unexpected external game-data member geometry")
+            with bundle.open(member) as stream:
+                raw = stream.read(member_size + 1)
+    if not 12 <= member_size <= 64 * 1024 * 1024:
+        raise ValueError("Unexpected external game-data member geometry")
+    if (len(raw) != member_size or
             hashlib.sha256(raw).hexdigest() != asset["member_sha256"]):
         raise ValueError("External game-data member SHA-256 mismatch")
     if raw[:4] != asset["magic"].encode("ascii"):
@@ -195,6 +207,51 @@ def prepare_external_game_asset(asset, folder):
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(raw)
     return hashlib.sha256(raw_archive).hexdigest(), hashlib.sha256(raw).hexdigest()
+
+
+def stage_verified_external_sd_nro(game, item, retained_root):
+    """Prepare a pinned public data file beside a separately pinned SD NRO.
+
+    Unlike a mock, the returned setup feeds the real Linux guest runtime.
+    This is data-driven for any new NS2 homebrew with a declared SD location,
+    and never rewrites guest bytes or creates per-title emulator exceptions.
+    """
+    relative = game.get("nro_sd_target")
+    if (not isinstance(relative, str) or not relative
+            or "\\" in relative or ":" in relative
+            or relative.startswith("/")
+            or PurePosixPath(relative).parts[0] != "switch"
+            or any(p in (".", "..") for p in PurePosixPath(relative).parts)
+            or not relative.lower().endswith(".nro")):
+        raise ValueError("Invalid pinned guest NRO SD destination")
+    asset = game["asset_external"]
+    if relative.casefold() == asset["target"].casefold():
+        raise ValueError("Game data cannot replace its verified NRO")
+    original = retained_root / (game["id"] + ".nro")
+    if not original.is_file():
+        raise ValueError("Verified original NRO missing from retained corpus")
+    external_root = retained_root / (game["id"] + "-external")
+    (item["asset_external_archive_sha256"],
+     item["asset_external_member_sha256"]) = prepare_external_game_asset(
+         asset, external_root)
+
+    def stage(work):
+        destination = work / "user/sdmc" / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(original, destination)
+        shutil.copytree(external_root, work / "user/sdmc", dirs_exist_ok=True)
+        with destination.open("rb") as actual, original.open("rb") as verified:
+            if (hashlib.file_digest(actual, "sha256").digest() !=
+                    hashlib.file_digest(verified, "sha256").digest()):
+                raise ValueError("Externally-staged NRO changed")
+        return destination
+
+    item["stage_contract"] = (
+        "Publisher-pinned NRO copied to sdmc:/" + relative +
+        "; independently SHA-pinned lawful shareware data at sdmc:/" +
+        asset["target"] + "; authentic guest runtime, no PS5 claim")
+    return stage
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -489,10 +546,22 @@ def main():
                 # Vulkan guest-image oracle, not the legacy Null-renderer
                 # lifecycle check. Unknown titles need no game-specific
                 # emulator patches; missing game data stays a failed witness.
+                stage_ns2 = stage_archive
+                if game.get("asset_external") is not None:
+                    try:
+                        stage_ns2 = stage_verified_external_sd_nro(
+                            game, item, Path(retained.name))
+                    except urllib.error.URLError as exc:
+                        item["reason"] = "Official shareware data unavailable: " + str(exc)
+                        continue
+                    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
+                        item.update(status="FAIL",
+                                    reason="Pinned NS2 shareware data invalid: " + str(exc))
+                        continue
                 observe_vulkan_frame(engine, out, data,
                                      Path(retained.name)/(game["id"]+".nro"), item,
                                      samples=1, title=game["name"],
-                                     setup=stage_archive,
+                                     setup=stage_ns2,
                                      expected_generation="NS2",
                                      # Explicitly bound host inputs distinguish a
                                      # guest sitting on a disclaimer or menu from a
