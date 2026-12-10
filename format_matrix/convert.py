@@ -13,6 +13,7 @@ import io
 import json
 from pathlib import Path
 import runpy
+import shutil
 import struct
 import tempfile
 import urllib.request
@@ -309,15 +310,30 @@ def main(argv=None):
     nx_writer=pinned_nx_writer()
     args.out.mkdir(parents=True)
     results=[]
+    failures=[]
     for i,id_ in enumerate(CASE_IDS):
         if id_ not in ids: continue
-        results.append(convert_game(by_id[id_],builder,nx_writer,args.out/id_,i))
-        print(json.dumps({'converted':id_,'outputs':list(results[-1]['outputs'])}),flush=True)
-    summary={'converted':len(results),'runtime_boot_proven':0,'PS5_boot_proven':0,
-             'families':args.family,'outcomes':results}
+        target=args.out/id_
+        try:
+            result=convert_game(by_id[id_],builder,nx_writer,target,i)
+            results.append(result)
+            print(json.dumps({'converted':id_,'outputs':list(result['outputs'])}),flush=True)
+        except (ValueError, KeyError, OSError, zipfile.BadZipFile) as error:
+            # A broken upstream release or unsupported image must not
+            # suppress the other three independently authenticated games.
+            if target.exists():
+                shutil.rmtree(target)
+            failure={'game':id_,'status':'BLOCKED_NOT_CONVERTED',
+                     'reason':str(error)[:450]}
+            failures.append(failure)
+            print(json.dumps(failure),flush=True)
+    summary={'converted':len(results),'blocked':len(failures),
+             'runtime_boot_proven':0,'PS5_boot_proven':0,
+             'families':args.family,'outcomes':results,'failures':failures}
     (args.out/'matrix-report.json').write_text(json.dumps(summary,indent=2)+'\n')
-    print(json.dumps({'converted':len(results),'structural_only':True,'out':str(args.out)}))
-    return 0
+    print(json.dumps({'converted':len(results),'blocked':len(failures),
+                      'structural_only':True,'out':str(args.out)}))
+    return 0 if len(results)==len(ids) else 1
 
 
 if __name__=='__main__':
