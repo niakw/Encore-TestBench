@@ -135,11 +135,15 @@ def synthetic_npdm(guest_generation: str, game_index: int, generator: bytes) -> 
     title_id = 0x0100000000010000 + game_index * 0x10000
     struct.pack_into('<Q', meta, 0x90, title_id)
     if guest_generation == 'NS1':
-        meta[0x140:0x240] = meta[0x440:0x540]
-        meta[0x180:0x190] = meta[0x480:0x490]
+        # The real maintained NPDM parser checks a legacy 0x200-byte
+        # signature/key prefix: body = acid_offset (0x140) + 0x200.
+        # Switch 2 instead uses the 0x300 prefix. Both offsets are
+        # relative to the same declared ACID container, not the file start.
+        meta[0x340:0x440] = meta[0x440:0x540]
         meta[0x440:0x540] = bytes(0x100)
-        struct.pack_into('<I', meta, 0x160, 0x40)
-        acid = 0x140
+        # FAC now lives at 0x380: relative to ACID container 0x140.
+        struct.pack_into('<I', meta, 0x360, 0x240)
+        acid = 0x340
     elif guest_generation == 'NS2':
         acid = 0x440
     else:
