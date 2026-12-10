@@ -1338,11 +1338,11 @@ def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text, *, profile="confi
     if profile not in expected:
         raise ValueError("Unreviewed host pad input profile")
     mock = re.findall(
-        r"^EDEN_HOST_PAD_STIMULUS stage=mock_read step=(\\d+) button=([a-z]+)$",
+        r"^EDEN_HOST_PAD_STIMULUS stage=mock_read step=(\d+) button=([a-z]+)$",
         stderr_text, re.MULTILINE)
     published = re.findall(
         r"EDEN_HOST_GUEST_HID_EDGE buttons=([0-9A-Fa-f]{16})"
-        r" rising=([0-9A-Fa-f]{16}) sample=(\\d+) wrote=(true|false|1|0)",
+        r" rising=([0-9A-Fa-f]{16}) sample=(\d+) wrote=(true|false|1|0)",
         guest_log_text)
     if len({step for step, _ in mock}) != len(mock):
         raise ValueError("Duplicated mock pad stimulus step")

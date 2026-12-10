@@ -64,11 +64,11 @@ class Gate(unittest.TestCase):
         # The publisher's 2048 exits on Plus. A/Up/Right uses the same
         # real NPad publication, and must not validate missing right input.
         mock = "".join(
-            f"EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button={button}\\n"
+            f"EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button={button}\n"
             for i,button in enumerate(("a", "up", "right"),1))
         guest = "".join(
             "[ 18.101] Service.HID <Info> EDEN_HOST_GUEST_HID_EDGE "
-            f"buttons={mask:016X} rising={mask:016X} sample={100+i} wrote=true\\n"
+            f"buttons={mask:016X} rising={mask:016X} sample={100+i} wrote=true\n"
             for i,mask in enumerate((0x1, 0x2000, 0x4000),1))
         proof = ns2_host_pad_stimulus_receipt(mock, guest, profile="gameplay")
         self.assertEqual(proof["mock_read_steps"], [1, 2, 3])
