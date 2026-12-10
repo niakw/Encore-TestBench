@@ -932,7 +932,29 @@ class Gate(unittest.TestCase):
         self.assertEqual(nces_receipt["artifact_id"], 16438139299)
         self.assertEqual(nces_receipt["failure"], "NO_HOST_PAD_STIMULUS")
         self.assertTrue(catalog["ns2-nces"]["post_input_pending"])
-        self.assertIsNone(catalog["ns2-nces"].get("post_input_observation"))
+        # The newer authentic post-title attempt did reach A/Up/Right in
+        # shared NPad memory, but rendering had already stopped well BEFORE
+        # these inputs. Never erase this timeout or mistake the historical
+        # missing-stimulus issue for the later renderer stall.
+        observation = catalog["ns2-nces"]["post_input_observation"]
+        self.assertEqual(observation["run_id"], 48628979741)
+        self.assertEqual(observation["artifact_id"], 16445512935)
+        self.assertEqual(observation["status"], "TIMEOUT")
+        self.assertEqual(observation["classification"],
+                         "NATIVE_GPU_PROGRESS_HALTS_BEFORE_POST_TITLE_INPUT")
+        self.assertEqual(observation["host_mock_pad_steps"], [1, 2, 3])
+        self.assertEqual(observation["guest_npad_published_rising"],
+                         ["0x1", "0x2000", "0x4000"])
+        self.assertEqual(observation["vi2_renderer_present_return_before_stall"], 11)
+        self.assertEqual(observation["gpu_syncpoint"],
+                         {"id": 1, "last_submitted_target": 26,
+                          "last_guest_query": 26, "last_retired_query": 24})
+        self.assertEqual(observation["first_frame_preserved_from_run"],
+                         catalog["ns2-nces"]["validation"]["run_id"])
+        self.assertLess(observation["gpu_first_stall_guest_time_s"], 26)
+        self.assertTrue(observation["causal_retest_required"])
+        self.assertFalse(observation["full_gameplay"])
+        self.assertFalse(observation["ps5_validated"])
 
     def test_ns2_post_title_scope_preserves_first_frame_and_requires_pending(self):
         manifest = json.loads((ROOT / "games.json").read_text())
