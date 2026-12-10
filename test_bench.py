@@ -52,11 +52,11 @@ class Gate(unittest.TestCase):
 
     def test_game_pool_all_91_and_conservative_runtime_selection(self):
         catalogue = load_catalog(ROOT)
-        self.assertEqual(len(catalogue), 91)
-        self.assertEqual(sum(e["kind"] == "game" for e in catalogue), 82)
+        self.assertEqual(len(catalogue), 92)
+        self.assertEqual(sum(e["kind"] == "game" for e in catalogue), 83)
         self.assertEqual(sum(e["kind"] == "technical" for e in catalogue), 9)
         self.assertEqual(sum(e["generation"] == "NS1" and e["kind"] == "game" for e in catalogue), 70)
-        self.assertEqual(sum(e["generation"] == "NS2" and e["kind"] == "game" for e in catalogue), 12)
+        self.assertEqual(sum(e["generation"] == "NS2" and e["kind"] == "game" for e in catalogue), 13)
         self.assertFalse(any(e["state"] == "graduated" for e in catalogue))
         manifest = json.loads((ROOT / "games.json").read_text())
         active = {e["witness_id"] for e in catalogue if e["state"] == "active"}
@@ -195,13 +195,13 @@ class Gate(unittest.TestCase):
     def test_direct_mpq_shareware_staged_beside_verified_ns2_nro(self):
         # Exercise the actual generic SD staging owner without a download.
         # The real release is independently size/SHA pinned in games.json.
-        raw = b"MPQ\\x1a".encode().decode("unicode_escape").encode("latin-1") + b"shareware-data"
+        raw = b"MPQ\x1a" + b"shareware-data"
         sha = hashlib.sha256(raw).hexdigest()
         asset = {
             "url": "https://example.invalid/spawn.mpq", "size": len(raw),
             "sha256": sha, "member": None, "member_size": len(raw),
             "member_sha256": sha, "target": "switch/spawn.mpq",
-            "magic": "MPQ\\x1a".encode().decode("unicode_escape"),
+            "magic": "MPQ\x1a",
         }
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

@@ -1,0 +1,46 @@
+name: Verify official Enigma Switch archive SHA256 and SD layout
+on:
+  push:
+    paths:
+      - .github/workflows/enigma-archive-pin.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  enigma-archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Verify the exact GitHub 1.16 Switch release and print provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 --max-time 300 --silent --show-error \
+            -o /tmp/enigma_1.16_switch.zip \
+            'https://github.com/rsn8887/Enigma/releases/download/1.16/enigma_1.16_switch.zip'
+          python3 - <<'PY'
+          import hashlib, json, os, stat, zipfile
+          path = "/tmp/enigma_1.16_switch.zip"
+          expected_size = 76358156
+          if os.path.getsize(path) != expected_size:
+              raise SystemExit("Unexpected publisher ZIP size")
+          with open(path, "rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          with zipfile.ZipFile(path) as archive:
+              files = archive.infolist()
+              nros = [x.filename for x in files if x.filename.lower().endswith(".nro")]
+              unpacked = sum(x.file_size for x in files)
+              unsafe = [x.filename for x in files if
+                        x.filename.startswith("/") or "\\\\" in x.filename or
+                        ".." in x.filename.split("/") or
+                        stat.S_IFMT(x.external_attr >> 16) not in
+                        (0, stat.S_IFDIR, stat.S_IFREG)]
+              if len(nros) != 1 or unsafe:
+                  raise SystemExit("Unsafe or ambiguous Enigma release ZIP")
+              print("ENIGMA_OFFICIAL_ARCHIVE_PIN " + json.dumps({
+                  "source": "rsn8887/Enigma release 1.16 enigma_1.16_switch.zip",
+                  "asset_id": 37357355, "size": expected_size, "sha256": digest,
+                  "nro_members": nros, "files": len(files), "expanded_bytes": unpacked,
+                  "sample_members": [x.filename for x in files[:12]]
+              }, sort_keys=True))
+          PY
