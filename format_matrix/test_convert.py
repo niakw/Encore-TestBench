@@ -103,7 +103,9 @@ class FormatConversionGates(unittest.TestCase):
         source=b'''def synthetic_npdm():\n    a=bytearray(0x600)\n    a[:4]=b"META"\n    a[0x440:0x444]=b"ACID"\n    a[0x480]=1\n    return bytes(a)\n'''
         ns1=convert.synthetic_npdm('NS1',0,source)
         ns2=convert.synthetic_npdm('NS2',1,source)
-        self.assertEqual(ns1[0x140:0x144],b'ACID')
+        self.assertEqual(ns1[0x340:0x344],b'ACID')
+        self.assertEqual(struct.unpack_from('<I',ns1,0x360)[0],0x240)
+        self.assertNotEqual(ns1[0x140:0x144],b'ACID')
         self.assertNotEqual(ns1[0x440:0x444],b'ACID')
         self.assertEqual(ns2[0x440:0x444],b'ACID')
         self.assertNotEqual(struct.unpack_from('<Q',ns1,0x90)[0],
