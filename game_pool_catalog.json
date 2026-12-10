@@ -518,6 +518,7 @@
       "url": "https://github.com/RedTopper/Super-Haxagon",
       "state": "validated",
       "witness_id": "ns1-haxagon",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-haxagon",
@@ -549,6 +550,7 @@
       "url": "https://github.com/TechMaster85/bouncy_brawl",
       "state": "validated",
       "witness_id": "ns1-bouncy-brawl",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-bouncy-brawl",
@@ -773,6 +775,7 @@
       "url": "https://github.com/TooTallNate/switch-2048",
       "state": "validated",
       "witness_id": "ns1-tootall-2048",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-tootall-2048",
@@ -1097,6 +1100,7 @@
       "url": "https://github.com/SwitchGDX/Klooni1010-SwitchGDX",
       "state": "validated",
       "witness_id": "ns1-klooni",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-klooni",
@@ -1147,6 +1151,7 @@
       "url": "https://github.com/BernardoGiordano/2048",
       "state": "validated",
       "witness_id": "ns1-2048",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "host-runtime-vulkan-frame",
@@ -1303,6 +1308,7 @@
       "url": "https://github.com/Saaaahil/shiromino",
       "state": "validated",
       "witness_id": "ns1-shiromino",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-shiromino",
@@ -1334,6 +1340,7 @@
       "url": "https://github.com/ev-wilt/SDL-Snake-Switch",
       "state": "validated",
       "witness_id": "ns1-sdl-snake",
+      "post_input_pending": true,
       "binary_provenance": {
         "publisher": "GitHub repository-tracked NRO at immutable author commit",
         "commit": "643556b1ac331ca7b7da2fb6f09da0f9ad36b83b",
@@ -1385,6 +1392,7 @@
       "url": "https://github.com/TheKgg/switch-pong",
       "state": "validated",
       "witness_id": "ns1-pong",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-pong",
@@ -1606,6 +1614,7 @@
       "url": "https://github.com/LiquidFenrir/Connect-4-Dual-Edition",
       "state": "validated",
       "witness_id": "ns1-connect4",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-connect4",
@@ -3396,6 +3405,7 @@
       "url": "https://github.com/SwitchGDX/Bomberman-SwitchGDX",
       "state": "validated",
       "witness_id": "ns1-bomberman-gdx",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-bomberman-gdx",
