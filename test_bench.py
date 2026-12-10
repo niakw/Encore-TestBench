@@ -175,6 +175,36 @@ class Gate(unittest.TestCase):
             self.assertEqual((Path(temp) /
                 "ns1-store-archive-stage/sdmc/switch/game/data/level.dat").read_bytes(),
                 b"level")
+            # Original SuperTuxKart 1.5 Switch release ships /stk-data
+            # beside /switch/stk.nro. Misplacing it inside /switch/ causes the
+            # guest FileManager to exit before its first draw.
+            kart = bundle({"switch/stk.nro": nro,
+                           "stk-data/supertuxkart.1.5": b"version",
+                           "stk-data/textures/texture.png": b"texture"})
+            kart_manifest = next(g for g in json.loads(
+                (ROOT / "games.json").read_text()) if g["id"] == "ns1-supertuxkart")
+            raw, staged = unpack_official_archive(
+                kart, kart_manifest, path)
+            self.assertEqual(raw, nro)
+            self.assertEqual(staged, "switch/stk.nro")
+            self.assertEqual(
+                (Path(temp) / "ns1-supertuxkart-archive-stage/sdmc/"
+                 "stk-data/supertuxkart.1.5").read_bytes(), b"version")
+            self.assertFalse((Path(temp) / "ns1-supertuxkart-archive-stage/sdmc/"
+                              "switch/ns1-supertuxkart/stk-data").exists())
+            for wrong in (
+                bundle({"switch/stk.nro": nro, "outside.txt": b"unapproved"}),
+                bundle({"switch/stk.nro": nro, "../stk-data/escape": b"unsafe"}),
+                bundle({"switch/stk.nro": nro, "stk-data/../../../evil": b"unsafe"}),
+            ):
+                with self.assertRaises(ValueError):
+                    unpack_official_archive(
+                        wrong, kart_manifest, Path(temp) / "bad.nro")
+            with self.assertRaises(ValueError):
+                unpack_official_archive(
+                    kart, dict(kart_manifest, archive_sd_roots=["switch"]),
+                    Path(temp) / "bad.nro")
+
             # Publisher layouts with a root NRO must not accidentally hide
             # its resources behind an invented per-game directory.
             flat = bundle({"opentyrian.nro": nro, "data/level.dat": b"level"})

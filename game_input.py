@@ -173,6 +173,20 @@ def unpack_official_archive(archive, game, retained_path):
                        first.lower() not in ("switch", "sdmc") and
                        all(parts[0] == first for _, parts in records))
         def relative_sd_path(parts):
+            if game.get("archive_sd_prefix") == "publisher-root":
+                # Some complete homebrew SD packages have the game-data
+                # directory alongside switch/, not underneath it. Preserve
+                # only the exact root directories declared for the verified
+                # publisher ZIP; never synthesize an emulator-specific path.
+                roots = game.get("archive_sd_roots")
+                if (not isinstance(roots, list) or not roots
+                        or len(roots) != len(set(roots))
+                        or any(not isinstance(root, str) or not root
+                               or "/" in root or "\\" in root or ":" in root
+                               or root in (".", "..") for root in roots)
+                        or "switch" not in roots or parts[0] not in roots):
+                    raise ValueError("Invalid publisher SD root inventory")
+                return PurePosixPath(*parts)
             if game.get("archive_sd_prefix") == "sd":
                 if (len(parts) < 3 or parts[0] != "sd" or
                         parts[1] not in ("switch", "atmosphere")):
@@ -207,10 +221,13 @@ def unpack_official_archive(archive, game, retained_path):
         nro = None
         for member, parts in records:
             relative = relative_sd_path(parts)
-            allow_atmosphere = game.get("archive_sd_prefix") == "sd"
+            prefix = game.get("archive_sd_prefix")
+            allowed_roots = (tuple(game["archive_sd_roots"])
+                             if prefix == "publisher-root" else
+                             ("switch", "atmosphere") if prefix == "sd" else
+                             ("switch",))
             if (not relative.parts or
-                    relative.parts[0].lower() not in (
-                        ("switch", "atmosphere") if allow_atmosphere else ("switch",))
+                    relative.parts[0] not in allowed_roots
                     or relative.as_posix().casefold() in paths):
                 raise ValueError("Archive SD layout collision or invalid root")
             paths.add(relative.as_posix().casefold())

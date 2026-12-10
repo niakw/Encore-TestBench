@@ -1163,6 +1163,11 @@
     "sha256": "12d7c0c5d9dde2953270df5938b515ad3aebd4c049b39aebc2a866a403affb84",
     "archive": "zip",
     "diagnostic_priority": true,
-    "note": "Official Switch ZIP v1.5 pinned with publisher SHA-256; original SD data preserved, large archive checked with bounded inventory; gameplay and PS5 not demonstrated."
+    "note": "Official Switch ZIP v1.5 pinned with publisher SHA-256; original SD data preserved, large archive checked with bounded inventory; gameplay and PS5 not demonstrated. Upstream switch/make.sh produces SD root stk-data/ alongside switch/stk.nro; preserve these paths exactly.",
+    "archive_sd_prefix": "publisher-root",
+    "archive_sd_roots": [
+      "switch",
+      "stk-data"
+    ]
   }
 ]
