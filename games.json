@@ -1120,7 +1120,9 @@
     "sha256": "f8ee9fdbb015dd516141382b25f6dd3a2d82c26119f6a92f2156b55eec169f8d",
     "archive": "zip",
     "diagnostic_priority": true,
-    "note": "Exact publisher Ounce NRO and resources packaged in SD switch/ounsu. Account/network not required for initial rendering; do not send real credentials; no gameplay claimed."
+    "note": "Exact publisher Ounce NRO and resources packaged in SD switch/ounsu. Account/network not required for initial rendering; do not send real credentials; no gameplay claimed.",
+    "diagnostic_hold": true,
+    "diagnostic_hold_reason": "NO_GUEST_FRAME: Authenticated custom NativeAOT/Linux-syscall-wrapper Ounce NRO exited before a Vulkan image; runtime failure in #48486890486, 9.69s; last observed graphics worker/nvhost TSG. Not proven emulator root cause."
   },
   {
     "id": "ns1-funkinnx",
@@ -1149,7 +1151,9 @@
     "sha256": "0c1b2a5952b74024cd86d5f774a86c01dcee582f655ceac343f4519fc17406bc",
     "archive": "zip",
     "diagnostic_priority": true,
-    "note": "Official whole SD-root Ounce release with game data, pinned SHA-256, no additional retail assets. Larger archive processed with finite file and expansion budgets."
+    "note": "Official whole SD-root Ounce release with game data, pinned SHA-256, no additional retail assets. Larger archive processed with finite file and expansion budgets.",
+    "diagnostic_hold": true,
+    "diagnostic_hold_reason": "VI2_BLACK_TIMEOUT: Authenticated Ounce release reached VI2 compositions but original GPU source stayed uniform; Linux runtime timeout after 61.31s in #48486890486. Upstream syncpoint id 192 retirement remains unverified."
   },
   {
     "id": "ns1-supertuxkart",
@@ -1169,5 +1173,20 @@
       "switch",
       "stk-data"
     ]
+  },
+  {
+    "id": "ns2-uzdoom",
+    "name": "UZDoom NX2 + Freedoom Phase 1/2",
+    "generation": "NS2",
+    "repo": "DidierSardine/UZDoom-NX2",
+    "license": "GPL-3.0 UZDoom Switch2 port; publisher-bundled BSD-style Freedoom IWADs",
+    "asset_id": 784258554,
+    "size": 54037132,
+    "url": "https://github.com/DidierSardine/UZDoom-NX2/releases/download/v0.1.4/UZDoom-NX2-0.1.4.zip",
+    "sha256": "477f65b7a85bc35994556466e04b5a9177f17249d32dfcf48c1b195ea6ef07d8",
+    "archive": "zip",
+    "diagnostic_priority": true,
+    "host_input_probe": true,
+    "note": "Publisher's v0.1.4 SD root ZIP includes authenticated NRO at sdmc:/switch/uzdoom-nx2/uzdoom-nx2.nro and freeware Freedoom Phase 1/2 IWADs at sdmc:/switch/uzdoom-nx2/iwads/. Entire ZIP SHA256 from release API. No commercial IWAD, no game-specific C++ behavior, no first-frame/gameplay/PS5 claim."
   }
 ]

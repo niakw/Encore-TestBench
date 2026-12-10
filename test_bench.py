@@ -52,11 +52,11 @@ class Gate(unittest.TestCase):
 
     def test_game_pool_all_registered_and_conservative_runtime_selection(self):
         catalogue = load_catalog(ROOT)
-        self.assertEqual(len(catalogue), 92)
-        self.assertEqual(sum(e["kind"] == "game" for e in catalogue), 83)
+        self.assertEqual(len(catalogue), 93)
+        self.assertEqual(sum(e["kind"] == "game" for e in catalogue), 84)
         self.assertEqual(sum(e["kind"] == "technical" for e in catalogue), 9)
         self.assertEqual(sum(e["generation"] == "NS1" and e["kind"] == "game" for e in catalogue), 70)
-        self.assertEqual(sum(e["generation"] == "NS2" and e["kind"] == "game" for e in catalogue), 13)
+        self.assertEqual(sum(e["generation"] == "NS2" and e["kind"] == "game" for e in catalogue), 14)
         self.assertFalse(any(e["state"] == "graduated" for e in catalogue))
         manifest = json.loads((ROOT / "games.json").read_text())
         active = {e["witness_id"] for e in catalogue if e["state"] == "active"}
@@ -107,7 +107,21 @@ class Gate(unittest.TestCase):
                 # A reviewed image retires a game from first-frame repeats;
                 # it must carry the original auditable runtime receipt.
                 require_validation(catalog[gid])
-            self.assertFalse(item.get("diagnostic_hold", False))
+            if gid in ("ns2-ounsu", "ns2-ringracers"):
+                # Both failed their first independent integrated NS2 run.
+                # Hold only these proved cases, preserving the original case
+                # IDs, run, artifact and source pair for future causal fixes.
+                self.assertTrue(item.get("diagnostic_hold"))
+                receipt = catalog[gid]["diagnostic_hold_observation"]
+                self.assertEqual(receipt["run_id"], 48486890486)
+                self.assertEqual(receipt["artifact_id"], 16373700588)
+                self.assertEqual(receipt["case_id"], gid)
+                self.assertEqual(receipt["engine_sha"],
+                                 "96dc21aa3b79a4ee60159587389c539f18946be8")
+                self.assertEqual(receipt["vendor_sha"],
+                                 "d17eac64e152a598a04f787dc1431dd19fd31cfd")
+            else:
+                self.assertFalse(item.get("diagnostic_hold", False))
         ns1_eligible = {g["id"] for g in games
                         if g["generation"] == "NS1"
                         and catalog[g["id"]]["state"] == "active"
@@ -142,6 +156,24 @@ class Gate(unittest.TestCase):
             2 * 1024 * 1024 * 1024)
         self.assertEqual(archive_extraction_limits({"id": "tiny"}, 256),
                          (256 * 1024 * 1024, 512 * 1024 * 1024, 4096))
+
+    def test_uzdoom_self_contained_ns2_freedoom_joins_live_gpu_witnesses(self):
+        games = json.loads((ROOT / "games.json").read_text())
+        catalogue = {e["witness_id"]: e for e in load_catalog(ROOT)
+                     if e.get("witness_id")}
+        game = next(g for g in games if g["id"] == "ns2-uzdoom")
+        self.assertEqual(game["archive"], "zip")
+        self.assertEqual(game["size"], 54037132)
+        self.assertEqual(game["sha256"],
+                         "477f65b7a85bc35994556466e04b5a9177f17249d32dfcf48c1b195ea6ef07d8")
+        self.assertEqual(game["generation"], "NS2")
+        self.assertEqual(catalogue[game["id"]]["state"], "active")
+        self.assertTrue(game["host_input_probe"])
+        self.assertNotIn("asset_external", game)
+        self.assertNotIn("diagnostic_hold", game)
+        selected = select_scope_games(ROOT, games, scope="ns2-graphics")
+        self.assertEqual({g["id"] for g in selected}, {"ns2-uzdoom"})
+        self.assertTrue(all(g["generation"] == "NS2" for g in selected))
 
     def test_publisher_zip_staging_keeps_sidecars_and_rejects_unsafe_layout(self):
         import io
