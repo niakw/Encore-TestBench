@@ -931,7 +931,10 @@ class Gate(unittest.TestCase):
         self.assertEqual(nces_receipt["run_id"], 48617545314)
         self.assertEqual(nces_receipt["artifact_id"], 16438139299)
         self.assertEqual(nces_receipt["failure"], "NO_HOST_PAD_STIMULUS")
-        self.assertTrue(catalog["ns2-nces"]["post_input_pending"])
+        self.assertFalse(catalog["ns2-nces"]["post_input_pending"])
+        # Real post-title attempt already timed out. A new test must be
+        # explicitly re-enabled after a causal runtime change, not repeated
+        # by an automatic push against the identical quarantined guest.
         # The newer authentic post-title attempt did reach A/Up/Right in
         # shared NPad memory, but rendering had already stopped well BEFORE
         # these inputs. Never erase this timeout or mistake the historical
@@ -953,6 +956,21 @@ class Gate(unittest.TestCase):
                          catalog["ns2-nces"]["validation"]["run_id"])
         self.assertLess(observation["gpu_first_stall_guest_time_s"], 26)
         self.assertTrue(observation["causal_retest_required"])
+        boundary = observation["producer_boundary_observation"]
+        end = boundary["vi2_end_sequence"]
+        self.assertEqual((end["availability_replies"], end["present_calls"],
+                          end["accepted_queues"], end["release_available"]),
+                         (12, 11, 11, 11))
+        self.assertEqual(end["client_slot_capacity"], 15)
+        self.assertEqual(end["max_concurrent_pending_frames"], 8)
+        self.assertEqual(end["concurrent_pending_at_final_availability"], 8)
+        self.assertEqual(end["final_pending_frames"], 0)
+        self.assertEqual(end["notifications_drained"], 3)
+        guest = boundary["guest_wait_at_timeout"]
+        self.assertEqual(guest["sampled_waiting_threads"], 9)
+        self.assertEqual(guest["thread_85"]["cv_key"], "0x21037c8228")
+        self.assertEqual(guest["thread_85"]["wait_reason"], "ConditionVar")
+        self.assertEqual(guest["thread_94"]["wait_reason"], "SynchronizationObject")
         self.assertFalse(observation["full_gameplay"])
         self.assertFalse(observation["ps5_validated"])
 

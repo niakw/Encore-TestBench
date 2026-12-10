@@ -12,7 +12,7 @@
       "url": "https://github.com/PennyLoafer5/nces-switch2",
       "state": "validated",
       "witness_id": "ns2-nces",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns2-nces",
@@ -95,7 +95,39 @@
           "upstream_semantics": "Lichii nx2 and EglantinePS5 QueryCounter likewise expose the guest producer counter, not a necessarily retired host fence; neither proves NCES's root cause.",
           "hypothesis_status": "CAUSE_UNPROVEN: check game-side loop / SDL / thread wake and GPFIFO consumption before attributing to GPU fence. Do not retry NCES unchanged.",
           "full_gameplay": false,
-          "ps5_validated": false
+          "ps5_validated": false,
+          "vi2_end_sequence": {
+            "source_run": 48628979741,
+            "raw_stderr_artifact": 16445512935,
+            "availability_replies": 12,
+            "present_calls": 11,
+            "accepted_queues": 11,
+            "release_available": 11,
+            "max_concurrent_pending_frames": 8,
+            "concurrent_pending_at_final_availability": 8,
+            "client_slot_capacity": 15,
+            "notifications_drained": 3,
+            "vsync_timer_signals": 3550,
+            "final_pending_frames": 0,
+            "inference": "The 12th availability command precedes no 12th Present. With at most eight outstanding of fifteen supported slots, exhaustion of VI2's 15-slot availability bitset is not supported by these receipts. Exact returned bitmask is not in this run's stderr."
+          },
+          "guest_wait_at_timeout": {
+            "source": "original-timeout-threads.txt is host procfs only; EDEN_HOST_GUEST_WAIT lines are an independent sampled guest KThread wait state (not source symbols or a kernel stack)",
+            "sampled_waiting_threads": 9,
+            "thread_85": {
+              "wait_reason": "ConditionVar",
+              "priority": 44,
+              "cv_key": "0x21037c8228",
+              "guest_pc": "0x81b0ff54"
+            },
+            "thread_94": {
+              "wait_reason": "SynchronizationObject",
+              "priority": 59,
+              "guest_pc": "0x81b0ff2c"
+            },
+            "other_waits": "Seven guest worker threads were also sampled in ConditionVar waits. CV producer/owner and precise SDL/Vulkan call sites are not yet established.",
+            "hypothesis": "After final availability response and before the next Present, one or more guest waits remain unresolved; compare notification delivery and renderer/SDL owner before any GPU fence or queue-size fix."
+          }
         }
       }
     },
