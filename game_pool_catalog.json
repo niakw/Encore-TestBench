@@ -338,9 +338,29 @@
       "generation": "NS1",
       "repo": "supertuxkart/stk-code",
       "url": "https://github.com/supertuxkart/stk-code",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-supertuxkart",
-      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified."
+      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-supertuxkart",
+        "runtime": "linux_vulkan",
+        "run_id": 48488782049,
+        "run_attempt": 1,
+        "artifact_id": 16373303110,
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "a088112cec839487642fca79d31e11759e709594"
+        },
+        "guest_sha256": "ebeac802b820d915ac1583c14eaac5ac0008337ecf1d203ccf3a6b90552d330a",
+        "frame_sha256": "34d7460698b2064e7bdd3c9406973f04a6e8e38c1e5bc0b618280acf38385bb2",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48488782049",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 13,
@@ -3298,9 +3318,29 @@
       "generation": "NS1",
       "repo": "Slushi-Github/Switch-Funkin",
       "url": "https://github.com/Slushi-Github/Switch-Funkin",
-      "state": "active",
+      "state": "validated",
       "witness_id": "ns1-switchfunkin",
-      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified."
+      "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified.",
+      "validation": {
+        "tier": "vulkan_frame",
+        "case_id": "ns1-switchfunkin",
+        "runtime": "linux_vulkan",
+        "run_id": 48488782049,
+        "run_attempt": 1,
+        "artifact_id": 16373303110,
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "a088112cec839487642fca79d31e11759e709594"
+        },
+        "guest_sha256": "0218c0ce831e5640e2e8dbabdf2ce88af1d5e850e956b1edd5b656a506b2097a",
+        "frame_sha256": "44bd557bc1c86632c1b9060420ab9a55812db87f50aa6ef90b80478cf2311e9f",
+        "status": "PASS",
+        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48488782049",
+        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      }
     },
     {
       "number": 75,
