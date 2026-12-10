@@ -820,7 +820,7 @@ class Gate(unittest.TestCase):
         # The six reviewed graphics successes and unsupported offline-WebApplet
         # title are archived. Only TooTall remains for the new active FS fix;
         # never replay all previously qualified screens.
-        self.assertEqual(recovered, {"ns1-tootall-2048"})
+        self.assertEqual(recovered, set())  # all eight one-shot recovery receipts archived
         # One verified source-level change replaces the former Plus-to-quit
         # input; fail closed if replay flags leak to previously passed scenes.
         self.assertNotIn("ns1-bouncy-brawl", recovered)

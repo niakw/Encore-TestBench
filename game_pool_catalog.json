@@ -989,18 +989,19 @@
         "linux_vulkan_exit_code": 1,
         "reason": "Original validated first frame survives; this specific follow-up exited before the after-input capture completed. Do not retry identical Plus/A/A until causal change."
       },
-      "post_input_recovery_pending": true,
+      "post_input_recovery_pending": false,
       "post_input_recovery_observation": {
-        "run_id": 48628087362,
-        "artifact_id": 16446428573,
+        "run_id": 48631724666,
+        "artifact_id": 16450650580,
+        "status": "PASS",
+        "classification": "QUALIFIED_NS1_POST_INPUT_NONUNIFORM_LINUX_FRAME_AFTER_FS_CORRECTION",
         "source_pair": {
-          "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
-          "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
-          "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+          "engine": "7cbef182ad692576d52390e127caded135773997",
+          "vendor": "660ff3702697097c3fba34c91352ac402ca03c88",
+          "testbench": "ab6ad8e075fe3f6bcce2d3e5c99b870651dfbcde"
         },
-        "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
-        "status": "FAIL",
-        "classification": "FS_SAVE_SPACE_100_101_CRITICAL",
+        "frame_sha256": "33b3290051a7ec57691c3fd966b8528e088e4966999465e293a7f4adb3f8047c",
+        "scene_observed": "Native 2048 UI, numbered tiles 4/2/2; SCORE 4 and BEST 4.",
         "host_mock_pad_steps": [
           1,
           2,
@@ -1011,16 +1012,54 @@
           "0x2000",
           "0x4000"
         ],
-        "error": "No verified NS1 capture lifecycle: maintained SaveDataFactory emitted <Critical> on ProperSystem/SafeMode spaces (100/101); kernel draw/capture observed but rejected by unchanged capture gate.",
-        "candidate_fix": {
-          "vendor": "660ff3702697097c3fba34c91352ac402ca03c88",
-          "engine": "7cbef182ad692576d52390e127caded135773997",
-          "ps5_validation": false
-        },
-        "original_first_frame_retained": true,
+        "runtime_duration_s": 19.91,
+        "fs_critical_count": 0,
+        "fs_missing_space_root_observed": [
+          "0x02",
+          "0x03",
+          "0x64",
+          "0x65"
+        ],
+        "code_cause": "Maintained SaveDataFactory lacked SdSystem/ProperSystem/SafeMode path cases. Original critical assertions eliminated, missing unprovisioned logical roots remain nonfatal/isolated.",
+        "upstream_semantics": "System NAND proper/safe supported in FSP service; Lichii and EglantinePS5 source factory had same historical omission.",
+        "scope": "One qualified Linux/Lavapipe post-input screenshot and actual NPad publication, not verified input consumption, sustained gameplay, or PS5/RADV.",
+        "guest_consumed_input": false,
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "post_input_recovery_failure_history": [
+        {
+          "run_id": 48628087362,
+          "artifact_id": 16446428573,
+          "source_pair": {
+            "engine": "b86a3fd5b4fcaca959f499467e1de56ef942c380",
+            "vendor": "e9789ba9eee437efc0f6febfba57ffe200472214",
+            "testbench": "a08a856f0d31a57b26017ea1197d0e3d855f4ebc"
+          },
+          "input": "Real host PadRead A/Up/Right (gameplay probe), not the publisher-exiting Plus",
+          "status": "FAIL",
+          "classification": "FS_SAVE_SPACE_100_101_CRITICAL",
+          "host_mock_pad_steps": [
+            1,
+            2,
+            3
+          ],
+          "guest_npad_published_rising": [
+            "0x1",
+            "0x2000",
+            "0x4000"
+          ],
+          "error": "No verified NS1 capture lifecycle: maintained SaveDataFactory emitted <Critical> on ProperSystem/SafeMode spaces (100/101); kernel draw/capture observed but rejected by unchanged capture gate.",
+          "candidate_fix": {
+            "vendor": "660ff3702697097c3fba34c91352ac402ca03c88",
+            "engine": "7cbef182ad692576d52390e127caded135773997",
+            "ps5_validation": false
+          },
+          "original_first_frame_retained": true,
+          "full_gameplay": false,
+          "ps5_validated": false
+        }
+      ]
     },
     {
       "number": 20,
