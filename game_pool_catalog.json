@@ -3825,6 +3825,16 @@
         "asset_external_archive_sha256": "64427cd7c1ba904eaa2e0031c16a6b136d0ecef9abc888c5ff8344b459356e38",
         "asset_external_member_sha256": "64427cd7c1ba904eaa2e0031c16a6b136d0ecef9abc888c5ff8344b459356e38",
         "asset_external_target": "switch/spawn.mpq"
+      },
+      "post_input_pending": true,
+      "first_frame_review": {
+        "run_id": 48486890486,
+        "artifact_id": 16373700588,
+        "classification": "PUBLISHER_SPLASH",
+        "original_ppm_sha256": "ad6829a76dc0e9b0389d6512ea6066f9b6aa867340780d84f1278b90d46cb431",
+        "summary": "Human-reviewed original 1280x720 Vulkan capture: Blizzard North logo only. No game menu, world, player input reaction or sustained scene proved. Post-logo stimulus requires separate runtime proof.",
+        "full_gameplay": false,
+        "ps5_validated": false
       }
     },
     {
