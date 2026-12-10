@@ -338,28 +338,31 @@
       "generation": "NS1",
       "repo": "supertuxkart/stk-code",
       "url": "https://github.com/supertuxkart/stk-code",
-      "state": "validated",
+      "state": "active",
       "witness_id": "ns1-supertuxkart",
       "note": "Release SHA-256/size pinned; complete original ZIP staged in isolated guest SD only. First frame, input-to-gameplay and PS5 unverified.",
-      "validation": {
-        "tier": "vulkan_frame",
-        "case_id": "ns1-supertuxkart",
-        "runtime": "linux_vulkan",
-        "run_id": 48488782049,
-        "run_attempt": 1,
-        "artifact_id": 16373303110,
-        "source_pair": {
-          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
-          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
-          "testbench": "a088112cec839487642fca79d31e11759e709594"
-        },
-        "guest_sha256": "ebeac802b820d915ac1583c14eaac5ac0008337ecf1d203ccf3a6b90552d330a",
-        "frame_sha256": "34d7460698b2064e7bdd3c9406973f04a6e8e38c1e5bc0b618280acf38385bb2",
-        "status": "PASS",
-        "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48488782049",
-        "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
-        "full_gameplay": false,
-        "ps5_validated": false
+      "splash_only_observation": {
+        "reason": "Independent review of original 1280x720 PPM #48488782049 artifact #16373303110: grey/white waving checkered flag and centered loading stopwatch only. No recognizable game title/menu, kart, circuit, HUD or gameplay. The color-spatial oracle passed loading artwork but must not graduate first-game-image qualification.",
+        "proof": {
+          "tier": "vulkan_frame",
+          "case_id": "ns1-supertuxkart",
+          "runtime": "linux_vulkan",
+          "run_id": 48488782049,
+          "run_attempt": 1,
+          "artifact_id": 16373303110,
+          "source_pair": {
+            "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+            "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+            "testbench": "a088112cec839487642fca79d31e11759e709594"
+          },
+          "guest_sha256": "ebeac802b820d915ac1583c14eaac5ac0008337ecf1d203ccf3a6b90552d330a",
+          "frame_sha256": "34d7460698b2064e7bdd3c9406973f04a6e8e38c1e5bc0b618280acf38385bb2",
+          "status": "PASS",
+          "url": "https://github.com/niakw/Encore-TestBench/actions/runs/48488782049",
+          "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
+          "full_gameplay": false,
+          "ps5_validated": false
+        }
       }
     },
     {
@@ -801,13 +804,41 @@
         "full_gameplay": false,
         "ps5_validated": false
       },
-      "post_input_pending": true,
+      "post_input_pending": false,
       "first_frame_review": {
         "run_id": 48487026775,
         "artifact_id": 16372658090,
         "classification": "TITLE_MENU",
         "original_ppm_sha256": "2ed6376dbfae73b68586885fd9beea1ca4a836326fc9d8063bb5cabcf57fe619",
         "summary": "Human-reviewed original 1280x720 Vulkan capture: Enigma branding and scene background visible; five menu button captions are black/blank and cannot establish fidelity or playable controls. Distinct post-input witness required.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "post_input_observation": {
+        "tier": "post_input_scene_snapshot",
+        "classification": "UNREADABLE_MENU_AFTER_NPAD",
+        "scene_observed": "The authentic post-input PPM displays a tiled 3D green scene, rolling ball and seven stacked outlined black menu buttons with no readable labels. Plus/A/A NPad host stimuli were published but the game still shows no gameplay scene; input consumption is not verified.",
+        "source_pair": {
+          "engine": "9a6aa57c70ea5f605216cf15b44dcaa05db205ea",
+          "vendor": "b6d122fb8537adbda21ef2cdbf8e1c8b5707fa87",
+          "testbench": "1af61da9a77f1d9985ed1a4b2515f466afc6978a"
+        },
+        "run_id": 48489250427,
+        "artifact_id": 16374457835,
+        "guest_sha256": "7131c5429a7f2cec64ca25735db9ad916d63e3cf2a6e4d565c11ba0330d20011",
+        "frame_sha256": "e6394ec826aea9484b58f707144413afdca9852d009f576b7167403d37b750f2",
+        "observed_duration_seconds": 21.44,
+        "host_padread_steps": [
+          1,
+          2,
+          3
+        ],
+        "guest_npad_published_rising": [
+          "0000000000000400",
+          "0000000000000001",
+          "0000000000000001"
+        ],
+        "proof_scope": "Original 1280x720 after-pad PPM and guest NPad published. Menu labels corrupt/missing; game consumption, responsive input, sustained gameplay, PS5/RADV not certified.",
         "full_gameplay": false,
         "ps5_validated": false
       }
@@ -3340,7 +3371,17 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
-      }
+      },
+      "first_frame_review": {
+        "run_id": 48488782049,
+        "artifact_id": 16373303110,
+        "classification": "FLASHING_LIGHTS_WARNING",
+        "original_ppm_sha256": "44bd557bc1c86632c1b9060420ab9a55812db87f50aa6ef90b80478cf2311e9f",
+        "summary": "Human-reviewed original 1280x720 Vulkan capture: full English photosensitivity disclaimer ('Hey, watch out! This Mod contains some flashing lights! Do you wish to disable them? Yes No'), not a game menu, song selection, HUD or gameplay. Verified new BSD source no longer aborts at previous 4-byte sockopt assertion; does not prove complete gameplay or PS5.",
+        "full_gameplay": false,
+        "ps5_validated": false
+      },
+      "post_input_pending": true
     },
     {
       "number": 75,
