@@ -232,6 +232,12 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "post_input_pending": true,
+      "post_input_selection": {
+        "source_run_id": 48460907492,
+        "observed_scene": "Identifiable Super Mario War title asks Press Any Key To Continue",
+        "goal": "Check actual guest NPad publication and a distinct visual transition after the title; never infer gameplay or PS5 proof"
       }
     },
     {
