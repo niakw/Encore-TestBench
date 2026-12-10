@@ -1318,7 +1318,15 @@
             "vendor_gitlink": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
           },
           "original_run_id": 48412481851,
-          "claim": "RETEST_PENDING; no new first image or gameplay asserted"
+          "claim": "RETEST_EXECUTED_STILL_FAIL",
+          "followup": {
+            "run_id": 48612698474,
+            "artifact_id": 16437337990,
+            "engine_sha": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+            "vendor_sha": "e9789ba9eee437efc0f6febfba57ffe200472214",
+            "result": "No qualified first game image; retained under diagnostic hold",
+            "ps5_validated": false
+          }
         }
       },
       "diagnostic_hold_observation": {
@@ -2309,7 +2317,15 @@
             "vendor_gitlink": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
           },
           "original_run_id": 48412481851,
-          "claim": "RETEST_PENDING; no new first image or gameplay asserted"
+          "claim": "RETEST_EXECUTED_STILL_FAIL",
+          "followup": {
+            "run_id": 48612698474,
+            "artifact_id": 16437337990,
+            "engine_sha": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+            "vendor_sha": "e9789ba9eee437efc0f6febfba57ffe200472214",
+            "result": "No qualified first game image; retained under diagnostic hold",
+            "ps5_validated": false
+          }
         }
       },
       "diagnostic_hold_observation": {
@@ -3913,7 +3929,15 @@
             "vendor_gitlink": "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2"
           },
           "original_run_id": 48419454370,
-          "claim": "RETEST_PENDING; no new first image or gameplay asserted"
+          "claim": "RETEST_EXECUTED_STILL_FAIL",
+          "followup": {
+            "run_id": 48612698474,
+            "artifact_id": 16437337990,
+            "engine_sha": "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71",
+            "vendor_sha": "e9789ba9eee437efc0f6febfba57ffe200472214",
+            "result": "No qualified first game image; retained under diagnostic hold",
+            "ps5_validated": false
+          }
         }
       },
       "diagnostic_hold_observation": {

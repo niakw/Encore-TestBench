@@ -554,7 +554,23 @@ class Gate(unittest.TestCase):
                 self.assertFalse(catalogue[gid]["validation"]["ps5_validated"])
             entry = catalogue[gid]
             retest = entry["runtime_diagnostic"].get("domain_reply_retest")
-            if game["diagnostic_hold"]:
+            if gid == "ns1-nxquake2" and game["diagnostic_hold"]:
+                # The earlier VI domain-IPC fix legitimately reopened Quake II,
+                # but the current real NRO retest still exited before first
+                # framebuffer. Verify BOTH immutable provenance stages rather
+                # than pretending the earlier retest never happened.
+                self.assertIsNotNone(retest)
+                self.assertEqual(retest["original_run_id"], 48419454370)
+                self.assertEqual(retest["source_pair"]["vendor_gitlink"],
+                                 "51a8b0c7cd3000d1c52aa85f2c8a770dcbb8daf2")
+                self.assertEqual(retest["claim"], "RETEST_EXECUTED_STILL_FAIL")
+                receipt = entry["diagnostic_hold_observation"]
+                self.assertEqual(receipt["run_id"], 48612698474)
+                self.assertEqual(receipt["artifact_id"], 16437337990)
+                self.assertEqual(receipt["engine_sha"],
+                                 "318b578a1dc9d3d549581b63dea2e5f4bd4a4c71")
+                self.assertFalse(receipt["full_gameplay"])
+            elif game["diagnostic_hold"]:
                 self.assertIsNone(retest)
             else:
                 self.assertIsNotNone(retest)
