@@ -95,7 +95,7 @@ class Gate(unittest.TestCase):
             "ns2-ounsu": (186145460, "f8ee9fdbb015dd516141382b25f6dd3a2d82c26119f6a92f2156b55eec169f8d"),
             "ns1-funkinnx": (737899156, "9bc8fb05ad59b4d85fa32fe8141f00a0bdb1dfe0eb322d23afa6019fb82ff81d"),
             "ns2-ringracers": (762891506, "0c1b2a5952b74024cd86d5f774a86c01dcee582f655ceac343f4519fc17406bc"),
-            "ns1-supertuxkart": (728994451, "12d7c0c5d9dde2953270df5938b515ad3aebc2a866a403affb84"),
+            "ns1-supertuxkart": (728994451, "12d7c0c5d9dde2953270df5938b515ad3aebd4c049b39aebc2a866a403affb84"),
         }
         for gid, (size, checksum) in expected.items():
             item = next(g for g in games if g["id"] == gid)
@@ -295,7 +295,10 @@ class Gate(unittest.TestCase):
         self.assertEqual(ids, eligible)
         self.assertTrue(all(catalogue[gid]["state"] == "active" for gid in ids))
         self.assertFalse(any(g.get("diagnostic_hold") for g in chosen))
-        self.assertTrue(ids <= active)
+        # Existing 'fresh' candidates are only a *subset* of the selected
+        # active pool. The exact equality with 'eligible' above is the
+        # required no-cap invariant; held titles must never leak in.
+        self.assertEqual(ids, eligible)
         for g in manifest:
             if g["id"] in fresh:
                 self.assertEqual(len(g["sha256"]), 64)

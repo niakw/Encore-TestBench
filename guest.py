@@ -165,7 +165,7 @@ def prepare_external_game_asset(asset, folder):
     target = asset["target"]
     parts = PurePosixPath(target).parts
     if (not isinstance(target, str) or "\\" in target or ":" in target
-            or len(parts) < 3 or parts[0] != "switch"
+            or len(parts) < 2 or parts[0] != "switch"
             or any(p in (".", "..") for p in parts)
             or parts[-1].lower().endswith(".nro")):
         raise ValueError("Invalid external game-data target")
