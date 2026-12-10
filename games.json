@@ -868,7 +868,7 @@
     "source_md5": "00a1dca95755131d268db70a2abca2a0",
     "candidate_asset_nro": "switch/nxengine-evo/NXEngine-Evo-v2.6.5-Switch.nro",
     "generation": "NS1",
-    "diagnostic_priority": false,
+    "diagnostic_priority": true,
     "license": "Verified original homebrew release or third-party homebrew-store freeware/demo package. Input is not redistributed.",
     "archive": "zip",
     "source_distribution": "homebrew_appstore",

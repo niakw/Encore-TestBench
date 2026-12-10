@@ -284,6 +284,18 @@ def main():
                     target = work / "user/sdmc"
                     shutil.copytree(prepared, target, dirs_exist_ok=True)
                     staged_nro = target / rel
+                    if game_id == "ns1-nxengine":
+                        # Only relocate the verified SD copy: the v2.6.5
+                        # upstream Switch port stores data at /switch/nxengine.
+                        expected = "switch/nxengine-evo/NXEngine-Evo-v2.6.5-Switch.nro"
+                        if rel.as_posix() != expected:
+                            raise ValueError("NXEngine original archive layout changed")
+                        old_dir = target / "switch/nxengine-evo"
+                        game_dir = target / "switch/nxengine"
+                        if not old_dir.is_dir() or game_dir.exists():
+                            raise ValueError("NXEngine staged SD directory conflict")
+                        old_dir.rename(game_dir)
+                        staged_nro = game_dir / rel.name
                     original_nro = Path(retained.name) / (game_id + ".nro")
                     with staged_nro.open("rb") as staged, original_nro.open("rb") as original:
                         if hashlib.file_digest(staged, "sha256").digest() != hashlib.file_digest(original, "sha256").digest():
@@ -292,6 +304,10 @@ def main():
                 item["stage_contract"] = (
                     "SHA-256-pinned official ZIP; one NRO and original game "
                     "data copied into the private virtual sdmc:/switch tree")
+                if game["id"] == "ns1-nxengine":
+                    item["stage_contract"] += (
+                        "; unmodified guest data relocated in private SD copy "
+                        "to the upstream v2.6.5 sdmc:/switch/nxengine path")
             if data["build"] != "PASS":
                 item["reason"] = "Linux runtime unavailable: " + states[BUILD_ID]["reason"]
             elif states[FIXTURE_ID]["status"] != "PASS":
