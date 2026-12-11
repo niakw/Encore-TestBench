@@ -14,7 +14,7 @@ def extract(engine,template,target):
     src=(engine/"vendor/encore-active/eden/src/video_core/engines/puller.cpp").read_text()
     qmd=(engine/"vendor/encore-active/eden/src/video_core/native_qmd.h").read_text()
     a=src.index("void Puller::CallNativeCompute(")
-    b=src.index("\nvoid Puller::ProcessNativeComputeQmd(",a)
+    b=src.index("\nvoid Puller::ProcessNativeComputeInlineQmd(",a)
     method=src[a:b]
     a=qmd.index("[[nodiscard]] constexpr bool NativeComputePlainRegister(")
     b=qmd.index("\n}\n",a)+2
