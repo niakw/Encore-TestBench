@@ -24,6 +24,8 @@ struct Maxwell3D {
     struct Regs {
         static constexpr std::size_t NUM_REGS=0xe00;
         enum class PrimitiveTopology : u32 { Triangles=3 };
+        enum class ShadowRamControl : u32 { Track=0, TrackWithFilter=1, Passthrough=2, Replay=3 };
+        ShadowRamControl shadow_ram_control{};
         std::array<u32,NUM_REGS> reg_array{};
         u32 global_base_vertex_index{};
         u32 global_base_instance_index{};
@@ -32,9 +34,10 @@ struct Maxwell3D {
             return name=="load_mme.instruction_ptr" ? 0x45 :
                    name=="load_mme.instruction" ? 0x46 :
                    name=="load_mme.start_address_ptr" ? 0x47 :
-                   name=="load_mme.start_address" ? 0x48 : 0xffffffffu;
+                   name=="load_mme.start_address" ? 0x48 :
+                   name=="shadow_ram_control" ? 0x49 : 0xffffffffu;
         }
-    } regs{};
+    } regs{}, shadow_state{};
     struct DrawManager {
         enum class DrawMode { General };
         struct DrawState {
@@ -56,7 +59,17 @@ struct Maxwell3D {
     } draw_manager{};
     void CallMethod(int&, u32 address, u32 value, bool) {
         if (address>=Regs::NUM_REGS) throw std::runtime_error("register overflow");
-        regs.reg_array[address]=value;
+        const auto mode=shadow_state.shadow_ram_control;
+        u32 applied=value;
+        if (mode==Regs::ShadowRamControl::Track ||
+            mode==Regs::ShadowRamControl::TrackWithFilter)
+            shadow_state.reg_array[address]=value;
+        else if (mode==Regs::ShadowRamControl::Replay)
+            applied=shadow_state.reg_array[address];
+        regs.reg_array[address]=applied;
+        if (address==0x49)
+            shadow_state.shadow_ram_control=
+                static_cast<Regs::ShadowRamControl>(value);
     }
     void ConsumeSink(int&) {}
 };
@@ -115,13 +128,13 @@ __PRODUCTION_3D_METHOD__
 }
 using Tegra::Engines::Puller;
 using W=std::uint32_t;
-static std::array<W,3> ReadAndEmit(W index,W dest) {
+static std::array<W,3> ReadAndEmit(W index,W dest,bool end=true) {
     std::array<W,3> bits{};
     auto field=[&](unsigned start,unsigned width,W value){
         for(unsigned b=0;b<width;++b)if((value>>b)&1u)
             bits[(start+b)/32] |= W{1}<<((start+b)%32);
     };
-    field(0,1,1);field(10,5,22);field(15,5,0);
+    field(0,1,end ? 1 : 0);field(10,5,22);field(15,5,0);
     field(20,5,25);field(25,5,24);field(30,16,index);
     field(51,5,24);field(56,5,24);field(61,5,24);
     field(66,16,dest);field(82,3,6);field(85,4,1);
@@ -167,6 +180,20 @@ static std::array<W,3> FifoToRegister(W dst,bool end) {
     field(51,5,24);field(56,5,24);field(61,5,24);
     field(66,16,dst);field(82,3,6);field(85,4,1);
     return {bits[2],bits[1],bits[0]};
+}
+static std::vector<W> ProgramReplayDma(bool transition) {
+    std::vector<W> words;
+    const auto append=[&](const std::array<W,3>& instruction) {
+        words.insert(words.end(),instruction.begin(),instruction.end());
+    };
+    if (transition) {
+        append(ReadAndEmit(0x202,0x155,false)); // Track low GPU address
+        append(ReadAndEmit(0x203,0x49,false));  // Enter Replay
+    }
+    append(ReadAndEmit(0x200,0x155,false));    // Replayed low address, not raw
+    append(ReadAndEmit(0x201,0x157,true));     // MME_DMA_READ count
+    append(Noop());
+    return words;
 }
 static std::vector<W> ProgramFifoedDma() {
     std::vector<W> words;
@@ -329,6 +356,42 @@ int main() {
     catch(const std::runtime_error&){high_hole_rejected=true;}
     assert(high_hole_rejected && high_hole.native_3d_failed);
 
+    // A native MME call must read the APPLIED 3D register during shadow
+    // Replay. A raw staged write would redirect DMA to 0x2000 (unmapped),
+    // even though Maxwell3D actually replays the tracked 0x1000 pointer.
+    Puller replay;
+    replay.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &replay.native_mme_dram);
+    Send(replay,dma,0x49,{0});
+    Send(replay,dma,0x154,{0});
+    Send(replay,dma,0x155,{0x1000});
+    Send(replay,dma,0x156,{0});
+    Send(replay,dma,0x157,{2});
+    Send(replay,dma,0x200,{0x2000});
+    Send(replay,dma,0x201,{2});
+    Send(replay,dma,0x202,{0x1000});
+    Send(replay,dma,0x203,{3});
+    Send(replay,dma,0x45,{0x1070});
+    Send(replay,dma,0x46,ProgramReplayDma(false));
+    Send(replay,dma,0x47,{6});
+    Send(replay,dma,0x48,{0x1070});
+    Send(replay,dma,0x49,{3});
+    Send(replay,dma,0xe0c,{1});
+    assert(!replay.native_3d_failed);
+    assert(replay.native_mme_dram[0]==101 && replay.native_mme_dram[1]==202);
+    // Track -> Replay inside one MME call must use that call's latest
+    // shadow write rather than the stale register from the initial mode.
+    replay.native_mme_dram.fill(0);
+    Send(replay,dma,0x49,{0});
+    Send(replay,dma,0x45,{0x1080});
+    Send(replay,dma,0x46,ProgramReplayDma(true));
+    Send(replay,dma,0x47,{7});
+    Send(replay,dma,0x48,{0x1080});
+    Send(replay,dma,0xe0e,{1});
+    assert(!replay.native_3d_failed);
+    assert(replay.native_mme_dram[0]==101 && replay.native_mme_dram[1]==202);
+    Send(replay,dma,0x49,{0});
+
     // Bad guest register operands are not valid zero-valued reads.
     Puller invalid;
     invalid.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&invalid.native_mme_dram);
@@ -345,5 +408,6 @@ int main() {
               "combined_draw=1 dma_read=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
               "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
+              "shadow_replay_dma=1 shadow_replay_transition=1 "
               "bad_read=1 ns1_preserved=1");
 }
