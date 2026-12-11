@@ -24,6 +24,12 @@ TARGETS = {
 KV = re.compile(r"(?:^| )([a-z_]+)=([^ ]+)")
 HEX = re.compile(r"^[0-9a-f]{40}$")
 TITLE = re.compile(r"^[0-9a-f]{16}$")
+# Shipping Puller fatal format. The diagnostic precedes "macro=" and may
+# contain spaces; ordinary KV parsing would incorrectly truncate its cause.
+MME_DETAIL = re.compile(
+    r"cause=(.{1,96}?) macro=(0x[0-9a-f]+) pc=(0x[0-9a-f]+) consumed=([0-9]+)/([0-9]+)",
+    re.IGNORECASE,
+)
 
 def fields(line):
     return dict(KV.findall(line))
@@ -47,7 +53,8 @@ def read_zip(path):
 
 def classify(raw):
     sessions=defaultdict(lambda: {"phases":set(),"failures":[],"first_gpu":None,
-                                   "last_gpu":None,"sha":set(),"guest_fault":False})
+                                   "last_gpu":None,"sha":set(),"guest_fault":False,
+                                   "first_mme_rejection":None})
     ids={value[0] for value in TARGETS.values()}
     unscoped_pc_faults=defaultdict(int)
     for line in raw.get("session-boundaries.log","").splitlines():
@@ -98,6 +105,15 @@ def classify(raw):
         reason=line.split(" reason=",1)[-1].lower() if " reason=" in line else ""
         if "mme interpreter" in reason or "macro fifo" in reason:
             reason_code="MME_FATAL"
+            detail=MME_DETAIL.search(reason)
+            # Never attribute an unscoped GPU error to another Title ID,
+            # attempt or build. Preserve the earliest specific rejection.
+            if detail and s["first_mme_rejection"] is None:
+                cause,macro,pc,consumed,total=detail.groups()
+                s["first_mme_rejection"]={
+                    "cause":cause.strip(), "macro":macro.lower(), "pc":pc.lower(),
+                    "consumed":int(consumed), "fifo_words":int(total),
+                }
         elif "guest thread" in reason and ("pc=0x4" in reason or "unmapped" in reason):
             reason_code="GUEST_PC_FATAL"
         elif "shader" in reason:
@@ -127,6 +143,10 @@ def classify(raw):
                              unscoped_pc_faults[title] else
                              "faithful_frame_and_gameplay_unverified"),
             "failure_kinds":sorted(set(failures)),
+            "mme_rejections":[
+                {"attempt":key[1], **sessions[key]["first_mme_rejection"]}
+                for key in attempts if sessions[key]["first_mme_rejection"] is not None
+            ],
             "unscoped_guest_pc_faults":unscoped_pc_faults[title],
             "gpu_completed_delta":graphics,
             "destroyed_attempts":sum("title_destroyed" in sessions[k]["phases"] for k in attempts),
@@ -200,8 +220,29 @@ def selftest():
         "EDEN_NS2_GUEST_FAULT_V1 title=0400c3f00006e000 attempt=2 pc=0x4\n")})
     assert numbered["results"]["mkw"]["status"]=="FAIL"
     assert numbered["results"]["mkw"]["unscoped_guest_pc_faults"]==0
+    # The current fatal Puller supplies a bounded causal fingerprint.
+    # An older generic error must remain an MME fatal with NO invented cause.
+    details=classify({"session-boundaries.log":(
+        "EDEN_SESSION_BOUNDARY_V1 sha="+s1+" title=0400a3a01ee4c000 "
+        "attempt=2 phase=title_resolved gpu_completed=10\n"
+        "EDEN_SESSION_BOUNDARY_V1 sha="+s1+" title=040074a01bf12000 "
+        "attempt=1 phase=title_resolved gpu_completed=4\n"),
+        "session-failures.log":(
+        "EDEN_SESSION_FAILURE_V1 sha="+s1+" title=0400a3a01ee4c000 "
+        "attempt=2 reason=Rendering failed: native MME interpreter or register "
+        "access failure: cause=invalid guest MME register read "
+        "macro=0xe10 pc=0x14 consumed=3/8\n"
+        "EDEN_SESSION_FAILURE_V1 sha="+s1+" title=040074a01bf12000 "
+        "attempt=1 reason=Rendering failed: native MME interpreter or register access failure\n")})
+    p=details["results"]["pokopia"]
+    assert p["status"]=="FAIL" and p["mme_rejections"]==[{
+        "attempt":2,"cause":"invalid guest mme register read",
+        "macro":"0xe10","pc":"0x14","consumed":3,"fifo_words":8}]
+    assert details["results"]["dkb"]["status"]=="FAIL"
+    assert details["results"]["dkb"]["mme_rejections"]==[]
+    assert details["results"]["mkw"]["mme_rejections"]==[]
     print("P0_CONSOLE_FRONTIER_SELFTEST_PASS attempts=1 title_isolation=1 "
-          "mme=1 pc4=1 pc4_unscoped=1 not_gameplay=1 no_shader_misattribution=1")
+          "mme=1 mme_detail=1 pc4=1 pc4_unscoped=1 not_gameplay=1 no_shader_misattribution=1")
 
 def main():
     parser=argparse.ArgumentParser()
