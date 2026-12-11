@@ -109,7 +109,15 @@
             "notifications_drained": 3,
             "vsync_timer_signals": 3550,
             "final_pending_frames": 0,
-            "inference": "The 12th availability command precedes no 12th Present. With at most eight outstanding of fifteen supported slots, exhaustion of VI2's 15-slot availability bitset is not supported by these receipts. Exact returned bitmask is not in this run's stderr."
+            "inference": "The 12th availability command precedes no 12th Present. With at most eight outstanding of fifteen supported slots, exhaustion of VI2's 15-slot availability bitset is not supported by these receipts. Exact returned bitmask is not in this run's stderr.",
+            "active_source_invariant": {
+              "vendor_revision": "6ab0949fa0201ddbd8238684eff23a220373a1ac",
+              "source": "encore-active/eden/src/core/hle/service/am/service/graphics_supervisor.cpp",
+              "client_initial_available_mask": "0x7fff",
+              "transition_contract": "Present clears selected available bit; Release restores that bit after actual buffer detach and fence completion; Cancel restores only an unqueued slot.",
+              "minimum_available_bits_if_eight_queued": 7,
+              "status": "SOURCE_INVARIANT_ONLY: expected nonzero availability at the 12th query, but raw wire response mask was not captured; no runtime behavior change proven."
+            }
           },
           "guest_wait_at_timeout": {
             "source": "original-timeout-threads.txt is host procfs only; EDEN_HOST_GUEST_WAIT lines are an independent sampled guest KThread wait state (not source symbols or a kernel stack)",
@@ -126,7 +134,17 @@
               "guest_pc": "0x81b0ff2c"
             },
             "other_waits": "Seven guest worker threads were also sampled in ConditionVar waits. CV producer/owner and precise SDL/Vulkan call sites are not yet established.",
-            "hypothesis": "After final availability response and before the next Present, one or more guest waits remain unresolved; compare notification delivery and renderer/SDL owner before any GPU fence or queue-size fix."
+            "hypothesis": "After final availability response and before the next Present, one or more guest waits remain unresolved; compare notification delivery and renderer/SDL owner before any GPU fence or queue-size fix.",
+            "repeated_wait_key_receipt": {
+              "source": "Original complete eden_log.txt in run 48628979741 / artifact 16445512935",
+              "first_wait_guest_seconds": 5.757108,
+              "second_wait_guest_seconds": 5.977812,
+              "cv_key": "0x21037c8228",
+              "mutex": "0x21037c8214",
+              "tag": "0x83ff",
+              "timeout_ns": -1,
+              "interpretation": "The earlier wait on this key with the same tag was no longer preventing progress by the 12th availability response. The final indefinite wait is not evidence that all KConditionVariable signals are globally broken; exact guest caller and subsequent completion remain unproven."
+            }
           }
         }
       }
