@@ -86,11 +86,9 @@ def main():
             "rejected-high-register":(
                 "NativeComputeRegisterEnd=0xe00;",
                 "NativeComputeRegisterEnd=0xcf8;"),
-            "empty-compute-bank":(
-                "    if (!native_compute && !native_3d)\n"
-                "        native_3d = std::make_unique<Tegra::NativeAmpereMacroState>(&native_mme_dram);",
-                "    if (!native_compute)\n"
-                "        native_compute = std::make_unique<Tegra::NativeAmpereMacroState>(&native_mme_dram);"),
+            "wrong-fallback-bank":(
+                "            &native_mme_dram, banks->graphics);",
+                "            &native_mme_dram, banks->compute);"),
             "reject-split-method":(
                 "method != native_compute_macro_method &&\n"
                 "                   method != native_compute_macro_method + 1u",
@@ -159,7 +157,7 @@ def main():
             "clang++-puller-execute","g++-puller-execute",
             "mme-turing-execute",
             "negative-rejected-high-register-detected",
-            "negative-empty-compute-bank-detected",
+            "negative-wrong-fallback-bank-detected",
             "negative-reject-split-method-detected",
             "ns2-qmd3-host-vulkan-fence",
             "native-3d-puller-execute",

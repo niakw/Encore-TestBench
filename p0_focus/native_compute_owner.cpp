@@ -147,6 +147,22 @@ int main(){
     assert(second.native_compute && !second.native_compute_failed);
     assert(payload.kepler_compute.regs.reg_array[0x251]==0x99887766);
     assert(second.native_mme_dram==Tegra::NativeAmpereMacroState::DataRam{});
+    // A brand-new Compute-only channel has NOT uploaded its own program.
+    // It must execute the 3D code bank uploaded by another channel of
+    // this process, never an unrelated (and possibly already populated)
+    // Compute code bank.
+    auto shared_banks=Service::Nvidia::Devices::NativeGpuChannelRegistry::Instance()
+                          .AcquireNativeMacroBanks(&dma.channel_state);
+    assert(shared_banks);
+    Tegra::NativeAmpereMacroState::DataRam graphics_dram{};
+    Tegra::NativeAmpereMacroState graphics_upload{&graphics_dram,shared_banks->graphics};
+    Upload(graphics_upload,Program(0xcf8,0x263));
+    Puller graphics_fallback;
+    Send(graphics_fallback,dma,0xcf8,{0x55667788});
+    Send(graphics_fallback,dma,0xe00,{0});
+    assert(graphics_fallback.native_3d && !graphics_fallback.native_compute);
+    assert(!graphics_fallback.native_compute_failed);
+    assert(payload.kepler_compute.regs.reg_array[0x263]==0x55667788);
     Puller bad;
     bad.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&bad.native_mme_dram);
     const auto invalid=Program(0xe00,0x252);
@@ -208,5 +224,5 @@ int main(){
     std::puts("P0_REAL_COMPUTE_OWNER_PASS shared_fallback=1 private_bank=1 high_regs=1 "
               "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
-              "cross_process_isolation=1");
+              "cross_process_isolation=1 graphics_fallback_bank=1");
 }
