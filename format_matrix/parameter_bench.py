@@ -300,6 +300,7 @@ def run_case(s,source,runtime,out):
                     if s['pad']=='confirm-four-move' else
                     [(1,'plus'),(2,'a'),(3,'a'),(4,'a')]
                     if s['pad']=='confirm-four' else
+                    [] if s['pad']=='neutral' else
                     [(1,'plus'),(2,'a'),(3,'a')]),
                 'process_generation_verified':observed_gen==receipt['generation'],
                 'host_vulkan_presented_nonuniform_frame':bool(

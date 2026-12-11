@@ -4,7 +4,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from parameter_bench import validate_plan
+try:
+    from .parameter_bench import validate_plan
+except ImportError:
+    from parameter_bench import validate_plan
 
 
 def merge(shards, plan, generation="all", suite="all"):
@@ -50,11 +53,60 @@ def merge(shards, plan, generation="all", suite="all"):
     if extra: errors.append("Unexpected scenarios: "+str(sorted(extra)))
     if len(digests)!=1: errors.append("Workers did not execute identical runtime SHA-256")
     observed=[by_id[s["id"]] for s in expected if s["id"] in by_id]
-    bad=[x["id"] for x in observed if x.get("status")!="RUNTIME_EXIT_0" or
-         not x.get("process_generation_verified") or
-         not x.get("host_pad_slots_verified") or
-         (x.get("backend")=="vulkan" and
-          not x.get("host_vulkan_presented_nonuniform_frame"))]
+    expected_pad_edges={
+        "neutral": [], "confirm": ["1","2","3"],
+        "confirm-four": ["1","2","3","4"],
+        "confirm-four-move": ["1","2","3","4","5"],
+        "confirm-four-move-fire": ["1","2","3","4","5","6"],
+    }
+    # The runner must prove more than an exit code: validate the exact case
+    # identity, pad stimuli, orderly native teardown and real capture contract.
+    # An image or mock pad read is never a gameplay/PS5 qualification.
+    bad=[]
+    for spec in expected:
+        case=by_id.get(spec["id"])
+        if case is None:
+            continue
+        reasons=[]
+        identity={"game":spec["game"],"format":spec["file"],
+                  "backend":spec["backend"],"players":spec["players"],
+                  "pad":spec["pad"],
+                  "generation":spec["game"].split("-",1)[0].upper()}
+        for field,value in identity.items():
+            if case.get(field)!=value:
+                reasons.append("wrong_"+field)
+        if case.get("status")!="RUNTIME_EXIT_0" or case.get("exit_code")!=0:
+            reasons.append("native_exit")
+        if not case.get("process_generation_verified") or (
+                case.get("observed_process_generation")!=identity["generation"]):
+            reasons.append("guest_generation")
+        if not case.get("host_pad_slots_verified"):
+            reasons.append("pad_slots")
+        lifecycle=case.get("lifecycle_reached",[])
+        if not isinstance(lifecycle,list) or not {
+                "core_shutdown","core_destroyed","HEADLESS_COMPLETE"
+            }.issubset(lifecycle):
+            reasons.append("native_teardown")
+        if (case.get("host_mock_pad_steps")!=expected_pad_edges[spec["pad"]] or
+                not case.get("host_pad_stimulus_delivered")):
+            reasons.append("pad_stimulus")
+        if case.get("guest_consumed_input") is not False or (
+                case.get("sustained_gameplay") is not False or
+                case.get("PS5_validated") is not False):
+            reasons.append("unsubstantiated_gameplay_claim")
+        if spec["backend"]=="vulkan":
+            frame=case.get("image")
+            if (not isinstance(frame,dict) or
+                    not frame.get("valid_ppm") or
+                    not frame.get("nonuniform") or
+                    not case.get("host_vulkan_presented_nonuniform_frame")):
+                reasons.append("vulkan_capture")
+        else:
+            if (case.get("image",{}).get("present") is not False or
+                    case.get("null_observe_ms")!=spec["null_observe_ms"]):
+                reasons.append("null_observation")
+        if reasons:
+            bad.append({"id":spec["id"],"reasons":reasons})
     if bad: errors.append("Unqualified runtime outcomes: "+str(bad))
     return {"schema":1,"status":"PASS" if not errors else "FAIL",
             "expected_scenarios":len(expected),"actually_executed":len(observed),
