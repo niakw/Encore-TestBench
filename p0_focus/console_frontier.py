@@ -49,6 +49,7 @@ def classify(raw):
     sessions=defaultdict(lambda: {"phases":set(),"failures":[],"first_gpu":None,
                                    "last_gpu":None,"sha":set(),"guest_fault":False})
     ids={value[0] for value in TARGETS.values()}
+    unscoped_pc_faults=defaultdict(int)
     for line in raw.get("session-boundaries.log","").splitlines():
         if not line.startswith("EDEN_SESSION_BOUNDARY_V1 "): continue
         f=fields(line)
@@ -71,8 +72,19 @@ def classify(raw):
             f=fields(line)
             title=f.get("title","").lower()
             if title in ids and f.get("pc")=="0x4":
-                for (tid,_),session in sessions.items():
-                    if tid==title:session["guest_fault"]=True
+                # A guest fault is evidence of a failed attempt even when
+                # session-failures.log lacks a separate failure envelope.
+                # Never attribute an unnumbered fault to every title attempt.
+                try:
+                    attempt=int(f["attempt"])
+                    match=(title,attempt) if 0 < attempt < 1000 else None
+                except (KeyError,ValueError):
+                    matches=[key for key in sessions if key[0]==title]
+                    match=matches[0] if len(matches)==1 else None
+                if match is not None and match in sessions:
+                    sessions[match]["guest_fault"]=True
+                else:
+                    unscoped_pc_faults[title]+=1
             continue
         if not line.startswith("EDEN_SESSION_FAILURE_V1 "):continue
         f=fields(line)
@@ -97,21 +109,25 @@ def classify(raw):
     for name,(title,frontier) in TARGETS.items():
         attempts=sorted(k for k in sessions if k[0]==title)
         failures=[f for k in attempts for f in sessions[k]["failures"]]
+        failures.extend("GUEST_PC_FATAL" for k in attempts if sessions[k]["guest_fault"])
         mixed=any(len(sessions[k]["sha"])>1 for k in attempts)
         known_shas=sorted({sha for k in attempts for sha in sessions[k]["sha"]})
         if len(known_shas)>1:mixed=True
-        if not attempts:status="NOT_TESTED"
+        if not attempts and not unscoped_pc_faults[title]:status="NOT_TESTED"
         elif mixed:status="INVALID_MIXED_SHA"
         elif failures:status="FAIL"
+        elif unscoped_pc_faults[title]:status="INDETERMINATE_GUEST_FAULT"
         else:status="NO_FATAL_UNQUALIFIED"
         graphics=sum(max(0,(sessions[k]["last_gpu"] or 0)-
                             (sessions[k]["first_gpu"] or 0)) for k in attempts)
         results[name]={
             "title":title,"attempts":len(attempts),"status":status,
             "first_missing":("mme_execution" if "MME_FATAL" in failures else
-                             "guest_a64_thread_dispatch" if "GUEST_PC_FATAL" in failures else
+                             "guest_a64_thread_dispatch" if "GUEST_PC_FATAL" in failures or
+                             unscoped_pc_faults[title] else
                              "faithful_frame_and_gameplay_unverified"),
             "failure_kinds":sorted(set(failures)),
+            "unscoped_guest_pc_faults":unscoped_pc_faults[title],
             "gpu_completed_delta":graphics,
             "destroyed_attempts":sum("title_destroyed" in sessions[k]["phases"] for k in attempts),
             "source_shas":known_shas,
@@ -154,8 +170,38 @@ def selftest():
     assert x["results"]["fc27"]["status"]=="NOT_TESTED"
     assert x["shader_failures_unattributed"]==1
     assert classify({})["results"]["za"]["status"]=="NOT_TESTED"
+    # The first fatal A64 record can arrive without a session-failure envelope.
+    # One known MKW attempt is unambiguous and must never be scored healthy.
+    only_pc=classify({"session-boundaries.log":(
+        "EDEN_SESSION_BOUNDARY_V1 sha="+s1+" title=0400c3f00006e000 "
+        "attempt=3 phase=title_resolved gpu_completed=12\n"),
+        "session-failures.log":(
+        "EDEN_NS2_GUEST_FAULT_V1 title=0400c3f00006e000 pc=0x4\n")})
+    assert only_pc["results"]["mkw"]["status"]=="FAIL"
+    assert only_pc["results"]["mkw"]["failure_kinds"]==["GUEST_PC_FATAL"]
+    # Multiple attempts: an unnumbered failure may not contaminate both.
+    multi_pc=classify({"session-boundaries.log":(
+        "EDEN_SESSION_BOUNDARY_V1 sha="+s1+" title=0400c3f00006e000 "
+        "attempt=1 phase=title_resolved gpu_completed=10\n"
+        "EDEN_SESSION_BOUNDARY_V1 sha="+s1+" title=0400c3f00006e000 "
+        "attempt=2 phase=title_resolved gpu_completed=12\n"),
+        "session-failures.log":(
+        "EDEN_NS2_GUEST_FAULT_V1 title=0400c3f00006e000 pc=0x4\n")})
+    assert multi_pc["results"]["mkw"]["status"]=="INDETERMINATE_GUEST_FAULT"
+    assert multi_pc["results"]["mkw"]["unscoped_guest_pc_faults"]==1
+    assert multi_pc["results"]["mkw"]["failure_kinds"]==[]
+    # An explicit attempt remains attributable even when another attempt exists.
+    numbered=classify({"session-boundaries.log":(
+        "EDEN_SESSION_BOUNDARY_V1 sha="+s1+" title=0400c3f00006e000 "
+        "attempt=1 phase=title_resolved gpu_completed=10\n"
+        "EDEN_SESSION_BOUNDARY_V1 sha="+s1+" title=0400c3f00006e000 "
+        "attempt=2 phase=title_resolved gpu_completed=12\n"),
+        "session-failures.log":(
+        "EDEN_NS2_GUEST_FAULT_V1 title=0400c3f00006e000 attempt=2 pc=0x4\n")})
+    assert numbered["results"]["mkw"]["status"]=="FAIL"
+    assert numbered["results"]["mkw"]["unscoped_guest_pc_faults"]==0
     print("P0_CONSOLE_FRONTIER_SELFTEST_PASS attempts=1 title_isolation=1 "
-          "mme=1 pc4=1 not_gameplay=1 no_shader_misattribution=1")
+          "mme=1 pc4=1 pc4_unscoped=1 not_gameplay=1 no_shader_misattribution=1")
 
 def main():
     parser=argparse.ArgumentParser()
