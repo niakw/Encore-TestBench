@@ -103,6 +103,23 @@ class HostEventCapture(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'does not vary'):
                 bench.validate_plan(root)
 
+    def test_null_observation_requires_real_bounded_teardown_budget(self):
+        plan=bench.validate_plan()
+        nulls=[s for s in plan['scenarios'] if s['backend']=='null']
+        self.assertEqual(len(nulls),2)
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            folder=root/'format_matrix'
+            folder.mkdir()
+            for broken in (0,1999,30001,30000):
+                changed=copy.deepcopy(plan)
+                for s in changed['scenarios']:
+                    if s['id']=='buttonbreak-nsp-null-renderer':
+                        s['null_observe_ms']=broken
+                (folder/'scenarios.json').write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError,'Null renderer needs bounded'):
+                    bench.validate_plan(root)
+
     def test_conflicting_generation_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             out=Path(td)/'stdout.log'

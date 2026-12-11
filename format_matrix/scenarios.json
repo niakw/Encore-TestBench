@@ -5,7 +5,7 @@
     "max_parallel": 1,
     "max_seconds_each": 40
   },
-  "policy": "10 bounded Linux cases: old format controls preserved, plus matched Vulkan/null renderer A/B and actual one/two host pad A/B on identical NS1 NSP, pad, time and Xvfb settings. Never claim console video settings or multiplayer gameplay.",
+  "policy": "10 bounded Linux cases: old format controls preserved, plus matched Vulkan/Null and one/two host pad A/B. Explicit 8-20s Null runtime observation with verified clean teardown; never claim console video settings or multiplayer gameplay.",
   "scenarios": [
     {
       "id": "buttonbreak-zbic-nsp-vulkan",
@@ -76,8 +76,9 @@
       "pad": "confirm",
       "xvfb": "1280x720",
       "timeout": 30,
-      "purpose": "Vulkan/null renderer A/B on identical real NS1 NSP, one player, confirm inputs, Xvfb, and timeout. No framebuffer expected in null case; guest load alone is not gameplay.",
-      "suite": "legacy-param"
+      "purpose": "Matched Vulkan/Null NS1 NSP: explicit 20s host Null observation, verify clean shutdown with no image, never claim rendering",
+      "suite": "legacy-param",
+      "null_observe_ms": 20000
     },
     {
       "id": "buttonbreak-ns2-nsp-pad",
@@ -112,8 +113,9 @@
       "pad": "neutral",
       "xvfb": "1280x720",
       "timeout": 20,
-      "purpose": "Actual standalone ExeFS main + research NPDM, NS2 null renderer",
-      "suite": "new-format"
+      "purpose": "Actual NS2 ExeFS main + research NPDM with bounded 8s Null observation, requires clean runtime teardown, not a graphics qualification",
+      "suite": "new-format",
+      "null_observe_ms": 8000
     },
     {
       "id": "izdoom-nsp-level-move-fire",

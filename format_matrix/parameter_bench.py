@@ -46,6 +46,12 @@ def validate_plan(root=ROOT):
             raise ValueError('Unsupported backend or pad count')
         if s['players']==2 and s['game'].startswith('ns2-'):
             raise ValueError('NS2 two pad host route not qualified')
+        null_ms=s.get('null_observe_ms')
+        if s['backend']=='null':
+            if type(null_ms) is not int or not 2000<=null_ms<=30000 or null_ms>=s['timeout']*1000-1500:
+                raise ValueError('Null renderer needs bounded runtime observation with teardown margin')
+        elif null_ms is not None:
+            raise ValueError('Null-only observation applied to Vulkan')
         if s['pad'] not in ('neutral','confirm','confirm-four','confirm-four-move','confirm-four-move-fire') or s['xvfb']!='1280x720':
             raise ValueError('Unsupported input/surface scenario')
         if not 10<=s['timeout']<=cap['max_seconds_each']<=40:
@@ -198,6 +204,8 @@ def run_case(s,source,runtime,out):
              str(runtime),str(input_file),'--game']
         if s['backend']=='vulkan':
             cmd.append('--vulkan')
+        else:
+            cmd.extend(('--null-observe-ms',str(s['null_observe_ms'])))
         env=os.environ.copy()
         env.pop('EDEN_HOST_PAD_STIMULUS',None)
         env.pop('EDEN_HOST_MOCK_SIGNED_IN_USERS',None)
@@ -239,6 +247,10 @@ def run_case(s,source,runtime,out):
         observed_gen=host_events['process_generation']
         if s['players']==2 and not verified_slots:
             status='HOST_PAD_CONTRACT_FAIL'
+        if s['backend']=='null' and (
+                code!=0 or timed_out or
+                'core_shutdown' not in reached or 'core_destroyed' not in reached):
+            status='HOST_NULL_OBSERVATION_FAIL'
         # Preserve bounded raw diagnostics for classification of the FIRST
         # failing milestone. No second diagnostic replay or unbounded logs.
         case_dir=out/s['id']
@@ -255,6 +267,7 @@ def run_case(s,source,runtime,out):
                 'observed_process_generation':observed_gen,
                 'format':s['file'],'backend':s['backend'],'players':s['players'],
                 'pad':s['pad'],'duration_s':elapsed,'exit_code':code,
+                'null_observe_ms':s.get('null_observe_ms'),
                 'status':status,'image':image,'lifecycle_reached':reached,
                 'host_mock_pad_steps':list(native_edges),
                 'host_pad_slots':pad_slots,
@@ -322,7 +335,8 @@ def main():
     # The runner completed every defined case. Failures are retained as
     # actual diagnostic measurements, never transformed into gameplay PASS.
     return 0 if all(x['status'] not in
-                    ('INFRA_OR_INPUT_FAILURE','HOST_PAD_CONTRACT_FAIL') for x in results) else 1
+                    ('INFRA_OR_INPUT_FAILURE','HOST_PAD_CONTRACT_FAIL',
+                     'HOST_NULL_OBSERVATION_FAIL') for x in results) else 1
 
 
 if __name__=='__main__':
