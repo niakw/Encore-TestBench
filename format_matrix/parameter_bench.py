@@ -161,7 +161,12 @@ def scan_runtime_events(paths, max_bytes=64*1024*1024):
     evidence that input was not delivered.
     """
     info={'process_generation':None,'pad_steps':[], 'raw_pixels_varied':False,
-          'capture_varied':False, 'present_returns':0}
+          'capture_varied':False, 'present_returns':0,'lifecycle_reached':[]}
+    # The first 128 KiB stdout preview is NOT a complete lifecycle oracle.
+    # Read exact phase markers from the same bounded full log stream as GPU events.
+    lifecycle={name.encode()+b'\tPASS':name for name in (
+        'session_start','game_loaded','guest_exit_callback','core_shutdown',
+        'core_destroyed','HEADLESS_COMPLETE')}
     if isinstance(paths, Path):
         paths = (paths,)
     consumed = 0
@@ -173,6 +178,9 @@ def scan_runtime_events(paths, max_bytes=64*1024*1024):
             raise ValueError('Runtime log streams exceeded bounded evidence budget')
         with path.open('rb') as stream:
             for raw in stream:
+                phase=lifecycle.get(raw.rstrip(b'\r\n'))
+                if phase is not None and phase not in info['lifecycle_reached']:
+                    info['lifecycle_reached'].append(phase)
                 if b'EDEN_HOST_PROCESS_GENERATION switch2=' in raw:
                     match=re.search(rb'EDEN_HOST_PROCESS_GENERATION switch2=(0|1)\b',raw)
                     if match is not None:
@@ -241,9 +249,7 @@ def run_case(s,source,runtime,out):
         image=frame_digest(work) if s['backend']=='vulkan' else {'present':False}
         host_events=scan_runtime_events((stdout,stderr))
         native_edges=[str(step) for step,_ in host_events['pad_steps']]
-        lifecycle=['session_start','game_loaded','guest_exit_callback',
-                   'core_shutdown','core_destroyed']
-        reached=[name for name in lifecycle if name+'\tPASS' in output]
+        reached=host_events['lifecycle_reached']
         status=('TIMEOUT' if timed_out else
                 'RUNTIME_EXIT_'+str(code) if code not in (0,None) else
                 'RUNTIME_EXIT_0')
