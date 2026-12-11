@@ -1,0 +1,86 @@
+name: Eden Encore — settings C++ matrix, no PS5 build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'settings_matrix/**'
+      - '.github/workflows/settings-parameters.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    name: ${{ matrix.family }} — active C++ settings
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [video, per_title, audio_controls, spatial_policy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: niakw/ProsperoEden-Encore
+          ref: 351ef6618829ae87ac8c36caa7bd634afab47bf9
+          path: engine
+          persist-credentials: false
+      - name: Verify the exact active engine HEAD
+        run: test "$(git -C engine rev-parse HEAD)" = "351ef6618829ae87ac8c36caa7bd634afab47bf9"
+      - name: Install only C++ JSON headers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends nlohmann-json3-dev
+      - name: Compile C++ settings contract and run independent family
+        env:
+          FAMILY: ${{ matrix.family }}
+        run: |
+          set -euo pipefail
+          mkdir -p settings-matrix-evidence
+          {
+            echo "engine=351ef6618829ae87ac8c36caa7bd634afab47bf9"
+            echo "testbench=$(git rev-parse HEAD)"
+            echo "family=$FAMILY"
+            echo "PS5_build=NOT_EXECUTED"
+            echo "PS5_video_audio_input_effect=NOT_TESTED"
+            echo "compiler=$(g++ --version | head -n 1)"
+          } | tee settings-matrix-evidence/source.txt
+          case "$FAMILY" in
+            video|per_title|audio_controls)
+              g++ -std=c++20 -O1 -Wall -Wextra -UNDEBUG \
+                -Iengine/headless -Iengine/headless/prosperoeden \
+                settings_matrix/settings_parameter_witness.cpp \
+                -o /tmp/encore-settings-parameters
+              /tmp/encore-settings-parameters "$FAMILY" \
+                | tee settings-matrix-evidence/results.txt
+              if [ "$FAMILY" = video ]; then
+                g++ -std=c++20 -O1 -Wall -Wextra -UNDEBUG \
+                  -Iengine/headless -Iengine/headless/prosperoeden \
+                  engine/tools/graphics/test_video_graphics_contract.cpp \
+                  -o /tmp/encore-video-native-policy
+                /tmp/encore-video-native-policy
+                echo "ENCORE_PARAMETERS family=video_native_preset_contract status=PASS" \
+                  | tee -a settings-matrix-evidence/results.txt
+              fi
+              ;;
+            spatial_policy)
+              for stem in test_aa_source_extent test_msaa_force_policy \
+                  test_fsr31_temporal_contract test_fsr31_native_resource_contract; do
+                g++ -std=c++20 -O1 -Wall -Wextra -UNDEBUG -Iengine/extras/graphics \
+                  "engine/extras/graphics/$stem.cpp" -o "/tmp/$stem"
+                "/tmp/$stem"
+                echo "ENCORE_PARAMETERS family=spatial_policy source=$stem status=PASS gpu_dispatch=NOT_TESTED" \
+                  | tee -a settings-matrix-evidence/results.txt
+              done
+              ;;
+            *) echo "Unsupported family $FAMILY" >&2; exit 2 ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: eden-settings-${{ matrix.family }}
+          path: settings-matrix-evidence/
+          if-no-files-found: warn
+          retention-days: 7
