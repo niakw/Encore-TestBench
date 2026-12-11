@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [video, per_title, audio_controls, spatial_policy]
+        family: ${{ fromJSON(contains(github.event.head_commit.message, '[parameter-effects]') && '["audio_gain","frame_pacing","controller_route"]' || '["video","per_title","audio_controls","spatial_policy","audio_gain","frame_pacing","controller_route"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -64,6 +64,14 @@ jobs:
                 echo "ENCORE_PARAMETERS family=video_native_preset_contract status=PASS" \
                   | tee -a settings-matrix-evidence/results.txt
               fi
+              ;;
+            audio_gain|frame_pacing|controller_route)
+              g++ -std=c++20 -O1 -Wall -Wextra -UNDEBUG \
+                -Iengine/headless -Iengine/headless/prosperoeden \
+                settings_matrix/runtime_parameter_effects.cpp \
+                -o /tmp/encore-native-parameter-effects
+              /tmp/encore-native-parameter-effects "$FAMILY" \
+                | tee settings-matrix-evidence/results.txt
               ;;
             spatial_policy)
               for stem in test_aa_source_extent test_msaa_force_policy \
