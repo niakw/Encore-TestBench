@@ -142,6 +142,39 @@ static std::vector<W> Program(W reg,W dest) {
         words.insert(words.end(),item.begin(),item.end());
     return words;
 }
+// Encode one real TU104 96-bit instruction. Consume the single GPFIFO
+// trigger word first, then append the two guest-memory words to the load FIFO.
+static std::array<W,3> FifoedDmaRequest(W count) {
+    std::array<W,3> bits{};
+    auto field=[&](unsigned start,unsigned width,W value){
+        for(unsigned b=0;b<width;++b)if((value>>b)&1u)
+            bits[(start+b)/32] |= W{1}<<((start+b)%32);
+    };
+    field(15,5,24);field(20,5,24);field(25,5,24);
+    field(30,16,count);
+    field(51,5,24);field(56,5,28);field(61,5,24);
+    field(66,16,0x158);field(82,3,6);field(85,4,5);
+    return {bits[2],bits[1],bits[0]};
+}
+static std::array<W,3> FifoToRegister(W dst,bool end) {
+    std::array<W,3> bits{};
+    auto field=[&](unsigned start,unsigned width,W value){
+        for(unsigned b=0;b<width;++b)if((value>>b)&1u)
+            bits[(start+b)/32] |= W{1}<<((start+b)%32);
+    };
+    field(0,1,end ? 1 : 0);field(15,5,0);
+    field(20,5,28);field(25,5,24);
+    field(51,5,24);field(56,5,24);field(61,5,24);
+    field(66,16,dst);field(82,3,6);field(85,4,1);
+    return {bits[2],bits[1],bits[0]};
+}
+static std::vector<W> ProgramFifoedDma() {
+    std::vector<W> words;
+    for(const auto& item:{FifoedDmaRequest(2),FifoToRegister(0x251,false),
+                          FifoToRegister(0x252,true),Noop()})
+        words.insert(words.end(),item.begin(),item.end());
+    return words;
+}
 static void Send(Puller& p,Tegra::DmaPusher& dma,W method,
                  const std::vector<W>& data,bool last=true) {
     p.CallNative3D(dma,method,data,last);
@@ -181,6 +214,18 @@ int main() {
     Bind(p,dma,1,0x1018,0x200,0x157);
     Send(p,dma,0xe02,{1});
     assert(p.native_mme_dram[0]==101 && p.native_mme_dram[1]==202);
+    // Lichii's real NX2 first-image blocker was an MME_DMA_READ_FIFOED
+    // dependency. Exercise the shipping Puller and Turing interpreter, not
+    // a reconstructed FIFO model: guest ReadBlock injects two values while
+    // the macro is running; following instructions must consume both.
+    Send(p,dma,0x45,{0x1028});
+    Send(p,dma,0x46,ProgramFifoedDma());
+    Send(p,dma,0x47,{3});
+    Send(p,dma,0x48,{0x1028});
+    Send(p,dma,0xe06,{0xdeadbeef});
+    assert(engine.regs.reg_array[0x251]==101);
+    assert(engine.regs.reg_array[0x252]==202);
+    assert(!p.native_3d_failed && p.native_parameters.empty());
     const auto before=p.native_mme_dram;
     // A vanished GMMU range rejects the whole macro and rolls back DRAM.
     Bind(p,dma,2,0x1020,0x200,0x157);
@@ -205,6 +250,6 @@ int main() {
     legacy.channel_state.native=false;
     Send(invalid,legacy,0xe00,{1});
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
-              "combined_draw=1 dma_read=1 hole_reject=1 rollback=1 "
+              "combined_draw=1 dma_read=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
               "bad_read=1 ns1_preserved=1");
 }
