@@ -6,6 +6,8 @@ import hashlib
 from pathlib import Path
 import tempfile
 import struct
+import threading
+import time
 import unittest
 from bench import load_cases
 from publish_report import read_report
@@ -16,12 +18,33 @@ from host_runtime import services_exefs, validate_exefs_receipt, classify_game_o
 from game_pool import load_catalog, select_games, select_scope_games, is_ns1_post_input_recovery, require_proof, require_validation, RECEIPTS, GATES
 from retire_passed import retire_verified
 from frame_evidence import qualifies_frame
-from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro, ns2_host_input_plan
+from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro, ns2_host_input_plan, map_guest_games
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parent
 
 class Gate(unittest.TestCase):
+    def test_pool_executes_two_isolated_titles_and_preserves_receipt_order(self):
+        titles=[{'id':f'game-{i}'} for i in range(5)]
+        lock=threading.Lock()
+        live=0
+        peak=0
+        def run_one(game):
+            nonlocal live,peak
+            with lock:
+                live+=1
+                peak=max(peak,live)
+            time.sleep(.025)
+            with lock:
+                live-=1
+            return {'id':game['id'],'status':'BLOCKED'}
+        observed=map_guest_games(titles,run_one,workers=2)
+        self.assertEqual([x['id'] for x in observed],[x['id'] for x in titles])
+        self.assertEqual(peak,2)
+        self.assertTrue(all(x['status']=='BLOCKED' for x in observed))
+        with self.assertRaisesRegex(ValueError,'Unsafe game-pool'):
+            map_guest_games(titles,run_one,workers=3)
+
     def test_native_late_pad_receipts_survive_renderer_log_over_2mb(self):
         # The real NS2 post-title stimulus starts after 26 seconds. A Vulkan
         # prefix-only reader could drop every PadRead/NPad receipt while

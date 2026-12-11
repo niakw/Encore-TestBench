@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Guest readiness and conditional Linux runtime qualification. Never build PS5."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -273,6 +274,22 @@ def ns2_host_input_plan(game: dict, scope: str):
             after_title or explicit)
 
 
+def map_guest_games(games, run_one, workers=2):
+    """Run independent verified titles with bounded CPU/GPU/disk residency.
+
+    This is only scheduling: it changes neither the per-game loader path,
+    nor the input/image oracle, nor the selection/retirement contract.
+    """
+    if type(workers) is not int or not 1<=workers<=2:
+        raise ValueError("Unsafe game-pool runtime concurrency")
+    results={}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures={pool.submit(run_one, game):game["id"] for game in games}
+        for future in as_completed(futures):
+            results[futures[future]]=future.result()
+    return [results[game["id"]] for game in games]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--engine", required=True, type=Path)
@@ -325,7 +342,13 @@ def main():
         states = {c["id"]: c for c in data["cases"]}
         # No fixed baseline Vulkan case: each active NS1/NS2 game has its
         # own full renderer witness. Historical 2048 stays in the catalogue.
-        for game in games:
+        base_data = dict(data)
+        base_states = dict(states)
+        def one_game(game):
+            # Per-title report and assets are private. Two concurrent titles
+            # cannot mutate each other's outcomes or SDL/guest environment.
+            data = dict(base_data, cases=[])
+            states = dict(base_states)
             # Authenticate and exercise one complete game at a time. Large
             # publisher archives are deleted immediately after that guest;
             # otherwise a now-uncapped pool fills runner disk before runtime.
@@ -404,10 +427,10 @@ def main():
                         item["iwad_sha256"] = prepare_doom_assets(assets)
                     except urllib.error.URLError as exc:
                         item["reason"] = "Pinned lawful game data unavailable: " + str(exc)
-                        continue
+                        return data["cases"]
                     except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
                         item.update(status="FAIL", reason="Public IWAD qualification failed: " + str(exc))
-                        continue
+                        return data["cases"]
                     executable = Path(retained.name)/(game["id"]+".nro")
                     def stage_doom(work):
                         directory = work / "user/sdmc/switch/doom"
@@ -492,11 +515,11 @@ def main():
                                 game, data_root)
                         except urllib.error.URLError as exc:
                             item["reason"] = "Official game data unavailable: " + str(exc)
-                            continue
+                            return data["cases"]
                         except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
                             item.update(status="FAIL",
                                         reason="Pinned game data invalid: " + str(exc))
-                            continue
+                            return data["cases"]
                         sidecar = game["asset_sidecar"]
                         def stage_sidecar(work, game_id=game["id"],
                                           sidecar_folder=sidecar["folder"],
@@ -528,11 +551,11 @@ def main():
                                     game["asset_external"], external_root))
                         except urllib.error.URLError as exc:
                             item["reason"] = "Official game data unavailable: " + str(exc)
-                            continue
+                            return data["cases"]
                         except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
                             item.update(status="FAIL",
                                         reason="Pinned external game data invalid: " + str(exc))
-                            continue
+                            return data["cases"]
                         prior_setup = stage_archive or stage_sidecar
                         def stage_external(work, game_id=game["id"],
                                            original_setup=prior_setup):
@@ -584,11 +607,11 @@ def main():
                                 game, item, Path(retained.name))
                         except urllib.error.URLError as exc:
                             item["reason"] = "Official shareware data unavailable: " + str(exc)
-                            continue
+                            return data["cases"]
                         except (OSError, ValueError, zipfile.BadZipFile, KeyError) as exc:
                             item.update(status="FAIL",
                                         reason="Pinned NS2 shareware data invalid: " + str(exc))
-                            continue
+                            return data["cases"]
                     input_probe, after_input = ns2_host_input_plan(game, args.scope)
                     observe_vulkan_frame(engine, out, data,
                                          Path(retained.name)/(game["id"]+".nro"), item,
@@ -600,6 +623,12 @@ def main():
                                          timeout=ns2_capture_timeout)
                 else:
                     observe_game(engine, out, data, game, Path(retained.name)/(game["id"]+".nro"), item)
+            return data["cases"]
+        # One canonical Linux runtime, two private game observations max.
+        # Preserve the manifest order in the final report even if a faster
+        # guest finishes first. Full unbounded active selection is retained.
+        for group in map_guest_games(games, one_game, workers=2):
+            data["cases"].extend(group)
         if data["build"] != "PASS":
             data["error"] = states[BUILD_ID]["reason"]
         if provenance(engine) != data["source_pair"]:
