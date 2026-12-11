@@ -131,6 +131,17 @@ def main():
                    str(engine/"tools/ns2/test_ampere_turing_macro.cpp"),
                    "-o",str(exe)],180):
             check("mme-turing-execute",[str(exe)],25)
+        # Compile the exact production A64 decoder on two host compilers.
+        # The guest fault path is PS5-only and is checked for its one-shot,
+        # mapped 4-byte read by the maintained engine's recovery source gate.
+        for compiler in ("clang++","g++"):
+            label=compiler.replace("+","p")
+            target=out/("mkw-callsite-"+label)
+            if check("mkw-callsite-"+label+"-compile",
+                     [compiler,*flags,"-I"+str(active),
+                      str(Path(__file__).with_name("mkw_callsite_owner.cpp")),
+                      "-o",str(target)],180):
+                check("mkw-callsite-"+label+"-execute",[str(target)],20)
         # Cross the post-MME boundary: actual Puller QMD3 + semaphore
         # ownership extracted from the shipping C++, real host vkCmdDispatch
         # and VkFence into a second guest channel. The shader and GMMU
@@ -165,7 +176,8 @@ def main():
         owners={
             "pokopia":native_mme,
             "dkb":native_mme,
-            "mkw":("mkw-a64-compile","mkw-fault-boundary"),
+            "mkw":("mkw-a64-compile","mkw-fault-boundary",
+                   "mkw-callsite-clangpp-execute","mkw-callsite-gpp-execute"),
             "fc27":("fc27-shader-retry","fc27-compute-retry",
                     "fc27-cold-stall-timing","fc27-keyed-failures",
                     "fc27-keyed-stages"),
