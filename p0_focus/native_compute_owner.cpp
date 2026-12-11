@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <memory>
 #include <span>
+#include <utility>
 #include <stdexcept>
 #include <vector>
 #include "video_core/native_ampere_macro_state.h"
@@ -17,9 +18,11 @@ struct KeplerCompute {
         static constexpr std::size_t NUM_REGS=0xcf8;
         std::array<u32,NUM_REGS> reg_array{};
     } regs{};
+    std::vector<std::pair<u32,u32>> method_emissions;
     void CallMethod(int&,u32 address,u32 value,bool) {
         if (address>=Regs::NUM_REGS) throw std::runtime_error("legacy register overflow");
         regs.reg_array[address]=value;
+        method_emissions.emplace_back(address,value);
     }
 };
 }
@@ -140,6 +143,48 @@ int main(){
     rejected=false;
     try{Send(unbound,dma,0xe00,{0});}catch(const std::runtime_error&){rejected=true;}
     assert(rejected && unbound.native_compute_failed);
+
+    // Lichii nx2 src/tests/video_core/list_macro_trace.cpp (GPL-3.0),
+    // real captured Compute MME 0xe74/0xe7a. Unlike a fabricated 96-bit
+    // instruction, this pair preserves a GPU producer's DRAM words and
+    // later emits them through the guest Compute inline upload register.
+    // The test executes Encore's actual Puller::CallNativeCompute twice:
+    // first with the three LOAD parameters, then with the two address
+    // words. The independently bound macros share one channel DRAM.
+    const std::vector<W> captured_store{
+        0x00000087,0xb9c7c008,0x399c7f01,
+        0x00000003,0x18c00008,0xb99c7f00};
+    const std::vector<W> captured_reader{
+        0x00740003,0x18c00018,0xb18c0000,
+        0x00740003,0x18c00018,0xf18c0000,
+        0x00d40107,0x18c0001b,0x318c0000,
+        0x003801b7,0x18c00008,0x319c7800,
+        0x003801b7,0x18c00008,0x719c7800,
+        0x003801b7,0x18c00008,0xb19c7801,
+        0x00000003,0x18c00000,0x318c0000};
+    Puller captured;
+    Send(captured,dma,0x45,{0x40});
+    Send(captured,dma,0x46,captured_store);
+    Send(captured,dma,0x47,{(0xe74-0xe00)/2});
+    Send(captured,dma,0x48,{0x40});
+    Send(captured,dma,0x45,{0x60});
+    Send(captured,dma,0x46,captured_reader);
+    Send(captured,dma,0x47,{(0xe7a-0xe00)/2});
+    Send(captured,dma,0x48,{0x60});
+    Send(captured,dma,0xe74,{8,1,1});
+    assert(captured.native_mme_dram[0x20]==8);
+    assert(captured.native_mme_dram[0x21]==1);
+    assert(captured.native_mme_dram[0x22]==1);
+    payload.kepler_compute.regs.reg_array[0x60]=12;
+    payload.kepler_compute.regs.reg_array[0x61]=1;
+    payload.kepler_compute.method_emissions.clear();
+    Send(captured,dma,0xe7a,{0x12,0x34560000});
+    std::vector<W> upload;
+    for(const auto& [address,value]:payload.kepler_compute.method_emissions)
+        if(address==0x6d)upload.push_back(value);
+    assert((upload==std::vector<W>{8,1,1}));
+    assert(!captured.native_compute_failed);
     std::puts("P0_REAL_COMPUTE_OWNER_PASS shared_fallback=1 private_bank=1 high_regs=1 "
-              "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1");
+              "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
+              "upstream_captured_dram_to_inline=1");
 }
