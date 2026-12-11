@@ -236,8 +236,24 @@ int main() {
     refused=false;
     try{Send(p,dma,0x200,{4});}catch(const std::runtime_error&){refused=true;}
     assert(refused);
-    // Bad guest register operands are not valid zero-valued reads.
+    // The full TU104 DMA address must be checked BEFORE it can alias a
+    // low 49-bit GMMU page. A former 0x1ffff mask silently turned high
+    // 0x20000:0x1000 into mapped 0:0x1000 and accepted stale/foreign words.
     dma.memory_manager.mapped=true;
+    Puller noncanonical;
+    noncanonical.native_3d=
+        std::make_unique<Tegra::NativeAmpereMacroState>(&noncanonical.native_mme_dram);
+    Send(noncanonical,dma,0x154,{0x20000});
+    Send(noncanonical,dma,0x155,{0x1000});
+    Send(noncanonical,dma,0x156,{0});
+    Send(noncanonical,dma,0x200,{1});
+    Bind(noncanonical,dma,0,0x1000,0x200,0x157);
+    refused=false;
+    try{Send(noncanonical,dma,0xe00,{1});}
+    catch(const std::runtime_error&){refused=true;}
+    assert(refused && noncanonical.native_3d_failed);
+    assert(noncanonical.native_mme_dram[0]==0);
+    // Bad guest register operands are not valid zero-valued reads.
     Puller invalid;
     invalid.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&invalid.native_mme_dram);
     Bind(invalid,dma,0,0,Tegra::Engines::Maxwell3D::Regs::NUM_REGS,0x250);
@@ -251,5 +267,5 @@ int main() {
     Send(invalid,legacy,0xe00,{1});
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
               "combined_draw=1 dma_read=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
-              "bad_read=1 ns1_preserved=1");
+              "noncanonical_va_reject=1 bad_read=1 ns1_preserved=1");
 }
