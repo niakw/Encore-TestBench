@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "budget": {
-    "max_scenarios": 10,
+    "max_scenarios": 11,
     "max_parallel": 1,
     "max_seconds_each": 40,
     "max_vulkan_parallel": 1,
     "max_shards": 3
   },
-  "policy": "Three isolated GitHub runners concurrently, each sharing the single pinned Linux runtime artifact (one Vulkan guest per runner). Renderer/pad A/B controls stay on one shard. No host runner concurrent Vulkan/OOM. No PS5 or multiplayer claim.",
+  "policy": "Three isolated GitHub runners concurrently, each sharing the single pinned Linux runtime artifact (one Vulkan guest per runner). Renderer/pad A/B controls stay on one shard. No host runner concurrent Vulkan/OOM. No PS5 or multiplayer claim. The new IZDOOM matched post-menu control isolates FIRE after identical movement; scene-change alone is not gameplay proof.",
   "scenarios": [
     {
       "id": "buttonbreak-zbic-nsp-vulkan",
@@ -120,6 +120,18 @@
       "null_observe_ms": 8000
     },
     {
+      "id": "izdoom-nsp-level-move-only",
+      "game": "ns2-izdoom",
+      "file": "main.nsp",
+      "backend": "vulkan",
+      "players": 1,
+      "pad": "confirm-four-move",
+      "xvfb": "1280x720",
+      "timeout": 36,
+      "purpose": "Matched NS2 Doom E1M1 control: identical NSP, native guest launch and +/A/A/A, same sustained D-pad Up move, but NO ZR FIRE press. Compare actual HUD ammo with move+fire, never infer effect from different screenshots alone.",
+      "suite": "post-menu"
+    },
+    {
       "id": "izdoom-nsp-level-move-fire",
       "game": "ns2-izdoom",
       "file": "main.nsp",
@@ -152,6 +164,7 @@
     [
       "izdoom-nup-vulkan",
       "izdoom-pfs0-vulkan",
+      "izdoom-nsp-level-move-only",
       "izdoom-nsp-level-move-fire"
     ],
     [

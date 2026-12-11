@@ -85,7 +85,7 @@ class HostEventCapture(unittest.TestCase):
 
     def test_parameter_pairs_reject_mixed_contents_and_backend(self):
         plan=bench.validate_plan()
-        self.assertEqual(len(plan['scenarios']),10)
+        self.assertEqual(len(plan['scenarios']),11)
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
             folder=root/'format_matrix'
@@ -130,7 +130,9 @@ class HostEventCapture(unittest.TestCase):
         self.assertEqual(plan['budget']['max_parallel'],1)
         self.assertEqual(plan['budget']['max_vulkan_parallel'],1)
         self.assertEqual(plan['budget']['max_shards'],3)
-        self.assertEqual(sum(map(len,plan['shards'])),10)
+        self.assertEqual({s['pad'] for s in plan['scenarios'] if s['suite']=='post-menu'},
+                         {'confirm-four-move','confirm-four-move-fire'})
+        self.assertEqual(sum(map(len,plan['shards'])),11)
         cases=[
             {'id':f'v{i}','game':'ns1-buttonbreak','backend':'vulkan'} for i in range(5)
         ]+[

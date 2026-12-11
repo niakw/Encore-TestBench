@@ -37,7 +37,7 @@ def receipts(plan, root):
                 "process_generation_verified":True,
                 "host_pad_slots_verified":True,
                 "host_mock_pad_steps":pad_edges,
-                "host_pad_stimulus_delivered":True,
+                "host_pad_stimulus_delivered":spec["pad"]!="neutral",
                 "lifecycle_reached":["core_shutdown","core_destroyed","HEADLESS_COMPLETE"],
                 "guest_consumed_input":False,"sustained_gameplay":False,
                 "PS5_validated":False,
@@ -76,10 +76,24 @@ class DistributedEvidenceContract(unittest.TestCase):
     def test_exact_ten_cases_still_pass_without_gameplay_claim(self):
         r=self.report()
         self.assertEqual((r["status"],r["expected_scenarios"],
-                          r["actually_executed"]),( "PASS",10,10))
+                          r["actually_executed"]),( "PASS",11,11))
         self.assertEqual(r["runtime_sha256"],self.digest)
         self.assertFalse(r["PS5_validated"])
         self.assertFalse(r["sustained_gameplay"])
+
+    def test_paired_move_and_fire_proofs_remain_distinct(self):
+        r=self.report()
+        move=next(x for x in r["cases"] if x["id"]=="izdoom-nsp-level-move-only")
+        fire=next(x for x in r["cases"] if x["id"]=="izdoom-nsp-level-move-fire")
+        self.assertEqual(move["host_mock_pad_steps"],["1","2","3","4","5"])
+        self.assertEqual(fire["host_mock_pad_steps"],["1","2","3","4","5","6"])
+        self.assertEqual(move["format"],fire["format"])
+        self.assertFalse(move["guest_consumed_input"])
+        self.assertFalse(fire["sustained_gameplay"])
+
+    def test_neutral_does_not_claim_a_delivered_pad_event(self):
+        self.mutate("buttonbreak-zbic-nsp-vulkan","host_pad_stimulus_delivered",True)
+        self.assertIn("pad_stimulus",str(self.report()["errors"]))
 
     def test_post_menu_missing_fire_is_not_silently_qualified(self):
         self.mutate("izdoom-nsp-level-move-fire","host_mock_pad_steps",

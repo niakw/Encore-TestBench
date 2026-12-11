@@ -38,7 +38,7 @@ def validate_plan(root=ROOT):
     cap=data.get('budget',{})
     if (data.get('schema')!=1 or cap.get('max_parallel')!=1 or
             cap.get('max_vulkan_parallel')!=1 or cap.get('max_shards')!=3 or
-            not 1<=len(scenarios)<=cap.get('max_scenarios',0)<=10):
+            not 1<=len(scenarios)<=cap.get('max_scenarios',0)<=12):
         raise ValueError('Scenario budget violated')
     if len({s['id'] for s in scenarios})!=len(scenarios):
         raise ValueError('Duplicate scenario')
@@ -51,7 +51,8 @@ def validate_plan(root=ROOT):
         raise ValueError('Shard coverage must include every scenario exactly once')
     by_shard={name:i for i,group in enumerate(shards) for name in group}
     for trio in [('buttonbreak-ns1-nsp-pad','buttonbreak-nsp-null-renderer',
-                  'buttonbreak-two-users')]:
+                  'buttonbreak-two-users'),
+                 ('izdoom-nsp-level-move-only','izdoom-nsp-level-move-fire')]:
         if len({by_shard[name] for name in trio})!=1:
             raise ValueError('Matched renderer and host-player controls split across runners')
     for s in scenarios:
@@ -81,7 +82,8 @@ def validate_plan(root=ROOT):
     by_id={s['id']:s for s in scenarios}
     for control_id,trial_id,variable in (
             ('buttonbreak-ns1-nsp-pad','buttonbreak-two-users','players'),
-            ('buttonbreak-ns1-nsp-pad','buttonbreak-nsp-null-renderer','backend')):
+            ('buttonbreak-ns1-nsp-pad','buttonbreak-nsp-null-renderer','backend'),
+            ('izdoom-nsp-level-move-only','izdoom-nsp-level-move-fire','pad')):
         if control_id not in by_id or trial_id not in by_id:
             raise ValueError('Missing paired real-setting control')
         control,trial=by_id[control_id],by_id[trial_id]
@@ -293,7 +295,7 @@ def run_case(s,source,runtime,out):
                 'host_mock_pad_steps':list(native_edges),
                 'host_pad_slots':pad_slots,
                 'host_pad_slots_verified':verified_slots,
-                'host_pad_stimulus_delivered':host_events['pad_steps']==(
+                'host_pad_stimulus_delivered':s['pad']!='neutral' and host_events['pad_steps']==(
                     [(1,'plus'),(2,'a'),(3,'a'),(4,'a'),(5,'up'),(6,'zr')]
                     if s['pad']=='confirm-four-move-fire' else
                     [(1,'plus'),(2,'a'),(3,'a'),(4,'a'),(5,'up')]

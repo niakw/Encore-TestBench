@@ -88,7 +88,7 @@ def merge(shards, plan, generation="all", suite="all"):
             }.issubset(lifecycle):
             reasons.append("native_teardown")
         if (case.get("host_mock_pad_steps")!=expected_pad_edges[spec["pad"]] or
-                not case.get("host_pad_stimulus_delivered")):
+                case.get("host_pad_stimulus_delivered") is not (spec["pad"]!="neutral")):
             reasons.append("pad_stimulus")
         if case.get("guest_consumed_input") is not False or (
                 case.get("sustained_gameplay") is not False or

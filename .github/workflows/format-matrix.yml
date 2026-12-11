@@ -36,7 +36,7 @@ jobs:
         run: python3 -B format_matrix/parameter_bench.py --plan
       - name: Authenticate original homebrew and construct real non-NRO variants
         env:
-          FAMILY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-format-return]') && 'ns2' || (inputs.family || 'all') }}
+          FAMILY: ${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[ns2-format-return]') || contains(github.event.head_commit.message, '[post-menu]')) && 'ns2' || (inputs.family || 'all') }}
         run: |
           set -euo pipefail
           python3 -B format_matrix/convert.py --root . --out format-matrix-build --family "$FAMILY"
