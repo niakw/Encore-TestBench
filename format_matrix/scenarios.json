@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "budget": {
-    "max_scenarios": 9,
+    "max_scenarios": 10,
     "max_parallel": 1,
     "max_seconds_each": 40
   },
-  "policy": "9 bounded launches: eight existing controls retained plus one NS2 post-level D-pad forward witness; previous E1M1 proof archived; no title-specific runtime bypass, no gameplay assertion from mock input alone.",
+  "policy": "10 bounded Linux cases: old format controls preserved, plus matched Vulkan/null renderer A/B and actual one/two host pad A/B on identical NS1 NSP, pad, time and Xvfb settings. Never claim console video settings or multiplayer gameplay.",
   "scenarios": [
     {
       "id": "buttonbreak-zbic-nsp-vulkan",
@@ -68,6 +68,18 @@
       "suite": "nsp-romfs-causal"
     },
     {
+      "id": "buttonbreak-nsp-null-renderer",
+      "game": "ns1-buttonbreak",
+      "file": "main.nsp",
+      "backend": "null",
+      "players": 1,
+      "pad": "confirm",
+      "xvfb": "1280x720",
+      "timeout": 30,
+      "purpose": "Vulkan/null renderer A/B on identical real NS1 NSP, one player, confirm inputs, Xvfb, and timeout. No framebuffer expected in null case; guest load alone is not gameplay.",
+      "suite": "legacy-param"
+    },
+    {
       "id": "buttonbreak-ns2-nsp-pad",
       "game": "ns2-buttonbreak",
       "file": "main.nsp",
@@ -82,13 +94,13 @@
     {
       "id": "buttonbreak-two-users",
       "game": "ns1-buttonbreak",
-      "file": "main.lz4.nsp",
+      "file": "main.nsp",
       "backend": "vulkan",
       "players": 2,
-      "pad": "neutral",
+      "pad": "confirm",
       "xvfb": "1280x720",
-      "timeout": 26,
-      "purpose": "Two real mock signed-in pads; not multiplayer gameplay evidence",
+      "timeout": 30,
+      "purpose": "Matched signed-in mock-user control: actual two distinct opened PS5 host pad handles, same real NS1 NSP, Vulkan, input, Xvfb and timeout as 1-user case. Not a multiplayer gameplay proof.",
       "suite": "legacy-param"
     },
     {
@@ -117,12 +129,14 @@
     }
   ],
   "not_probed_host_only": [
-    "PS5 RADV native",
-    "FSR/Neural AA",
-    "anisotropic filtering",
-    "HDR",
-    "120Hz VRR",
-    "real two-client networking",
-    "real multiplayer gameplay"
+    "PS5 RADV native, 1080/1440/2160p TV output and HDR",
+    "Guest internal resolution scale and Docked/Handheld modes",
+    "FSR1/Bicubic/Nearest/Lanczos output filters and sharpening",
+    "FXAA/SMAA/forced MSAA and anisotropic filtering",
+    "Neural rendering and frame generation",
+    "30/60/120Hz frame pacing and VRR",
+    "Physical DualSense mappings, motion controls and rumble",
+    "Guest audio PCM latency, volume, spatial effects and A/V sync in this format matrix",
+    "Real two-client local co-op and LDN/LAN multiplayer networking"
   ]
 }

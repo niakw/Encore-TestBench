@@ -1,4 +1,6 @@
 """Receipts must survive large Vulkan logs without equating mock input to gameplay."""
+import copy
+import json
 import tempfile
 from pathlib import Path
 import unittest
@@ -65,6 +67,41 @@ class HostEventCapture(unittest.TestCase):
             self.assertEqual(e['process_generation'],'NS2')
             self.assertNotEqual(e['pad_steps'][:-1],expected)
             self.assertTrue(e['raw_pixels_varied'])
+
+    def test_two_host_player_slots_require_distinct_real_opens(self):
+        actual = (
+            '[   0.1] Input: EDEN_PAD_OPEN player=1 user=84 handle=7\n'
+            '[   0.2] Input: EDEN_PAD_OPEN player=2 user=85 handle=8\n'
+        )
+        slots=bench.read_guest_pad_slots(actual)
+        self.assertTrue(bench.pad_slots_verified(slots,2))
+        self.assertFalse(bench.pad_slots_verified(slots,1))
+        self.assertFalse(bench.pad_slots_verified(slots[:1],2))
+        self.assertFalse(bench.pad_slots_verified(slots[:1]+[dict(slots[1],user=84)],2))
+        self.assertFalse(bench.pad_slots_verified(slots[:1]+[dict(slots[1],handle=7)],2))
+        self.assertFalse(bench.pad_slots_verified(slots[:1]+[dict(slots[1],player=1)],2))
+
+    def test_parameter_pairs_reject_mixed_contents_and_backend(self):
+        plan=bench.validate_plan()
+        self.assertEqual(len(plan['scenarios']),10)
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            folder=root/'format_matrix'
+            folder.mkdir()
+            changed=copy.deepcopy(plan)
+            for s in changed['scenarios']:
+                if s['id']=='buttonbreak-two-users':
+                    s['file']='main.lz4.nsp'
+            (folder/'scenarios.json').write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError,'Confounded parameter pair'):
+                bench.validate_plan(root)
+            changed=copy.deepcopy(plan)
+            for s in changed['scenarios']:
+                if s['id']=='buttonbreak-nsp-null-renderer':
+                    s['backend']='vulkan'
+            (folder/'scenarios.json').write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError,'does not vary'):
+                bench.validate_plan(root)
 
     def test_conflicting_generation_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:

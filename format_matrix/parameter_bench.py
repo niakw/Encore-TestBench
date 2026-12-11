@@ -35,7 +35,7 @@ def validate_plan(root=ROOT):
     scenarios=data.get('scenarios',[])
     cap=data.get('budget',{})
     if (data.get('schema')!=1 or cap.get('max_parallel')!=1 or
-            not 1<=len(scenarios)<=cap.get('max_scenarios',0)<=9):
+            not 1<=len(scenarios)<=cap.get('max_scenarios',0)<=10):
         raise ValueError('Scenario budget violated')
     if len({s['id'] for s in scenarios})!=len(scenarios):
         raise ValueError('Duplicate scenario')
@@ -56,7 +56,37 @@ def validate_plan(root=ROOT):
                              'main.nsp','main.lz4.nsp','main.zbic.nsp',
                              'main.nx','main.zstd.nx','main.nup','exefs/main'):
             raise ValueError('Unsupported converted non-NRO input')
+    # Matched guest settings must change only the requested single dimension.
+    by_id={s['id']:s for s in scenarios}
+    for control_id,trial_id,variable in (
+            ('buttonbreak-ns1-nsp-pad','buttonbreak-two-users','players'),
+            ('buttonbreak-ns1-nsp-pad','buttonbreak-nsp-null-renderer','backend')):
+        if control_id not in by_id or trial_id not in by_id:
+            raise ValueError('Missing paired real-setting control')
+        control,trial=by_id[control_id],by_id[trial_id]
+        for field in ('game','file','backend','players','pad','xvfb','timeout'):
+            if field!=variable and control[field]!=trial[field]:
+                raise ValueError('Confounded parameter pair: '+control_id+'/'+trial_id+'/'+field)
+        if control[variable]==trial[variable]:
+            raise ValueError('Parameter pair does not vary: '+variable)
     return data
+
+
+def read_guest_pad_slots(log):
+    # Host user count alone cannot prove the pad frontend opened both slots.
+    matches=re.findall(r'EDEN_PAD_OPEN player=(\d+) user=(-?\d+) handle=(-?\d+)',log)
+    if len(matches)>4:
+        raise ValueError('Excessive guest pad-open receipts')
+    return [{'player':int(player),'user':int(user),'handle':int(handle)}
+            for player,user,handle in matches]
+
+
+def pad_slots_verified(slots,players):
+    if len(slots)!=players or sorted(p['player'] for p in slots)!=list(range(1,players+1)):
+        return False
+    return (len({p['user'] for p in slots})==players and
+            len({p['handle'] for p in slots})==players and
+            all(p['handle']>0 for p in slots))
 
 
 def file_qualified(source, game, name):
@@ -195,6 +225,8 @@ def run_case(s,source,runtime,out):
         output=limited_read(stdout)
         errors=limited_read(stderr)
         guest=limited_read(work/'user/log/eden_log.txt')
+        pad_slots=read_guest_pad_slots(guest)
+        verified_slots=pad_slots_verified(pad_slots,s['players'])
         image=frame_digest(work) if s['backend']=='vulkan' else {'present':False}
         host_events=scan_runtime_events((stdout,stderr))
         native_edges=[str(step) for step,_ in host_events['pad_steps']]
@@ -205,6 +237,8 @@ def run_case(s,source,runtime,out):
                 'RUNTIME_EXIT_'+str(code) if code not in (0,None) else
                 'RUNTIME_EXIT_0')
         observed_gen=host_events['process_generation']
+        if s['players']==2 and not verified_slots:
+            status='HOST_PAD_CONTRACT_FAIL'
         # Preserve bounded raw diagnostics for classification of the FIRST
         # failing milestone. No second diagnostic replay or unbounded logs.
         case_dir=out/s['id']
@@ -223,6 +257,8 @@ def run_case(s,source,runtime,out):
                 'pad':s['pad'],'duration_s':elapsed,'exit_code':code,
                 'status':status,'image':image,'lifecycle_reached':reached,
                 'host_mock_pad_steps':list(native_edges),
+                'host_pad_slots':pad_slots,
+                'host_pad_slots_verified':verified_slots,
                 'host_pad_stimulus_delivered':host_events['pad_steps']==(
                     [(1,'plus'),(2,'a'),(3,'a'),(4,'a'),(5,'up'),(6,'zr')]
                     if s['pad']=='confirm-four-move-fire' else
@@ -285,7 +321,8 @@ def main():
     },indent=2)+'\n')
     # The runner completed every defined case. Failures are retained as
     # actual diagnostic measurements, never transformed into gameplay PASS.
-    return 0 if all(x['status']!='INFRA_OR_INPUT_FAILURE' for x in results) else 1
+    return 0 if all(x['status'] not in
+                    ('INFRA_OR_INPUT_FAILURE','HOST_PAD_CONTRACT_FAIL') for x in results) else 1
 
 
 if __name__=='__main__':
