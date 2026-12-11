@@ -1,0 +1,145 @@
+// GPL-3.0-or-later: compile the unmodified active Puller::CallNativeCompute
+// function extracted at CI runtime. Mock only external GPU/QMD submission.
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <span>
+#include <stdexcept>
+#include <vector>
+#include "video_core/native_ampere_macro_state.h"
+using u32=std::uint32_t;
+#define LOG_ERROR(...) ((void)0)
+namespace Tegra::Engines {
+struct KeplerCompute {
+    struct Regs {
+        static constexpr std::size_t NUM_REGS=0xcf8;
+        std::array<u32,NUM_REGS> reg_array{};
+    } regs{};
+    void CallMethod(int&,u32 address,u32 value,bool) {
+        if (address>=Regs::NUM_REGS) throw std::runtime_error("legacy register overflow");
+        regs.reg_array[address]=value;
+    }
+};
+}
+namespace Tegra {
+struct Payload { Engines::KeplerCompute kepler_compute{}; };
+struct ChannelState { Payload* payload{}; };
+struct DmaPusher {
+    ChannelState channel_state{};
+    int system{};
+    [[noreturn]] void FailNativeSubmission(const char* reason) {
+        throw std::runtime_error(reason);
+    }
+};
+__PRODUCTION_PLAIN_REGISTER_PREDICATE__
+}
+namespace Service::Nvidia::Devices {
+struct NativeGpuChannelRegistry {
+    static NativeGpuChannelRegistry& Instance() {
+        static NativeGpuChannelRegistry instance;
+        return instance;
+    }
+    bool IsNative(const Tegra::ChannelState*) const {return true;}
+};
+}
+namespace Tegra::Engines {
+class Puller {
+public:
+    static constexpr u32 NativeComputeLegacyEnd=0xcf8;
+    static constexpr u32 NativeComputeRegisterEnd=0xe00;
+    Tegra::NativeAmpereMacroState::DataRam native_mme_dram{};
+    std::unique_ptr<Tegra::NativeAmpereMacroState> native_3d;
+    std::unique_ptr<Tegra::NativeAmpereMacroState> native_compute;
+    std::vector<u32> native_compute_parameters;
+    std::array<u32,NativeComputeRegisterEnd-NativeComputeLegacyEnd> native_compute_upper_registers{};
+    u32 native_compute_macro_method{};
+    bool native_compute_failed{};
+    unsigned qmd_calls{};
+    void CallNativeCompute(Tegra::DmaPusher&,u32,std::span<const u32>,bool,u32);
+    void ProcessNativeComputeQmd(Tegra::DmaPusher&,u32,u32,u32){++qmd_calls;}
+    void ProcessNativeComputeReportSemaphore(Tegra::DmaPusher&,u32){}
+    void ProcessNativeComputeInlineQmd(Tegra::DmaPusher&,u32){}
+};
+__PRODUCTION_COMPUTE_METHOD__
+}
+using Tegra::Engines::Puller;
+using W=std::uint32_t;
+static std::array<W,3> ReadAndEmit(W index,W dest) {
+    std::array<W,3> bits{};
+    auto field=[&](unsigned start,unsigned width,W value){
+        for(unsigned b=0;b<width;++b)if((value>>b)&1u)
+            bits[(start+b)/32] |= W{1}<<((start+b)%32);
+    };
+    field(0,1,1); field(10,5,22);field(15,5,0);
+    field(20,5,25);field(25,5,24);field(30,16,index);
+    field(51,5,24);field(56,5,24);field(61,5,24);
+    field(66,16,dest);field(82,3,6);field(85,4,1);
+    return {bits[2],bits[1],bits[0]};
+}
+static std::array<W,3> Noop() {
+    std::array<W,3> bits{};
+    auto f=[&](unsigned s){for(unsigned b=0;b<5;++b)
+       if((24u>>b)&1u)bits[(s+b)/32] |= W{1}<<((s+b)%32);};
+    for(unsigned s:{15u,20u,25u,51u,56u,61u})f(s);
+    return {bits[2],bits[1],bits[0]};
+}
+static std::vector<W> Program(W index,W dest){
+    std::vector<W> out;
+    for(auto instr:{ReadAndEmit(index,dest),Noop()})
+        out.insert(out.end(),instr.begin(),instr.end());
+    return out;
+}
+static void Send(Puller& p,Tegra::DmaPusher& dma,W method,
+                 const std::vector<W>& args,bool last=true){
+    p.CallNativeCompute(dma,method,args,last,1);
+}
+static void Upload(Tegra::NativeAmpereMacroState& bank,
+                   std::span<const W> words,W pc=0){
+    assert(bank.SetCodePointer(pc));
+    for(auto w:words)assert(bank.PushCode(w));
+    assert(bank.SetPositionPointer(0) && bank.BindPosition(pc));
+}
+int main(){
+    Tegra::Payload payload;
+    Tegra::DmaPusher dma;
+    dma.channel_state.payload=&payload;
+    Puller p;
+    Send(p,dma,0xcf8,{0xabcd1234});
+    Send(p,dma,0xdff,{0xaaa,0x76543210});
+    assert(p.native_compute_upper_registers[0]==0xabcd1234);
+    assert(p.native_compute_upper_registers[0xdff-0xcf8]==0x76543210);
+    p.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&p.native_mme_dram);
+    const auto graphics=Program(0xdff,0x250);
+    Upload(*p.native_3d,graphics,0x1010);
+    Send(p,dma,0xe00,{0x11});
+    assert(payload.kepler_compute.regs.reg_array[0x250]==0x76543210);
+    assert(!p.native_compute);
+    Send(p,dma,0xe00,{0x22},false);
+    Send(p,dma,0xe00,{0x33},true);
+    assert(payload.kepler_compute.regs.reg_array[0x250]==0x76543210);
+    const auto compute=Program(0xcf8,0x251);
+    Send(p,dma,0x45,{0});
+    Send(p,dma,0x46,compute);
+    Send(p,dma,0x47,{0});
+    Send(p,dma,0x48,{0});
+    Send(p,dma,0xe00,{0x44});
+    assert(payload.kepler_compute.regs.reg_array[0x251]==0xabcd1234);
+    assert(p.native_compute && p.native_compute.get()!=p.native_3d.get());
+    Puller bad;
+    bad.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&bad.native_mme_dram);
+    const auto invalid=Program(0xe00,0x252);
+    Upload(*bad.native_3d,invalid);
+    bool rejected=false;
+    try{Send(bad,dma,0xe00,{0});}catch(const std::runtime_error&){rejected=true;}
+    assert(rejected && bad.native_compute_failed);
+    assert(payload.kepler_compute.regs.reg_array[0x252]==0);
+    Puller unbound;
+    Send(unbound,dma,0x45,{0});
+    rejected=false;
+    try{Send(unbound,dma,0xe00,{0});}catch(const std::runtime_error&){rejected=true;}
+    assert(rejected && unbound.native_compute_failed);
+    std::puts("P0_REAL_COMPUTE_OWNER_PASS shared_fallback=1 private_bank=1 high_regs=1 "
+              "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1");
+}

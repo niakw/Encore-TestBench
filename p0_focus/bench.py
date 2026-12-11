@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Five-title P0 focus: real native C++ owners, no copyrighted ROM and no PS5 build."""
+from pathlib import Path
+import argparse, json, shutil, subprocess, sys, time
+
+def run(argv,timeout=150,cwd=None):
+    start=time.monotonic()
+    p=subprocess.run(argv,cwd=cwd,capture_output=True,text=True,errors="replace",timeout=timeout)
+    return dict(ok=p.returncode==0,exit_code=p.returncode,
+                seconds=round(time.monotonic()-start,3),
+                stdout=p.stdout[-3000:],stderr=p.stderr[-6000:])
+
+def extract(engine,template,target):
+    src=(engine/"vendor/encore-active/eden/src/video_core/engines/puller.cpp").read_text()
+    qmd=(engine/"vendor/encore-active/eden/src/video_core/native_qmd.h").read_text()
+    a=src.index("void Puller::CallNativeCompute(")
+    b=src.index("\nvoid Puller::ProcessNativeComputeQmd(",a)
+    method=src[a:b]
+    a=qmd.index("[[nodiscard]] constexpr bool NativeComputePlainRegister(")
+    b=qmd.index("\n}\n",a)+2
+    plain=qmd[a:b]
+    assert "compute_macro->ExecuteStaged(" in method
+    assert "native_compute_upper_registers[index - NativeComputeLegacyEnd]" in method
+    assert "method != native_compute_macro_method + 1u" in method
+    assert "native_compute ? native_compute.get() : native_3d.get()" in method
+    target.write_text(template.read_text().replace("__PRODUCTION_COMPUTE_METHOD__",method)
+                      .replace("__PRODUCTION_PLAIN_REGISTER_PREDICATE__",plain))
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--engine",type=Path,required=True)
+    parser.add_argument("--output",type=Path,required=True)
+    args=parser.parse_args()
+    engine=args.engine.resolve()
+    out=args.output.resolve();out.mkdir(parents=True,exist_ok=True)
+    report=dict(schema=1,status="FAIL",gameplay="NOT_TESTED",
+                ps5_hardware="NOT_TESTED",checks=[],
+                game_targets={"pokopia":"0400a3a01ee4c000","dkb":"040074a01bf12000",
+                "mkw":"0400c3f00006e000","fc27":"0100c49025d3e000","za":"0100f43008c44000"})
+    def check(name,cmd,timeout=150):
+        try:r=run(cmd,timeout=timeout,cwd=engine)
+        except (OSError,subprocess.TimeoutExpired) as e:
+            r=dict(ok=False,error=str(e)[:400])
+        report["checks"].append(dict(name=name,**r))
+        print(name,"PASS" if r["ok"] else "FAIL",flush=True)
+        if not r["ok"]:print((r.get("stderr") or r.get("error",""))[-2400:],file=sys.stderr)
+        return bool(r["ok"])
+    try:
+        sha=run(["git","-C",str(engine),"rev-parse","HEAD"],10)
+        vendor=run(["git","-C",str(engine/"vendor"),"rev-parse","HEAD"],10)
+        link=run(["git","-C",str(engine),"ls-tree","HEAD","vendor"],10)
+        if not (sha["ok"] and vendor["ok"] and link["ok"] and
+                vendor["stdout"].strip() in link["stdout"]):
+            raise RuntimeError("Engine gitlink does not match checked-out vendor")
+        report["engine_sha"]=sha["stdout"].strip()
+        report["vendor_sha"]=vendor["stdout"].strip()
+        active=engine/"vendor/encore-active/eden/src"
+        fixture=out/"native-compute-real.cpp"
+        extract(engine,Path(__file__).with_name("native_compute_owner.cpp"),fixture)
+        for compiler in ("clang++","g++"):
+            if not shutil.which(compiler):raise RuntimeError("Missing "+compiler)
+            exe=out/("puller-"+compiler.replace("+","p"))
+            flags=["-std=c++20","-O1","-Wall","-Wextra","-Werror",
+                   "-UNDEBUG","-fsanitize=undefined","-fno-sanitize-recover=all"]
+            if check(compiler+"-puller-compile",
+                     [compiler,*flags,"-I"+str(active),str(fixture),"-o",str(exe)],180):
+                check(compiler+"-puller-execute",[str(exe)],20)
+        exe=out/"mme-turing"
+        if check("mme-turing-compile",["g++","-std=c++20","-O1","-Wall",
+                   "-Wextra","-Werror","-UNDEBUG","-fsanitize=undefined",
+                   "-fno-sanitize-recover=all","-I"+str(active),
+                   str(engine/"tools/ns2/test_ampere_turing_macro.cpp"),
+                   "-o",str(exe)],180):
+            check("mme-turing-execute",[str(exe)],25)
+        for name,script in [
+           ("mkw-a64-compile","tools/check-native-a64-default-phases-host.py"),
+           ("mkw-fault-boundary","tools/check-ps5-guest-fault-recovery.py"),
+           ("fc27-shader-retry","tools/check-ps5-f07-bounded-failed-shader-retry-host.py"),
+           ("fc27-keyed-failures","tools/check-ps5-cold-shader-miss-analysis-host.py")
+        ]:
+            check(name,["python3","-B",str(engine/script)],180)
+    except Exception as e:
+        report["checks"].append(dict(name="setup",ok=False,error=str(e)[:800]))
+    finally:
+        report["status"]="PASS" if report["checks"] and all(c["ok"] for c in report["checks"]) else "FAIL"
+        (out/"host-checks.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+        print("P0_HOST_CHECKS",report["status"],"PS5_GAMEPLAY=NOT_TESTED",flush=True)
+    return 0 if report["status"]=="PASS" else 1
+
+if __name__=="__main__":
+    sys.exit(main())
