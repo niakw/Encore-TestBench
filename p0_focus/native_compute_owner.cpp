@@ -117,6 +117,15 @@ int main(){
     Tegra::DmaPusher dma;
     dma.channel_state.payload=&payload;
     Puller p;
+    // PCAS trigger registers must be readable by the subsequent Compute
+    // MME, not merely dispatched. This is native C7C0 state, not the
+    // legacy Kepler launch path.
+    Send(p,dma,0xae,{0x12345678});
+    Send(p,dma,0xaf,{0});
+    Send(p,dma,0xb0,{1});
+    assert(payload.kepler_compute.regs.reg_array[0xae] == 0x12345678);
+    assert(payload.kepler_compute.regs.reg_array[0xaf] == 0);
+    assert(payload.kepler_compute.regs.reg_array[0xb0] == 1);
     Send(p,dma,0xcf8,{0xabcd1234});
     Send(p,dma,0xdff,{0xaaa,0x76543210});
     assert(p.native_compute_upper_registers[0]==0xabcd1234);
@@ -147,6 +156,24 @@ int main(){
     assert(second.native_compute && !second.native_compute_failed);
     assert(payload.kepler_compute.regs.reg_array[0x251]==0x99887766);
     assert(second.native_mme_dram==Tegra::NativeAmpereMacroState::DataRam{});
+    // MME writes to a native PCAS register must be published before the
+    // native trigger: both a later guest register read and a separate MME
+    // invocation must see the just-written argument.
+    Puller pcas_writer;
+    pcas_writer.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &pcas_writer.native_mme_dram);
+    Upload(*pcas_writer.native_3d,Program(0x250,0xaf));
+    Send(pcas_writer,dma,0x250,{0x2468ace0});
+    Send(pcas_writer,dma,0xe00,{0});
+    assert(payload.kepler_compute.regs.reg_array[0xaf]==0x2468ace0);
+    Puller pcas_reader;
+    pcas_reader.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &pcas_reader.native_mme_dram);
+    Upload(*pcas_reader.native_3d,Program(0xaf,0x252));
+    Send(pcas_reader,dma,0xe00,{0});
+    assert(payload.kepler_compute.regs.reg_array[0x252]==0x2468ace0);
+    assert(!pcas_writer.native_compute_failed && !pcas_reader.native_compute_failed);
+
     // A brand-new Compute-only channel has NOT uploaded its own program.
     // It must execute the 3D code bank uploaded by another channel of
     // this process, never an unrelated (and possibly already populated)
@@ -249,5 +276,6 @@ int main(){
               "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
               "cross_process_isolation=1 graphics_fallback_bank=1 "
+              "pcas_trigger_state=1 mme_pcas_readback=1 "
               "implicit_pc0=1 high_hole_reject=1");
 }
