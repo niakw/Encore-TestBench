@@ -226,6 +226,25 @@ int main() {
     assert(engine.regs.reg_array[0x251]==101);
     assert(engine.regs.reg_array[0x252]==202);
     assert(!p.native_3d_failed && p.native_parameters.empty());
+    // Upstream Lichii routes every output below 0xe00 through the 3D
+    // register owner, including 0x00..0x3f. The shipping Puller must
+    // accept such MME outputs without mistaking them for GPFIFO puller
+    // commands. The old 0x40 lower bound rejected this valid macro.
+    Send(p,dma,0x200,{0xface1234});
+    Bind(p,dma,4,0x1040,0x200,0x20);
+    Send(p,dma,0xe08,{0});
+    assert(engine.regs.reg_array[0x20]==0xface1234);
+    assert(!p.native_3d_failed);
+    // Recursive MME method output is still invalid and must retire the
+    // channel without executing a nested guest macro or mutating state.
+    Puller nested;
+    nested.native_3d=
+        std::make_unique<Tegra::NativeAmpereMacroState>(&nested.native_mme_dram);
+    Bind(nested,dma,0,0,0x200,0xe00);
+    bool nested_rejected=false;
+    try{Send(nested,dma,0xe00,{1});}
+    catch(const std::runtime_error&){nested_rejected=true;}
+    assert(nested_rejected && nested.native_3d_failed);
     const auto before=p.native_mme_dram;
     // A vanished GMMU range rejects the whole macro and rolls back DRAM.
     Bind(p,dma,2,0x1020,0x200,0x157);
@@ -267,5 +286,5 @@ int main() {
     Send(invalid,legacy,0xe00,{1});
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
               "combined_draw=1 dma_read=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
-              "noncanonical_va_reject=1 bad_read=1 ns1_preserved=1");
+              "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 bad_read=1 ns1_preserved=1");
 }
