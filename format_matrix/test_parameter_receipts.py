@@ -99,6 +99,9 @@ class HostEventCapture(unittest.TestCase):
             for s in changed['scenarios']:
                 if s['id']=='buttonbreak-nsp-null-renderer':
                     s['backend']='vulkan'
+                    # Remove the Null-only observation knob so this mutation
+                    # reaches the independent paired-backend guard.
+                    s.pop('null_observe_ms')
             (folder/'scenarios.json').write_text(json.dumps(changed))
             with self.assertRaisesRegex(ValueError,'does not vary'):
                 bench.validate_plan(root)
