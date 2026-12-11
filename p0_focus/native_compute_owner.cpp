@@ -181,6 +181,30 @@ int main(){
     catch(const std::runtime_error&){rejected=true;}
     assert(rejected && unbound.native_compute_failed);
 
+    // Uninitialized TU104 position RAM defaults to PC 0. Verify the
+    // real Compute Puller can invoke a different implicit entry only
+    // after a complete instruction is uploaded at that address.
+    Tegra::DmaPusher implicit_dma;
+    implicit_dma.channel_state.payload=&payload;
+    implicit_dma.channel_state.process_key=3;
+    Puller implicit;
+    Send(implicit,implicit_dma,0xcf8,{0x42426677});
+    Send(implicit,implicit_dma,0x45,{0});
+    Send(implicit,implicit_dma,0x46,Program(0xcf8,0x265));
+    Send(implicit,implicit_dma,0xe10,{1});
+    assert(payload.kepler_compute.regs.reg_array[0x265]==0x42426677);
+    assert(implicit.native_compute && !implicit.native_compute_failed);
+    Tegra::DmaPusher high_dma;
+    high_dma.channel_state.payload=&payload;
+    high_dma.channel_state.process_key=4;
+    Puller high_hole;
+    Send(high_hole,high_dma,0x45,{0x1010});
+    Send(high_hole,high_dma,0x46,Program(0xcf8,0x265));
+    bool high_hole_rejected=false;
+    try{Send(high_hole,high_dma,0xe10,{1});}
+    catch(const std::runtime_error&){high_hole_rejected=true;}
+    assert(high_hole_rejected && high_hole.native_compute_failed);
+
     // Lichii nx2 src/tests/video_core/list_macro_trace.cpp (GPL-3.0),
     // real captured Compute MME 0xe74/0xe7a. Unlike a fabricated 96-bit
     // instruction, this pair preserves a GPU producer's DRAM words and
@@ -224,5 +248,6 @@ int main(){
     std::puts("P0_REAL_COMPUTE_OWNER_PASS shared_fallback=1 private_bank=1 high_regs=1 "
               "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
-              "cross_process_isolation=1 graphics_fallback_bank=1");
+              "cross_process_isolation=1 graphics_fallback_bank=1 "
+              "implicit_pc0=1 high_hole_reject=1");
 }

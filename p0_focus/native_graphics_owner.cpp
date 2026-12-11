@@ -293,6 +293,28 @@ int main() {
     try{Send(isolated,dma,0xe00,{1});}
     catch(const std::runtime_error&){separate_refused=true;}
     assert(separate_refused && isolated.native_3d_failed);
+    // Native TU104 resets all macro position entries to PC 0. An
+    // implicit entry is valid ONLY after a complete instruction has
+    // been uploaded there; a high-bank upload must not synthesize code.
+    Puller reset_entry;
+    reset_entry.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &reset_entry.native_mme_dram);
+    Send(reset_entry,dma,0x45,{0});
+    Send(reset_entry,dma,0x46,Program(0x200,0x264));
+    Send(reset_entry,dma,0x200,{0x12348765});
+    Send(reset_entry,dma,0xe10,{1});
+    assert(engine.regs.reg_array[0x264]==0x12348765);
+    assert(!reset_entry.native_3d_failed);
+    Puller high_hole;
+    high_hole.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &high_hole.native_mme_dram);
+    Send(high_hole,dma,0x45,{0x1010});
+    Send(high_hole,dma,0x46,Program(0x200,0x264));
+    bool high_hole_rejected=false;
+    try{Send(high_hole,dma,0xe10,{1});}
+    catch(const std::runtime_error&){high_hole_rejected=true;}
+    assert(high_hole_rejected && high_hole.native_3d_failed);
+
     // Bad guest register operands are not valid zero-valued reads.
     Puller invalid;
     invalid.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&invalid.native_mme_dram);
@@ -308,5 +330,6 @@ int main() {
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
               "combined_draw=1 dma_read=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
               "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
-              "process_code_share=1 process_isolation=1 bad_read=1 ns1_preserved=1");
+              "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 "
+              "bad_read=1 ns1_preserved=1");
 }
