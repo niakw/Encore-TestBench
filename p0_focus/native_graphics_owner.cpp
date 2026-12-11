@@ -1,0 +1,210 @@
+// GPL-3.0-or-later: compile unmodified Puller::CallNative3D from shipping C++.
+// Only GPU submission, memory mapping and register shell are host fakes.
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <memory>
+#include <span>
+#include <stdexcept>
+#include <string_view>
+#include <vector>
+#include "video_core/native_ampere_macro_state.h"
+#include "video_core/native_combined_draw.h"
+using u32=std::uint32_t;
+using u64=std::uint64_t;
+using GPUVAddr=std::uint64_t;
+#define LOG_ERROR(...) ((void)0)
+#define UNIMPLEMENTED_MSG(...) ((void)0)
+
+namespace Tegra::Engines {
+struct Maxwell3D {
+    struct Regs {
+        static constexpr std::size_t NUM_REGS=0xe00;
+        enum class PrimitiveTopology : u32 { Triangles=3 };
+        std::array<u32,NUM_REGS> reg_array{};
+        u32 global_base_vertex_index{};
+        u32 global_base_instance_index{};
+        static constexpr u32 RegisterOf(std::string_view name) {
+            // These are host-only fixture selectors, NOT Maxwell ABI validation.
+            return name=="load_mme.instruction_ptr" ? 0x45 :
+                   name=="load_mme.instruction" ? 0x46 :
+                   name=="load_mme.start_address_ptr" ? 0x47 :
+                   name=="load_mme.start_address" ? 0x48 : 0xffffffffu;
+        }
+    } regs{};
+    struct DrawManager {
+        enum class DrawMode { General };
+        struct DrawState {
+            DrawMode draw_mode{DrawMode::General};
+            u32 instance_count{};
+            bool draw_indexed{};
+        } draw_state{};
+        unsigned draws{}, indexed_draws{}, deferred{};
+        u32 last_first{}, last_count{};
+        void DrawDeferred(Maxwell3D&) {++deferred;}
+        void DrawIndex(Maxwell3D&, Regs::PrimitiveTopology, u32 first,
+                       u32 count, u32, u32, u32) {
+            ++draws;++indexed_draws;last_first=first;last_count=count;
+        }
+        void DrawArray(Maxwell3D&, Regs::PrimitiveTopology, u32 first,
+                       u32 count, u32, u32) {
+            ++draws;last_first=first;last_count=count;
+        }
+    } draw_manager{};
+    void CallMethod(int&, u32 address, u32 value, bool) {
+        if (address>=Regs::NUM_REGS) throw std::runtime_error("register overflow");
+        regs.reg_array[address]=value;
+    }
+    void ConsumeSink(int&) {}
+};
+}
+#define MAXWELL3D_REG_INDEX(field) Tegra::Engines::Maxwell3D::Regs::RegisterOf(#field)
+
+namespace Tegra {
+struct Payload { Engines::Maxwell3D maxwell_3d{}; };
+struct ChannelState { Payload* payload{}; bool native=true; };
+struct FakeGpuMemory {
+    bool mapped=true;
+    std::array<u32,4> words{101,202,303,404};
+    bool IsFullyMappedRange(GPUVAddr address,std::size_t bytes) const {
+        return mapped && address>=0x1000 &&
+            address-0x1000<=sizeof(words) &&
+            bytes<=sizeof(words)-(address-0x1000);
+    }
+    void ReadBlock(GPUVAddr address,void* output,std::size_t bytes) const {
+        if (!IsFullyMappedRange(address,bytes))
+            throw std::runtime_error("unexpected unmapped guest read");
+        const auto* src=reinterpret_cast<const unsigned char*>(words.data());
+        std::memcpy(output,src+(address-0x1000),bytes);
+    }
+};
+struct DmaPusher {
+    ChannelState channel_state{};
+    int system{};
+    FakeGpuMemory memory_manager{};
+    [[noreturn]] void FailNativeSubmission(const char* reason) {
+        throw std::runtime_error(reason);
+    }
+};
+}
+namespace Service::Nvidia::Devices {
+struct NativeGpuChannelRegistry {
+    static NativeGpuChannelRegistry& Instance() {
+        static NativeGpuChannelRegistry registry;
+        return registry;
+    }
+    bool IsNative(const Tegra::ChannelState* channel) const {
+        return channel && channel->native;
+    }
+};
+}
+namespace Tegra::Engines {
+class Puller {
+public:
+    Tegra::NativeAmpereMacroState::DataRam native_mme_dram{};
+    std::unique_ptr<Tegra::NativeAmpereMacroState> native_3d;
+    std::vector<u32> native_parameters;
+    u32 native_macro_method{};
+    bool native_3d_failed{};
+    void CallNative3D(Tegra::DmaPusher&,u32,std::span<const u32>,bool);
+};
+__PRODUCTION_3D_METHOD__
+}
+using Tegra::Engines::Puller;
+using W=std::uint32_t;
+static std::array<W,3> ReadAndEmit(W index,W dest) {
+    std::array<W,3> bits{};
+    auto field=[&](unsigned start,unsigned width,W value){
+        for(unsigned b=0;b<width;++b)if((value>>b)&1u)
+            bits[(start+b)/32] |= W{1}<<((start+b)%32);
+    };
+    field(0,1,1);field(10,5,22);field(15,5,0);
+    field(20,5,25);field(25,5,24);field(30,16,index);
+    field(51,5,24);field(56,5,24);field(61,5,24);
+    field(66,16,dest);field(82,3,6);field(85,4,1);
+    return {bits[2],bits[1],bits[0]};
+}
+static std::array<W,3> Noop() {
+    std::array<W,3> bits{};
+    auto field=[&](unsigned start,unsigned width,W value){
+        for(unsigned b=0;b<width;++b)if((value>>b)&1u)
+            bits[(start+b)/32] |= W{1}<<((start+b)%32);
+    };
+    for(unsigned s:{15u,20u,25u,51u,56u,61u})field(s,5,24);
+    return {bits[2],bits[1],bits[0]};
+}
+static std::vector<W> Program(W reg,W dest) {
+    std::vector<W> words;
+    for(const auto& item:{ReadAndEmit(reg,dest),Noop()})
+        words.insert(words.end(),item.begin(),item.end());
+    return words;
+}
+static void Send(Puller& p,Tegra::DmaPusher& dma,W method,
+                 const std::vector<W>& data,bool last=true) {
+    p.CallNative3D(dma,method,data,last);
+}
+static void Bind(Puller& p,Tegra::DmaPusher& dma,
+                 W position,W pc,W register_read,W destination) {
+    Send(p,dma,0x45,{pc});
+    Send(p,dma,0x46,Program(register_read,destination));
+    Send(p,dma,0x47,{position});
+    Send(p,dma,0x48,{pc});
+}
+int main() {
+    Tegra::Payload payload;
+    Tegra::DmaPusher dma;
+    dma.channel_state.payload=&payload;
+    Puller p;
+    p.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&p.native_mme_dram);
+    auto& engine=payload.maxwell_3d;
+    const auto Count=Tegra::NativeCombinedDraw::VertexCount;
+    // Real NVC797 combined draw decoding and the active staged 3D MME owner.
+    Send(p,dma,Tegra::NativeCombinedDraw::ControlA,{3});
+    Send(p,dma,Tegra::NativeCombinedDraw::ControlB,{2});
+    Send(p,dma,Tegra::NativeCombinedDraw::VertexFirst,{5});
+    Send(p,dma,0x200,{7});
+    Bind(p,dma,0,0x1010,0x200,Count);
+    Send(p,dma,0xe00,{1},false);
+    assert(engine.draw_manager.draws==0);
+    Send(p,dma,0xe00,{2},true);
+    assert(engine.draw_manager.draws==1);
+    assert(engine.draw_manager.indexed_draws==0);
+    assert(engine.draw_manager.last_first==5 && engine.draw_manager.last_count==7);
+    // MME_DMA_READ writes shared 0xC00 DRAM from an authenticated guest span.
+    Send(p,dma,0x154,{0});
+    Send(p,dma,0x155,{0x1000});
+    Send(p,dma,0x156,{0});
+    Send(p,dma,0x200,{2});
+    Bind(p,dma,1,0x1018,0x200,0x157);
+    Send(p,dma,0xe02,{1});
+    assert(p.native_mme_dram[0]==101 && p.native_mme_dram[1]==202);
+    const auto before=p.native_mme_dram;
+    // A vanished GMMU range rejects the whole macro and rolls back DRAM.
+    Bind(p,dma,2,0x1020,0x200,0x157);
+    dma.memory_manager.mapped=false;
+    bool refused=false;
+    try{Send(p,dma,0xe04,{1});}catch(const std::runtime_error&){refused=true;}
+    assert(refused && p.native_3d_failed && p.native_mme_dram==before);
+    refused=false;
+    try{Send(p,dma,0x200,{4});}catch(const std::runtime_error&){refused=true;}
+    assert(refused);
+    // Bad guest register operands are not valid zero-valued reads.
+    dma.memory_manager.mapped=true;
+    Puller invalid;
+    invalid.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&invalid.native_mme_dram);
+    Bind(invalid,dma,0,0,Tegra::Engines::Maxwell3D::Regs::NUM_REGS,0x250);
+    refused=false;
+    try{Send(invalid,dma,0xe00,{1});}catch(const std::runtime_error&){refused=true;}
+    assert(refused && invalid.native_3d_failed && engine.regs.reg_array[0x250]==0);
+    // Non-native NS1 channels must not enter this Ampere owner.
+    Tegra::DmaPusher legacy;
+    legacy.channel_state.payload=&payload;
+    legacy.channel_state.native=false;
+    Send(invalid,legacy,0xe00,{1});
+    std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
+              "combined_draw=1 dma_read=1 hole_reject=1 rollback=1 "
+              "bad_read=1 ns1_preserved=1");
+}

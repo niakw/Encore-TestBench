@@ -26,6 +26,16 @@ def extract(engine,template,target):
     target.write_text(template.read_text().replace("__PRODUCTION_COMPUTE_METHOD__",method)
                       .replace("__PRODUCTION_PLAIN_REGISTER_PREDICATE__",plain))
 
+def extract_graphics(engine, template, target):
+    src=(engine/"vendor/encore-active/eden/src/video_core/engines/puller.cpp").read_text()
+    a=src.index("void Puller::CallNative3D(")
+    b=src.index("\nvoid Puller::CallNativeCompute(",a)
+    method=src[a:b]
+    assert "native_3d->ExecuteStagedWithEffects(" in method
+    assert "pusher.memory_manager.IsFullyMappedRange(source, bytes)" in method
+    assert "Tegra::NativeCombinedDraw" in method
+    target.write_text(template.read_text().replace("__PRODUCTION_3D_METHOD__",method))
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -110,6 +120,12 @@ def main():
                 except (OSError,subprocess.TimeoutExpired) as e:
                     report["checks"].append(dict(name="negative-"+name+"-detected",
                                                  ok=False,error=str(e)[:400]))
+        graphics=out/"native-graphics-real.cpp"
+        extract_graphics(engine,Path(__file__).with_name("native_graphics_owner.cpp"),graphics)
+        graphics_exe=out/"puller-native-3d"
+        if check("native-3d-puller-compile",
+                 ["g++",*flags,"-I"+str(active),str(graphics),"-o",str(graphics_exe)],180):
+            check("native-3d-puller-execute",[str(graphics_exe)],25)
         exe=out/"mme-turing"
         if check("mme-turing-compile",["g++","-std=c++20","-O1","-Wall",
                    "-Wextra","-Werror","-UNDEBUG","-fsanitize=undefined",
@@ -145,6 +161,7 @@ def main():
             "negative-empty-compute-bank-detected",
             "negative-reject-split-method-detected",
             "ns2-qmd3-host-vulkan-fence",
+            "native-3d-puller-execute",
         )
         owners={
             "pokopia":native_mme,
