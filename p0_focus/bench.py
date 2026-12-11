@@ -117,6 +117,12 @@ def main():
                    str(engine/"tools/ns2/test_ampere_turing_macro.cpp"),
                    "-o",str(exe)],180):
             check("mme-turing-execute",[str(exe)],25)
+        # Cross the post-MME boundary: actual Puller QMD3 + semaphore
+        # ownership extracted from the shipping C++, real host vkCmdDispatch
+        # and VkFence into a second guest channel. The shader and GMMU
+        # adapters remain mocked and MUST NOT count as NS2 gameplay.
+        check("ns2-qmd3-host-vulkan-fence",
+              ["python3","-B",str(engine/"tools/ns2/check_native_qmd3_joined_vulkan_host.py")],240)
         for name,script in [
            ("mkw-a64-compile","tools/check-native-a64-default-phases-host.py"),
            ("mkw-fault-boundary","tools/check-ps5-guest-fault-recovery.py"),
