@@ -145,7 +145,8 @@ def main():
            ("fc27-shader-retry","tools/check-ps5-f07-bounded-failed-shader-retry-host.py"),
            ("fc27-compute-retry","tools/check-ps5-f07-bounded-failed-compute-retry-host.py"),
            ("fc27-cold-stall-timing","tools/check-ps5-f07-cold-stalls-host.py"),
-           ("fc27-keyed-failures","tools/check-ps5-cold-shader-miss-analysis-host.py")
+           ("fc27-keyed-failures","tools/check-ps5-cold-shader-miss-analysis-host.py"),
+           ("fc27-keyed-stages","tools/check-ps5-f07-keyed-shader-stages-host.py")
         ]:
             check(name,["python3","-B",str(engine/script)],180)
     except Exception as e:
@@ -168,7 +169,8 @@ def main():
             "dkb":native_mme,
             "mkw":("mkw-a64-compile","mkw-fault-boundary"),
             "fc27":("fc27-shader-retry","fc27-compute-retry",
-                    "fc27-cold-stall-timing","fc27-keyed-failures"),
+                    "fc27-cold-stall-timing","fc27-keyed-failures",
+                    "fc27-keyed-stages"),
             "za":(),
         }
         next_guest={
