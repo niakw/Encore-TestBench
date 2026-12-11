@@ -36,7 +36,10 @@ def main():
     report=dict(schema=1,status="FAIL",gameplay="NOT_TESTED",
                 ps5_hardware="NOT_TESTED",checks=[],
                 game_targets={"pokopia":"0400a3a01ee4c000","dkb":"040074a01bf12000",
-                "mkw":"0400c3f00006e000","fc27":"0100c49025d3e000","za":"0100f43008c44000"})
+                "mkw":"0400c3f00006e000","fc27":"0100c49025d3e000","za":"0100f43008c44000"},
+                game_frontiers={name:{"status":"NOT_TESTED","ps5_visual":"NOT_TESTED",
+                                      "guest_gameplay":"NOT_TESTED"}
+                               for name in ("pokopia","dkb","mkw","fc27","za")})
     def check(name,cmd,timeout=150):
         try:r=run(cmd,timeout=timeout,cwd=engine)
         except (OSError,subprocess.TimeoutExpired) as e:

@@ -21,6 +21,8 @@ jobs:
         with:
           persist-credentials: false
           path: bench
+      - name: Validate precise Title ID / attempt / SHA console incident classifier
+        run: python3 -B bench/p0_focus/console_frontier.py --selftest
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/ProsperoEden-Encore
