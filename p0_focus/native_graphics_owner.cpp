@@ -289,6 +289,20 @@ int main() {
     Send(reader,dma,0xe00,{1});
     assert(engine.regs.reg_array[0x260]==0x87654321);
     assert(!reader.native_3d_failed && reader.native_parameters.empty());
+    // Code/position RAM is process-shared; upload cursor registers are
+    // channel-local. Interleaving two channels must never redirect writes.
+    assert(writer.native_3d->SetCodePointer(10));
+    assert(reader.native_3d->SetCodePointer(20));
+    assert(writer.native_3d->PushCode(0x11112222));
+    assert(reader.native_3d->PushCode(0x33334444));
+    assert(same_process->graphics->code[30] == 0x11112222);
+    assert(same_process->graphics->code[60] == 0x33334444);
+    assert(writer.native_3d->SetPositionPointer(3));
+    assert(reader.native_3d->SetPositionPointer(4));
+    assert(writer.native_3d->BindPosition(10));
+    assert(reader.native_3d->BindPosition(20));
+    assert(same_process->graphics->positions[3] == 10);
+    assert(same_process->graphics->positions[4] == 20);
     bool separate_refused=false;
     try{Send(isolated,dma,0xe00,{1});}
     catch(const std::runtime_error&){separate_refused=true;}
@@ -330,6 +344,6 @@ int main() {
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
               "combined_draw=1 dma_read=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
               "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
-              "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 "
+              "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "bad_read=1 ns1_preserved=1");
 }
