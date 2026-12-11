@@ -72,9 +72,30 @@ jobs:
           test "$(git -C engine config -f .gitmodules --get submodule.vendor.url)" = "https://github.com/niakw/Prospero.Eden-Encore-vendor.git"
           git -C engine submodule update --init -- vendor
           test "$(git -C engine/vendor rev-parse HEAD)" = "6ab0949fa0201ddbd8238684eff23a220373a1ac"
-      - name: Host packages only — NO native PS5 build
+      - name: Restore verified Linux runtime (exact native source pair)
+        id: host_binary
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: engine/build/headless-host/
+          key: linux-runtime-noble-v1-${{ runner.arch }}-351ef6618829ae87ac8c36caa7bd634afab47bf9-6ab0949fa0201ddbd8238684eff23a220373a1ac-${{ hashFiles('install/host.packages', 'install/setup.sh') }}
+      - name: Install Linux runtime dependencies on a binary-cache hit
+        if: ${{ steps.host_binary.outputs.cache-hit == 'true' }}
+        run: bash install/setup.sh runtime
+      - name: Verify the cached ELF, digest and source pair before reusing it
+        if: ${{ steps.host_binary.outputs.cache-hit == 'true' }}
+        run: |
+          set -euo pipefail
+          test -x engine/build/headless-host/eden-headless
+          (cd engine/build/headless-host && sha256sum --check runtime.sha256)
+          test "$(sed -n '1p' engine/build/headless-host/source-pair.txt)" = "351ef6618829ae87ac8c36caa7bd634afab47bf9"
+          test "$(sed -n '2p' engine/build/headless-host/source-pair.txt)" = "6ab0949fa0201ddbd8238684eff23a220373a1ac"
+          ldd engine/build/headless-host/eden-headless | tee /tmp/encore-cached-runtime-libs.txt
+          ! grep -q 'not found' /tmp/encore-cached-runtime-libs.txt
+      - name: Host build packages only on an immutable cache miss — NO PS5 build
+        if: ${{ steps.host_binary.outputs.cache-hit != 'true' }}
         run: bash install/setup.sh host
       - name: Restore reusable Linux compiler cache
+        if: ${{ steps.host_binary.outputs.cache-hit != 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.cache/encore-testbench/ccache
@@ -83,6 +104,7 @@ jobs:
             linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-
             linux-ccache-v1-ubuntu24-${{ runner.arch }}-
       - name: Link exactly one immutable Linux host runtime
+        if: ${{ steps.host_binary.outputs.cache-hit != 'true' }}
         working-directory: engine
         run: |
           set -euo pipefail
@@ -94,6 +116,12 @@ jobs:
           test -x build/headless-host/eden-headless
           (cd build/headless-host && sha256sum eden-headless > runtime.sha256)
           printf '%s\n' "351ef6618829ae87ac8c36caa7bd634afab47bf9" "6ab0949fa0201ddbd8238684eff23a220373a1ac" > build/headless-host/source-pair.txt
+      - name: Save reusable verified Linux ELF for the exact engine/vendor pair
+        if: ${{ steps.host_binary.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: engine/build/headless-host/
+          key: linux-runtime-noble-v1-${{ runner.arch }}-351ef6618829ae87ac8c36caa7bd634afab47bf9-6ab0949fa0201ddbd8238684eff23a220373a1ac-${{ hashFiles('install/host.packages', 'install/setup.sh') }}
       - name: Share exactly this compiled runtime with three isolated workers
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -130,8 +158,8 @@ jobs:
         with:
           name: eden-format-host-runtime
           path: host-runtime/
-      - name: Install host runtime dependencies only
-        run: bash install/setup.sh host
+      - name: Install runtime dependencies only (no cross compiler)
+        run: bash install/setup.sh runtime
       - name: Prove the distributed runtime digest and compiled source pair
         run: |
           set -euo pipefail
@@ -139,6 +167,8 @@ jobs:
           test "$(sed -n '1p' host-runtime/source-pair.txt)" = "351ef6618829ae87ac8c36caa7bd634afab47bf9"
           test "$(sed -n '2p' host-runtime/source-pair.txt)" = "6ab0949fa0201ddbd8238684eff23a220373a1ac"
           chmod +x host-runtime/eden-headless
+          ldd host-runtime/eden-headless | tee host-runtime/linked-libraries.txt
+          ! grep -q 'not found' host-runtime/linked-libraries.txt
       - name: Execute assigned real renderer/HID/format scenarios (one Vulkan guest per runner)
         env:
           ONLY_GENERATION: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[format-ns1-only]') && 'NS1' || 'all' }}

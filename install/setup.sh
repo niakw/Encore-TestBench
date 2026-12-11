@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-profile="${1:?host, guest, radv or radv-source}"
+profile="${1:?host, runtime, guest, radv or radv-source}"
 root="$(cd "$(dirname "$0")" && pwd)"
 case "$profile" in
-  host|guest|radv) mapfile -t packages < "$root/$profile.packages";;
+  host|runtime|guest|radv) mapfile -t packages < "$root/$profile.packages";;
   radv-source) packages=(build-essential clang-18 cmake);;
   *) exit 2;;
 esac
@@ -15,7 +15,7 @@ if ((${#missing[@]})); then
   # Reuse authenticated Ubuntu archives, not installed system trees or test outcomes.
   cache="${HOME}/.cache/encore-testbench/apt-archives"
   mkdir -p "$cache"
-  if [[ "$profile" == host ]]; then
+  if [[ "$profile" == host || "$profile" == runtime ]]; then
     # Bound mirror and debconf stalls in the Linux host bench; no native PS5 build.
     echo "Host dependency installation: ${#missing[@]} missing packages; bounded apt update" >&2
     sudo env DEBIAN_FRONTEND=noninteractive timeout --signal=TERM --kill-after=20s 180s \
