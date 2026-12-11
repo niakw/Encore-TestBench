@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <map>
 #include <span>
 #include <utility>
 #include <stdexcept>
@@ -28,7 +29,7 @@ struct KeplerCompute {
 }
 namespace Tegra {
 struct Payload { Engines::KeplerCompute kepler_compute{}; };
-struct ChannelState { Payload* payload{}; };
+struct ChannelState { Payload* payload{}; int process_key{1}; };
 struct DmaPusher {
     ChannelState channel_state{};
     int system{};
@@ -45,6 +46,13 @@ struct NativeGpuChannelRegistry {
         return instance;
     }
     bool IsNative(const Tegra::ChannelState*) const {return true;}
+    std::map<int,std::shared_ptr<Tegra::NativeAmpereMacroBanks>> banks;
+    std::shared_ptr<Tegra::NativeAmpereMacroBanks> AcquireNativeMacroBanks(
+        const Tegra::ChannelState* channel) {
+        auto& current=banks[channel->process_key];
+        if(!current) current=std::make_shared<Tegra::NativeAmpereMacroBanks>();
+        return current;
+    }
 };
 }
 namespace Tegra::Engines {
@@ -130,6 +138,15 @@ int main(){
     Send(p,dma,0xe00,{0x44});
     assert(payload.kepler_compute.regs.reg_array[0x251]==0xabcd1234);
     assert(p.native_compute && p.native_compute.get()!=p.native_3d.get());
+    // Channel B does not upload compute code or bind a position. It
+    // executes the code bank populated by A through the real Puller.
+    Puller second;
+    Send(second,dma,0xcf8,{0x99887766});
+    Send(second,dma,0x45,{0});
+    Send(second,dma,0xe00,{0x55});
+    assert(second.native_compute && !second.native_compute_failed);
+    assert(payload.kepler_compute.regs.reg_array[0x251]==0x99887766);
+    assert(second.native_mme_dram==Tegra::NativeAmpereMacroState::DataRam{});
     Puller bad;
     bad.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&bad.native_mme_dram);
     const auto invalid=Program(0xe00,0x252);
@@ -139,9 +156,13 @@ int main(){
     assert(rejected && bad.native_compute_failed);
     assert(payload.kepler_compute.regs.reg_array[0x252]==0);
     Puller unbound;
-    Send(unbound,dma,0x45,{0});
+    Tegra::DmaPusher other_process;
+    other_process.channel_state.payload=&payload;
+    other_process.channel_state.process_key=2;
+    Send(unbound,other_process,0x45,{0});
     rejected=false;
-    try{Send(unbound,dma,0xe00,{0});}catch(const std::runtime_error&){rejected=true;}
+    try{Send(unbound,other_process,0xe00,{0});}
+    catch(const std::runtime_error&){rejected=true;}
     assert(rejected && unbound.native_compute_failed);
 
     // Lichii nx2 src/tests/video_core/list_macro_trace.cpp (GPL-3.0),
@@ -186,5 +207,6 @@ int main(){
     assert(!captured.native_compute_failed);
     std::puts("P0_REAL_COMPUTE_OWNER_PASS shared_fallback=1 private_bank=1 high_regs=1 "
               "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
-              "upstream_captured_dram_to_inline=1");
+              "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
+              "cross_process_isolation=1");
 }

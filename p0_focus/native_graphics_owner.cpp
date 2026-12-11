@@ -272,6 +272,27 @@ int main() {
     catch(const std::runtime_error&){refused=true;}
     assert(refused && noncanonical.native_3d_failed);
     assert(noncanonical.native_mme_dram[0]==0);
+    // Same process, another GPU channel: no upload or local binding,
+    // yet the second Puller executes the first channel's exact 96-bit
+    // TU104 program. Different process code never becomes visible.
+    auto same_process=std::make_shared<Tegra::NativeAmpereMacroBanks>();
+    auto different_process=std::make_shared<Tegra::NativeAmpereMacroBanks>();
+    Puller writer,reader,isolated;
+    writer.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &writer.native_mme_dram,same_process->graphics);
+    reader.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &reader.native_mme_dram,same_process->graphics);
+    isolated.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &isolated.native_mme_dram,different_process->graphics);
+    Send(writer,dma,0x200,{0x87654321});
+    Bind(writer,dma,0,0x1200,0x200,0x260);
+    Send(reader,dma,0xe00,{1});
+    assert(engine.regs.reg_array[0x260]==0x87654321);
+    assert(!reader.native_3d_failed && reader.native_parameters.empty());
+    bool separate_refused=false;
+    try{Send(isolated,dma,0xe00,{1});}
+    catch(const std::runtime_error&){separate_refused=true;}
+    assert(separate_refused && isolated.native_3d_failed);
     // Bad guest register operands are not valid zero-valued reads.
     Puller invalid;
     invalid.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&invalid.native_mme_dram);
@@ -286,5 +307,6 @@ int main() {
     Send(invalid,legacy,0xe00,{1});
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
               "combined_draw=1 dma_read=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
-              "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 bad_read=1 ns1_preserved=1");
+              "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
+              "process_code_share=1 process_isolation=1 bad_read=1 ns1_preserved=1");
 }
