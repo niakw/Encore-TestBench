@@ -127,6 +127,8 @@ def main():
            ("mkw-a64-compile","tools/check-native-a64-default-phases-host.py"),
            ("mkw-fault-boundary","tools/check-ps5-guest-fault-recovery.py"),
            ("fc27-shader-retry","tools/check-ps5-f07-bounded-failed-shader-retry-host.py"),
+           ("fc27-compute-retry","tools/check-ps5-f07-bounded-failed-compute-retry-host.py"),
+           ("fc27-cold-stall-timing","tools/check-ps5-f07-cold-stalls-host.py"),
            ("fc27-keyed-failures","tools/check-ps5-cold-shader-miss-analysis-host.py")
         ]:
             check(name,["python3","-B",str(engine/script)],180)
@@ -148,7 +150,8 @@ def main():
             "pokopia":native_mme,
             "dkb":native_mme,
             "mkw":("mkw-a64-compile","mkw-fault-boundary"),
-            "fc27":("fc27-shader-retry","fc27-keyed-failures"),
+            "fc27":("fc27-shader-retry","fc27-compute-retry",
+                    "fc27-cold-stall-timing","fc27-keyed-failures"),
             "za":(),
         }
         next_guest={
