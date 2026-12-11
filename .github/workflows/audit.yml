@@ -50,7 +50,54 @@ concurrency:
   group: encore-unified-audit-${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-post-title]') && 'ns2-after-splash') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-late-title]') && 'ns1-late-title') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[after-splash]') && 'ns1-after-splash' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2') || (github.event_name == 'push' && 'ns2-graphics') || 'full' }}
   cancel-in-progress: false
 jobs:
+  eligible_guest_scope:
+    name: No unchanged replay of held NS1/NS2 games
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      eligible: ${{ steps.select.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prove selected witnesses exist before installing/building anything
+        id: select
+        run: |
+          python3 -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          from game_pool import select_scope_games
+          root=Path.cwd()
+          runnable=json.loads((root/'games.json').read_text())
+          scope=os.environ['AUDIT_SCOPE']
+          no_pending={
+              'No reviewed NS2 post-title witnesses pending',
+              'No active unheld NS2 graphics witnesses to execute',
+              'No unfinished NS1 post-splash witnesses',
+              'No reviewed NS1 post-title input witnesses pending',
+              'No active unheld NS1 first-frame witnesses',
+              'No unfinished SwitchGDX input witnesses',
+              'No unvalidated executable witnesses selected',
+              'No active NS2 VI2 witnesses to execute',
+          }
+          try:
+              selected=select_scope_games(root,runnable,scope=scope,
+                                          rotation=int(os.environ.get('GITHUB_RUN_NUMBER','0')))
+          except ValueError as error:
+              if str(error) not in no_pending:
+                  raise
+              selected=[]
+              print('NO_CAUSAL_RETEST: '+str(error))
+          print('SELECTED_SCOPE='+scope+' SELECTED_GAMES='+str(len(selected)))
+          print('SELECTED_IDS='+','.join(g['id'] for g in selected))
+          if not selected:
+              print('All earlier game proofs remain unchanged; no game run or native build.')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              output.write('eligible='+('true' if selected else 'false')+'\n')
+          PY
   audit:
+    needs: eligible_guest_scope
+    if: ${{ needs.eligible_guest_scope.outputs.eligible == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -263,8 +310,8 @@ jobs:
           path: audit-data/
           if-no-files-found: warn
   publish:
-    needs: audit
-    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    needs: [eligible_guest_scope, audit]
+    if: ${{ always() && needs.eligible_guest_scope.outputs.eligible == 'true' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
