@@ -169,9 +169,9 @@ int main(){
     Puller pcas_reader;
     pcas_reader.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
         &pcas_reader.native_mme_dram);
-    Upload(*pcas_reader.native_3d,Program(0xaf,0x252));
+    Upload(*pcas_reader.native_3d,Program(0xaf,0x267));
     Send(pcas_reader,dma,0xe00,{0});
-    assert(payload.kepler_compute.regs.reg_array[0x252]==0x2468ace0);
+    assert(payload.kepler_compute.regs.reg_array[0x267]==0x2468ace0);
     assert(!pcas_writer.native_compute_failed && !pcas_reader.native_compute_failed);
 
     // A brand-new Compute-only channel has NOT uploaded its own program.
