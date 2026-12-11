@@ -18,7 +18,7 @@ from host_runtime import services_exefs, validate_exefs_receipt, classify_game_o
 from game_pool import load_catalog, select_games, select_scope_games, is_ns1_post_input_recovery, require_proof, require_validation, RECEIPTS, GATES
 from retire_passed import retire_verified
 from frame_evidence import qualifies_frame
-from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro, ns2_host_input_plan, map_guest_games
+from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro, ns2_host_input_plan, map_guest_games, run_gpu_bounded
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parent
@@ -44,6 +44,51 @@ class Gate(unittest.TestCase):
         self.assertTrue(all(x['status']=='BLOCKED' for x in observed))
         with self.assertRaisesRegex(ValueError,'Unsafe game-pool'):
             map_guest_games(titles,run_one,workers=3)
+
+    def test_single_gpu_per_runner_with_two_active_input_workers(self):
+        titles=[{'id':f'vulkan-{i}'} for i in range(4)]
+        input_lock=threading.Lock()
+        gpu_slot=threading.BoundedSemaphore(1)
+        active_input=0
+        peak_input=0
+        active_gpu=0
+        peak_gpu=0
+        def fake_game(g):
+            nonlocal active_input,peak_input,active_gpu,peak_gpu
+            with input_lock:
+                active_input+=1
+                peak_input=max(peak_input,active_input)
+            time.sleep(.025)
+            def capture():
+                nonlocal active_gpu,peak_gpu
+                with input_lock:
+                    active_gpu+=1
+                    peak_gpu=max(peak_gpu,active_gpu)
+                time.sleep(.025)
+                with input_lock:
+                    active_gpu-=1
+            run_gpu_bounded(gpu_slot,capture)
+            with input_lock:
+                active_input-=1
+            return {'id':g['id'],'status':'PASS'}
+        observed=map_guest_games(titles,fake_game,workers=2)
+        self.assertEqual([x['id'] for x in observed],[x['id'] for x in titles])
+        self.assertEqual(peak_input,2)
+        self.assertEqual(peak_gpu,1)
+
+    def test_parallel_pool_keeps_successes_when_one_title_raises(self):
+        games=[{'id':f'case-{i}'} for i in range(4)]
+        def fake(g):
+            if g['id']=='case-2':
+                raise ValueError('bad guest fixture')
+            return [{'id':g['id'],'status':'PASS'}]
+        results=map_guest_games(games,fake,workers=2)
+        self.assertEqual([x[0]['id'] for x in results],
+                         [g['id'] for g in games])
+        self.assertEqual(results[2][0]['status'],'FAIL')
+        self.assertEqual(results[2][1]['status'],'BLOCKED')
+        self.assertEqual([results[i][0]['status'] for i in (0,1,3)],
+                         ['PASS']*3)
 
     def test_native_late_pad_receipts_survive_renderer_log_over_2mb(self):
         # The real NS2 post-title stimulus starts after 26 seconds. A Vulkan

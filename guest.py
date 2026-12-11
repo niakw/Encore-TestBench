@@ -9,6 +9,7 @@ import stat
 import sys
 import subprocess
 import tempfile
+import threading
 from types import SimpleNamespace
 import hashlib
 import io
@@ -274,6 +275,12 @@ def ns2_host_input_plan(game: dict, scope: str):
             after_title or explicit)
 
 
+def run_gpu_bounded(slot, fn, *args, **kwargs):
+    """Only one GPU-heavy process per Linux runner; other title preparation may overlap."""
+    with slot:
+        return fn(*args, **kwargs)
+
+
 def map_guest_games(games, run_one, workers=2):
     """Run independent verified titles with bounded CPU/GPU/disk residency.
 
@@ -286,7 +293,17 @@ def map_guest_games(games, run_one, workers=2):
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures={pool.submit(run_one, game):game["id"] for game in games}
         for future in as_completed(futures):
-            results[futures[future]]=future.result()
+            name=futures[future]
+            try:
+                results[name]=future.result()
+            except (OSError,ValueError,KeyError,subprocess.SubprocessError) as exc:
+                # A failure in one isolated guest must not delete the other
+                # completed titles' evidence. Never convert it to PASS.
+                results[name]=[
+                    {"id":name,"status":"FAIL",
+                     "reason":"Isolated title orchestration failed: "+str(exc)[:450]},
+                    {"id":name+"-input","status":"BLOCKED",
+                     "reason":"Isolated title orchestration aborted"}]
     return [results[game["id"]] for game in games]
 
 
@@ -344,6 +361,9 @@ def main():
         # own full renderer witness. Historical 2048 stays in the catalogue.
         base_data = dict(data)
         base_states = dict(states)
+        gpu_slot = threading.BoundedSemaphore(1)
+        def observe_vulkan_capped(*pos, **kw):
+            return run_gpu_bounded(gpu_slot, observe_vulkan_frame, *pos, **kw)
         def one_game(game):
             # Per-title report and assets are private. Two concurrent titles
             # cannot mutate each other's outcomes or SDL/guest environment.
@@ -456,7 +476,7 @@ def main():
                         staged = directory / "doom.nro"
                         shutil.copyfile(executable, staged)
                         return staged
-                    observe_vulkan_frame(engine, out, data,
+                    observe_vulkan_capped(engine, out, data,
                                          executable, item,
                                          samples=1, title="Chocolate Doom / Freedoom",
                                          setup=stage_doom, expected_generation="NS2",
@@ -497,7 +517,7 @@ def main():
                             "Ounce-NXEngine-Evo-2.6.5.nro; upstream relative "
                             "userdata/debug.log captured; NRO and RomFS unchanged")
                     input_probe, after_input = ns2_host_input_plan(game, args.scope)
-                    observe_vulkan_frame(engine, out, data,
+                    observe_vulkan_capped(engine, out, data,
                                          executable, item,
                                          samples=1, title=title, setup=stage_cave,
                                          expected_generation="NS2",
@@ -580,7 +600,7 @@ def main():
                         item["capture_stage"] = ("late-post-title-pad-stimulus"
                                                  if args.scope == "ns1-late-title"
                                                  else "post-pad-stimulus")
-                    observe_vulkan_frame(engine, out, data,
+                    observe_vulkan_capped(engine, out, data,
                                          Path(retained.name)/(game["id"]+".nro"), item,
                                          samples=1, title=game["name"],
                                          setup=stage_external or stage_archive or stage_sidecar,
@@ -613,7 +633,7 @@ def main():
                                         reason="Pinned NS2 shareware data invalid: " + str(exc))
                             return data["cases"]
                     input_probe, after_input = ns2_host_input_plan(game, args.scope)
-                    observe_vulkan_frame(engine, out, data,
+                    observe_vulkan_capped(engine, out, data,
                                          Path(retained.name)/(game["id"]+".nro"), item,
                                          samples=1, title=game["name"],
                                          setup=stage_ns2,
