@@ -50,28 +50,22 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-  parameter_bench:
-    needs: conversions
-    if: ${{ needs.conversions.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.family == 'all') }}
+  host_runtime:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.family == 'all' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Download exact converted inputs produced in THIS run
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: eden-real-format-probes
-          path: format-matrix-build/
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: niakw/ProsperoEden-Encore
           ref: 351ef6618829ae87ac8c36caa7bd634afab47bf9
           path: engine
-          fetch-depth: 0  # Engine's R revision derives from full first-parent history.
+          fetch-depth: 0
           persist-credentials: false
-      - name: Verify engine HEAD and exact pinned vendor
+      - name: Verify the exact engine and gitlink before compiling
         run: |
           set -euo pipefail
           test "$(git -C engine rev-parse HEAD)" = "351ef6618829ae87ac8c36caa7bd634afab47bf9"
@@ -88,7 +82,7 @@ jobs:
           restore-keys: |
             linux-ccache-v1-ubuntu24-${{ runner.arch }}-${{ hashFiles('install/host.packages', 'install/setup.sh') }}-
             linux-ccache-v1-ubuntu24-${{ runner.arch }}-
-      - name: Link exactly one existing canonical Linux headless runtime
+      - name: Link exactly one immutable Linux host runtime
         working-directory: engine
         run: |
           set -euo pipefail
@@ -98,7 +92,54 @@ jobs:
           export CMAKE_CXX_COMPILER_LAUNCHER="$(command -v ccache)"
           bash tools/build-headless-host.sh --runtime-only
           test -x build/headless-host/eden-headless
-      - name: Execute each renderer/HID/two-user case once
+          (cd build/headless-host && sha256sum eden-headless > runtime.sha256)
+          printf '%s\n' "351ef6618829ae87ac8c36caa7bd634afab47bf9" "6ab0949fa0201ddbd8238684eff23a220373a1ac" > build/headless-host/source-pair.txt
+      - name: Share exactly this compiled runtime with three isolated workers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eden-format-host-runtime
+          path: |
+            engine/build/headless-host/eden-headless
+            engine/build/headless-host/runtime.sha256
+            engine/build/headless-host/source-pair.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  parameter_bench:
+    needs: [conversions, host_runtime]
+    if: ${{ needs.conversions.result == 'success' && needs.host_runtime.result == 'success' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0, 1, 2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Download exact converted inputs produced in THIS run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: eden-real-format-probes
+          path: format-matrix-build/
+      - name: Download the ONE compiled Linux runtime
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: eden-format-host-runtime
+          path: host-runtime/
+      - name: Install host runtime dependencies only
+        run: bash install/setup.sh host
+      - name: Prove the distributed runtime digest and compiled source pair
+        run: |
+          set -euo pipefail
+          (cd host-runtime && sha256sum --check runtime.sha256)
+          test "$(sed -n '1p' host-runtime/source-pair.txt)" = "351ef6618829ae87ac8c36caa7bd634afab47bf9"
+          test "$(sed -n '2p' host-runtime/source-pair.txt)" = "6ab0949fa0201ddbd8238684eff23a220373a1ac"
+          chmod +x host-runtime/eden-headless
+      - name: Execute assigned real renderer/HID/format scenarios (one Vulkan guest per runner)
         env:
           ONLY_GENERATION: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[format-ns1-only]') && 'NS1' || 'all' }}
           ONLY_SUITE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[post-menu]') && 'post-menu' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nsp-romfs-causal]') && 'nsp-romfs-causal' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-format-return]') && 'ns2-format-return' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[route-next]') && 'route-next' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[extended-formats]') || contains(github.event.head_commit.message, '[romfs-restoration]')) && 'new-format' || 'all')))) }}
@@ -109,16 +150,48 @@ jobs:
           export VK_ICD_FILENAMES="$ICD"
           python3 -B format_matrix/parameter_bench.py \
             --root . --source format-matrix-build \
-            --runtime engine/build/headless-host/eden-headless \
-            --only-generation "$ONLY_GENERATION" \
-            --only-suite "$ONLY_SUITE" \
+            --runtime host-runtime/eden-headless \
+            --only-generation "$ONLY_GENERATION" --only-suite "$ONLY_SUITE" \
+            --shard-index ${{ matrix.shard }} \
             --out format-matrix-parameters
-      - name: Preserve actual per-setting host results separately from game PASS
+      - name: Keep raw evidence from this runner independent of other shards
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: eden-format-parameter-results
+          name: eden-format-parameter-results-shard-${{ matrix.shard }}
           path: format-matrix-parameters/
           if-no-files-found: warn
           compression-level: 6
+          retention-days: 7
+
+  aggregate:
+    needs: [conversions, host_runtime, parameter_bench]
+    if: ${{ always() && needs.conversions.result == 'success' && needs.host_runtime.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Retrieve all independent runner receipts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: eden-format-parameter-results-shard-*
+          path: shards/
+          merge-multiple: false
+      - name: Fail closed if a runner or runtime proof is missing
+        env:
+          ONLY_GENERATION: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[format-ns1-only]') && 'NS1' || 'all' }}
+          ONLY_SUITE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[post-menu]') && 'post-menu' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nsp-romfs-causal]') && 'nsp-romfs-causal' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-format-return]') && 'ns2-format-return' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[route-next]') && 'route-next' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[extended-formats]') || contains(github.event.head_commit.message, '[romfs-restoration]')) && 'new-format' || 'all')))) }}
+        run: |
+          python3 -B format_matrix/aggregate_results.py \
+            --shards shards --out format-matrix-consolidated \
+            --generation "$ONLY_GENERATION" --suite "$ONLY_SUITE"
+      - name: Preserve merged evidence, not merely a green job
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eden-format-consolidated-results
+          path: format-matrix-consolidated/
+          if-no-files-found: warn
           retention-days: 7

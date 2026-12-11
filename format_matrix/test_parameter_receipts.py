@@ -127,8 +127,10 @@ class HostEventCapture(unittest.TestCase):
 
     def test_parallel_scheduler_is_bounded_and_results_remain_ordered(self):
         plan=bench.validate_plan()
-        self.assertEqual(plan['budget']['max_parallel'],3)
-        self.assertEqual(plan['budget']['max_vulkan_parallel'],2)
+        self.assertEqual(plan['budget']['max_parallel'],1)
+        self.assertEqual(plan['budget']['max_vulkan_parallel'],1)
+        self.assertEqual(plan['budget']['max_shards'],3)
+        self.assertEqual(sum(map(len,plan['shards'])),10)
         cases=[
             {'id':f'v{i}','game':'ns1-buttonbreak','backend':'vulkan'} for i in range(5)
         ]+[
@@ -152,10 +154,44 @@ class HostEventCapture(unittest.TestCase):
                 gpu-=int(s['backend']=='vulkan')
             return {'id':s['id'],'status':'RUNTIME_EXIT_0',
                     'image':{'nonuniform':False}}
-        results=bench.execute_scenarios(cases,None,None,None,3,2,fake_one)
+        results=bench.execute_scenarios(cases,None,None,None,1,1,fake_one)
         self.assertEqual([x['id'] for x in results],[x['id'] for x in cases])
-        self.assertEqual(peak,3)
-        self.assertEqual(peak_gpu,2)
+        self.assertEqual(peak,1)
+        self.assertEqual(peak_gpu,1)
+
+    def test_shard_coverage_rejects_duplicate_and_missing_games(self):
+        plan=bench.validate_plan()
+        self.assertEqual({name for group in plan['shards'] for name in group},
+                         {s['id'] for s in plan['scenarios']})
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            folder=root/'format_matrix'
+            folder.mkdir()
+            for mutation in ('duplicate','missing','split-pair'):
+                changed=copy.deepcopy(plan)
+                if mutation=='duplicate':
+                    changed['shards'][1].append(changed['shards'][0][0])
+                elif mutation=='missing':
+                    changed['shards'][1].pop()
+                else:
+                    a=changed['shards'][0][0]
+                    b=changed['shards'][1][0]
+                    changed['shards'][0][0]=b
+                    changed['shards'][1][0]=a
+                (folder/'scenarios.json').write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError,
+                        'Shard coverage|Matched renderer'):
+                    bench.validate_plan(root)
+
+    def test_lifecycle_after_large_stdout_preview_is_detected(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'stdout.log'
+            p.write_bytes(b'noise\n'*35000+
+                          b'session_start\tPASS\ncore_shutdown\tPASS\n'
+                          b'core_destroyed\tPASS\nHEADLESS_COMPLETE\tPASS\n')
+            events=bench.scan_runtime_events(p)
+            self.assertIn('core_shutdown',events['lifecycle_reached'])
+            self.assertIn('core_destroyed',events['lifecycle_reached'])
 
     def test_conflicting_generation_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:

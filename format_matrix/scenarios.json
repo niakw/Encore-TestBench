@@ -2,11 +2,12 @@
   "schema": 1,
   "budget": {
     "max_scenarios": 10,
-    "max_parallel": 3,
+    "max_parallel": 1,
     "max_seconds_each": 40,
-    "max_vulkan_parallel": 2
+    "max_vulkan_parallel": 1,
+    "max_shards": 3
   },
-  "policy": "10 bounded Linux cases: run three isolated games in parallel (at most two Vulkan/Lavapipe), one existing host build, individual timeouts and artifacts. Matched A/B controls preserved. Never claim console video settings or multiplayer gameplay.",
+  "policy": "Three isolated GitHub runners concurrently, each sharing the single pinned Linux runtime artifact (one Vulkan guest per runner). Renderer/pad A/B controls stay on one shard. No host runner concurrent Vulkan/OOM. No PS5 or multiplayer claim.",
   "scenarios": [
     {
       "id": "buttonbreak-zbic-nsp-vulkan",
@@ -141,5 +142,23 @@
     "Physical DualSense mappings, motion controls and rumble",
     "Guest audio PCM latency, volume, spatial effects and A/V sync in this format matrix",
     "Real two-client local co-op and LDN/LAN multiplayer networking"
+  ],
+  "shards": [
+    [
+      "buttonbreak-ns1-nsp-pad",
+      "buttonbreak-nsp-null-renderer",
+      "buttonbreak-two-users"
+    ],
+    [
+      "izdoom-nup-vulkan",
+      "izdoom-pfs0-vulkan",
+      "izdoom-nsp-level-move-fire"
+    ],
+    [
+      "buttonbreak-zbic-nsp-vulkan",
+      "buttonbreak-nx-pad",
+      "buttonbreak-ns2-nsp-pad",
+      "buttonbreak-exefs-null"
+    ]
   ]
 }

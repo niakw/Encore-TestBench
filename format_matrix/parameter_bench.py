@@ -36,12 +36,24 @@ def validate_plan(root=ROOT):
     data=json.loads((root/'format_matrix/scenarios.json').read_text())
     scenarios=data.get('scenarios',[])
     cap=data.get('budget',{})
-    if (data.get('schema')!=1 or cap.get('max_parallel')!=3 or
-            cap.get('max_vulkan_parallel')!=2 or
+    if (data.get('schema')!=1 or cap.get('max_parallel')!=1 or
+            cap.get('max_vulkan_parallel')!=1 or cap.get('max_shards')!=3 or
             not 1<=len(scenarios)<=cap.get('max_scenarios',0)<=10):
         raise ValueError('Scenario budget violated')
     if len({s['id'] for s in scenarios})!=len(scenarios):
         raise ValueError('Duplicate scenario')
+    shards=data.get('shards')
+    if (not isinstance(shards,list) or len(shards)!=cap['max_shards'] or
+            any(not isinstance(group,list) or not group for group in shards) or
+            [name for group in shards for name in group] != list(dict.fromkeys(
+                name for group in shards for name in group)) or
+            {name for group in shards for name in group}!={s['id'] for s in scenarios}):
+        raise ValueError('Shard coverage must include every scenario exactly once')
+    by_shard={name:i for i,group in enumerate(shards) for name in group}
+    for trio in [('buttonbreak-ns1-nsp-pad','buttonbreak-nsp-null-renderer',
+                  'buttonbreak-two-users')]:
+        if len({by_shard[name] for name in trio})!=1:
+            raise ValueError('Matched renderer and host-player controls split across runners')
     for s in scenarios:
         if not re.fullmatch(r'[a-z0-9-]+',s['id']) or s['game'] not in GAMES:
             raise ValueError('Unreviewed scenario or guest')
@@ -341,6 +353,7 @@ def main():
     parser.add_argument('--runtime',type=Path)
     parser.add_argument('--out',type=Path)
     parser.add_argument('--plan',action='store_true')
+    parser.add_argument('--shard-index',type=int,choices=(0,1,2),default=None)
     parser.add_argument('--only-generation',choices=('all','NS1','NS2'),default='all')
     parser.add_argument('--only-suite',choices=('all','new-format','legacy-param','route-next','ns2-format-return','nsp-romfs-causal','post-menu'),default='all')
     args=parser.parse_args()
@@ -351,12 +364,19 @@ def main():
     scenarios=[s for s in scenarios if args.only_suite=='all' or s['suite']==args.only_suite]
     if not scenarios:
         parser.error('No scenarios for requested generation')
+    if args.shard_index is not None:
+        selected=set(plan['shards'][args.shard_index])
+        scenarios=[s for s in scenarios if s['id'] in selected]
     if args.plan:
         print(json.dumps({'status':'PLAN_VALID','scenarios':len(scenarios),
+                          'max_shards':plan['budget']['max_shards'],
+                          'shard_index':args.shard_index,
                           'unavailable_host_settings':plan['not_probed_host_only']},indent=2))
         return 0
     if not args.runtime or not args.source or not args.out:
         parser.error('real benchmarking needs --runtime --source --out')
+    # Scoped workflow dispatches may have no case on a particular runner.
+    # Still record a truthful empty shard, never a fake game PASS.
     runtime=args.runtime.resolve()
     if not runtime.is_file() or not os.access(runtime,os.X_OK):
         parser.error('canonical headless runtime missing or not executable')
@@ -366,6 +386,8 @@ def main():
                               plan['budget']['max_vulkan_parallel'])
     (args.out/'results.json').write_text(json.dumps({
         'schema':1,'runtime_sha256':sha256(runtime),
+        'shard_index':args.shard_index,
+        'shard_status':'EXECUTED' if scenarios else 'NOT_APPLICABLE',
         'contract':'one guest run per config; no gameplay or PS5 claim',
         'cases':results,'unavailable_host_settings':plan['not_probed_host_only']
     },indent=2)+'\n')
