@@ -133,6 +133,49 @@ def main():
     except Exception as e:
         report["checks"].append(dict(name="setup",ok=False,error=str(e)[:800]))
     finally:
+        # A green host owner is not a game boot. Explicit per-title frontiers
+        # prevent aggregate PASS from accidentally grading MKW/FC27 gameplay.
+        by_name={check["name"]:check for check in report["checks"]}
+        native_mme=(
+            "clang++-puller-execute","g++-puller-execute",
+            "mme-turing-execute",
+            "negative-rejected-high-register-detected",
+            "negative-empty-compute-bank-detected",
+            "negative-reject-split-method-detected",
+            "ns2-qmd3-host-vulkan-fence",
+        )
+        owners={
+            "pokopia":native_mme,
+            "dkb":native_mme,
+            "mkw":("mkw-a64-compile","mkw-fault-boundary"),
+            "fc27":("fc27-shader-retry","fc27-keyed-failures"),
+            "za":(),
+        }
+        next_guest={
+            "pokopia":"guest_mme_no_fatal_then_guest_image",
+            "dkb":"guest_mme_no_fatal_then_guest_image",
+            "mkw":"guest_thread_pc_not_0x4_then_guest_image",
+            "fc27":"translated_world_shaders_then_scene_outside_hud",
+            "za":"guest_frametimes_p95_p99_and_playback",
+        }
+        for title,required in owners.items():
+            completed=[name for name in required if by_name.get(name,{}).get("ok") is True]
+            failed=[name for name in required if by_name.get(name,{}).get("ok") is False]
+            missing=[name for name in required if name not in by_name]
+            evidence=("NOT_TESTED" if not required else
+                      "HOST_OWNER_FAIL" if failed else
+                      "HOST_OWNER_INCOMPLETE" if missing else
+                      "HOST_COMPONENTS_PASS_NOT_GAMEPLAY")
+            report["game_frontiers"][title].update({
+                "host_evidence":evidence,
+                "host_required":list(required),
+                "host_passed":completed,
+                "host_failed":failed,
+                "host_missing":missing,
+                "next_guest_milestone":next_guest[title],
+            })
+            print("P0_TITLE_FRONTIER",title,"host="+evidence,
+                  "guest=NOT_TESTED","next="+next_guest[title],flush=True)
         report["status"]="PASS" if report["checks"] and all(c["ok"] for c in report["checks"]) else "FAIL"
         (out/"host-checks.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
         print("P0_HOST_CHECKS",report["status"],"PS5_GAMEPLAY=NOT_TESTED",flush=True)
