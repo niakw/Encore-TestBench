@@ -68,6 +68,48 @@ def main():
             if check(compiler+"-puller-compile",
                      [compiler,*flags,"-I"+str(active),str(fixture),"-o",str(exe)],180):
                 check(compiler+"-puller-execute",[str(exe)],20)
+        # Counterfactuals prove the SAME extracted C++ test would fail on
+        # three historical mistakes. Never modify production or accept a
+        # compiler error as a valid negative control.
+        baseline=fixture.read_text()
+        mutations={
+            "rejected-high-register":(
+                "NativeComputeRegisterEnd=0xe00;",
+                "NativeComputeRegisterEnd=0xcf8;"),
+            "empty-compute-bank":(
+                "    if (!native_compute && !native_3d)\n"
+                "        native_3d = std::make_unique<Tegra::NativeAmpereMacroState>(&native_mme_dram);",
+                "    if (!native_compute)\n"
+                "        native_compute = std::make_unique<Tegra::NativeAmpereMacroState>(&native_mme_dram);"),
+            "reject-split-method":(
+                "method != native_compute_macro_method &&\n"
+                "                   method != native_compute_macro_method + 1u",
+                "method != native_compute_macro_method + 1u"),
+        }
+        for name,(before,after) in mutations.items():
+            if baseline.count(before)!=1:
+                report["checks"].append(dict(name="negative-"+name,ok=False,
+                                              error="mutant anchor drift"))
+                continue
+            mutant=out/(name+".cpp")
+            mutant.write_text(baseline.replace(before,after,1))
+            output=out/(name+"-exe")
+            if check("negative-"+name+"-compile",
+                     ["clang++",*flags,"-I"+str(active),
+                      str(mutant),"-o",str(output)],180):
+                try:
+                    negative=run([str(output)],timeout=20,cwd=engine)
+                    fail_detected=not negative["ok"]
+                    report["checks"].append(dict(name="negative-"+name+"-detected",
+                                                 ok=fail_detected,
+                                                 expected_failure=True,
+                                                 exit_code=negative["exit_code"],
+                                                 stderr=negative["stderr"][-400:]))
+                    print("negative-"+name,
+                          "DETECTED" if fail_detected else "MISSED",flush=True)
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    report["checks"].append(dict(name="negative-"+name+"-detected",
+                                                 ok=False,error=str(e)[:400]))
         exe=out/"mme-turing"
         if check("mme-turing-compile",["g++","-std=c++20","-O1","-Wall",
                    "-Wextra","-Werror","-UNDEBUG","-fsanitize=undefined",
