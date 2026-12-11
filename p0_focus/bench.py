@@ -93,6 +93,10 @@ def main():
                 "method != native_compute_macro_method &&\n"
                 "                   method != native_compute_macro_method + 1u",
                 "method != native_compute_macro_method + 1u"),
+            "drop-pcas-mme-register":(
+                "                engine.regs.reg_array[reg] = value;\n"
+                "                ProcessNativeComputeQmd(pusher, reg, value, subchannel);",
+                "                ProcessNativeComputeQmd(pusher, reg, value, subchannel);"),
         }
         for name,(before,after) in mutations.items():
             if baseline.count(before)!=1:
