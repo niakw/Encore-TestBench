@@ -2,10 +2,11 @@
   "schema": 1,
   "budget": {
     "max_scenarios": 10,
-    "max_parallel": 1,
-    "max_seconds_each": 40
+    "max_parallel": 3,
+    "max_seconds_each": 40,
+    "max_vulkan_parallel": 2
   },
-  "policy": "10 bounded Linux cases: old format controls preserved, plus matched Vulkan/Null and one/two host pad A/B. Explicit 8-20s Null runtime observation with verified clean teardown; never claim console video settings or multiplayer gameplay.",
+  "policy": "10 bounded Linux cases: run three isolated games in parallel (at most two Vulkan/Lavapipe), one existing host build, individual timeouts and artifacts. Matched A/B controls preserved. Never claim console video settings or multiplayer gameplay.",
   "scenarios": [
     {
       "id": "buttonbreak-zbic-nsp-vulkan",

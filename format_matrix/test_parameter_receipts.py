@@ -2,6 +2,8 @@
 import copy
 import json
 import tempfile
+import threading
+import time
 from pathlib import Path
 import unittest
 from format_matrix import parameter_bench as bench
@@ -122,6 +124,38 @@ class HostEventCapture(unittest.TestCase):
                 (folder/'scenarios.json').write_text(json.dumps(changed))
                 with self.assertRaisesRegex(ValueError,'Null renderer needs bounded'):
                     bench.validate_plan(root)
+
+    def test_parallel_scheduler_is_bounded_and_results_remain_ordered(self):
+        plan=bench.validate_plan()
+        self.assertEqual(plan['budget']['max_parallel'],3)
+        self.assertEqual(plan['budget']['max_vulkan_parallel'],2)
+        cases=[
+            {'id':f'v{i}','game':'ns1-buttonbreak','backend':'vulkan'} for i in range(5)
+        ]+[
+            {'id':f'n{i}','game':'ns2-buttonbreak','backend':'null'} for i in range(2)
+        ]
+        lock=threading.Lock()
+        active=0
+        gpu=0
+        peak=0
+        peak_gpu=0
+        def fake_one(s,source,runtime,out):
+            nonlocal active,gpu,peak,peak_gpu
+            with lock:
+                active+=1
+                gpu+=int(s['backend']=='vulkan')
+                peak=max(peak,active)
+                peak_gpu=max(peak_gpu,gpu)
+            time.sleep(.025)
+            with lock:
+                active-=1
+                gpu-=int(s['backend']=='vulkan')
+            return {'id':s['id'],'status':'RUNTIME_EXIT_0',
+                    'image':{'nonuniform':False}}
+        results=bench.execute_scenarios(cases,None,None,None,3,2,fake_one)
+        self.assertEqual([x['id'] for x in results],[x['id'] for x in cases])
+        self.assertEqual(peak,3)
+        self.assertEqual(peak_gpu,2)
 
     def test_conflicting_generation_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:

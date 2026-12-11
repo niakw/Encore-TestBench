@@ -6,6 +6,7 @@ loader success, a nonuniform image, NPad publication, gameplay or PS5 proof.
 """
 from __future__ import annotations
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import threading
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -34,7 +36,8 @@ def validate_plan(root=ROOT):
     data=json.loads((root/'format_matrix/scenarios.json').read_text())
     scenarios=data.get('scenarios',[])
     cap=data.get('budget',{})
-    if (data.get('schema')!=1 or cap.get('max_parallel')!=1 or
+    if (data.get('schema')!=1 or cap.get('max_parallel')!=3 or
+            cap.get('max_vulkan_parallel')!=2 or
             not 1<=len(scenarios)<=cap.get('max_scenarios',0)<=10):
         raise ValueError('Scenario budget violated')
     if len({s['id'] for s in scenarios})!=len(scenarios):
@@ -290,6 +293,41 @@ def run_case(s,source,runtime,out):
                 'guest_log_tail':guest[-1300:]}
 
 
+def execute_scenarios(scenarios, source, runtime, out, max_parallel, max_vulkan_parallel, run_one=run_case):
+    """Bounded parallel independent processes; preserve plan order in evidence.
+
+    Each invocation retains its own cwd/user directory, mock pad environment,
+    Xvfb server, timeout and artifacts. Never overlap more than two Vulkan
+    guests on the shared Linux/Lavapipe runner.
+    """
+    if not 1<=max_vulkan_parallel<=max_parallel<=3:
+        raise ValueError('Unsafe concurrent GPU observation budget')
+    vulkan_slots=threading.BoundedSemaphore(max_vulkan_parallel)
+
+    def one(s):
+        try:
+            if s['backend']=='vulkan':
+                with vulkan_slots:
+                    return run_one(s,source,runtime,out)
+            return run_one(s,source,runtime,out)
+        except (OSError,ValueError,subprocess.SubprocessError) as error:
+            return {'id':s['id'],'game':s['game'],
+                    'status':'INFRA_OR_INPUT_FAILURE','reason':str(error)[:350]}
+
+    # Bring quick, CPU-only Null observations forward so they overlap
+    # a real Vulkan guest rather than waiting behind GPU reservations.
+    scheduling=sorted(scenarios,key=lambda s: s['backend']!='null')
+    received={}
+    with ThreadPoolExecutor(max_workers=max_parallel) as workers:
+        futures={workers.submit(one,s):s['id'] for s in scheduling}
+        for future in as_completed(futures):
+            result=future.result()
+            received[result['id']]=result
+            print(json.dumps({'id':result['id'],'status':result['status'],
+                              'image':result.get('image',{}).get('nonuniform',False)}),flush=True)
+    return [received[s['id']] for s in scenarios]
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,default=ROOT)
@@ -317,16 +355,9 @@ def main():
     if not runtime.is_file() or not os.access(runtime,os.X_OK):
         parser.error('canonical headless runtime missing or not executable')
     args.out.mkdir(parents=True,exist_ok=False)
-    results=[]
-    for s in scenarios:
-        try:
-            result=run_case(s,args.source.resolve(),runtime,args.out)
-        except (OSError,ValueError,subprocess.SubprocessError) as error:
-            result={'id':s['id'],'game':s['game'],'status':'INFRA_OR_INPUT_FAILURE',
-                    'reason':str(error)[:350]}
-        results.append(result)
-        print(json.dumps({'id':result['id'],'status':result['status'],
-                          'image':result.get('image',{}).get('nonuniform',False)}),flush=True)
+    results=execute_scenarios(scenarios,args.source.resolve(),runtime,args.out,
+                              plan['budget']['max_parallel'],
+                              plan['budget']['max_vulkan_parallel'])
     (args.out/'results.json').write_text(json.dumps({
         'schema':1,'runtime_sha256':sha256(runtime),
         'contract':'one guest run per config; no gameplay or PS5 claim',
