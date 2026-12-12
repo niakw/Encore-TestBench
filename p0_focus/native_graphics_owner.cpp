@@ -381,7 +381,18 @@ int main() {
     Send(capped_fifo,dma,0x46,ProgramFifoedDma(0x1001));
     Send(capped_fifo,dma,0x47,{0});
     Send(capped_fifo,dma,0x48,{0x100});
-    Send(capped_fifo,dma,0xe00,{0xdeadbeef});
+    // Identify the rejected *guest FIFO admission*, not a generic abort.
+    // The host counterfactual below must see this exact production cause.
+    try {
+        Send(capped_fifo,dma,0xe00,{0xdeadbeef});
+    } catch (const std::runtime_error& error) {
+        const std::string_view message{error.what()};
+        if (message.find("cause=MME DMA load FIFO exhausted") != std::string_view::npos &&
+            message.find("macro=0xe00") != std::string_view::npos) {
+            std::fprintf(stderr, "P0_FIFOED_4096_REGRESSION\n");
+        }
+        throw;
+    }
     assert(!capped_fifo.native_3d_failed);
     assert(engine.regs.reg_array[0x251]==101 && engine.regs.reg_array[0x252]==202);
     assert(capped_fifo.native_parameters.empty());
@@ -479,6 +490,13 @@ int main() {
                   message.find("macro=0xe00") != std::string_view::npos &&
                   message.find("consumed=") != std::string_view::npos &&
                   message.find(" emitted=") == std::string_view::npos;
+        // Exact wrong-cause mutation: a rejected guest DMA has been
+        // flattened to the interpreter's generic emitted-method error.
+        if (message.find("cause=unsupported emitted method") != std::string_view::npos &&
+            message.find("macro=0xe00") != std::string_view::npos &&
+            message.find(" emitted=") == std::string_view::npos) {
+            std::fprintf(stderr, "P0_DMA_CAUSE_MISCLASSIFIED\n");
+        }
     }
     assert(refused && noncanonical.native_3d_failed);
     assert(noncanonical.native_mme_dram[0]==0);

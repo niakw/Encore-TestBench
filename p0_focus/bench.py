@@ -306,7 +306,7 @@ def main():
                 try:
                     negative=run([str(negative_exe)],timeout=25,cwd=engine)
                     fail_detected=(not negative["ok"] and
-                                  "refused && noncanonical.native_3d_failed"
+                                  "P0_DMA_CAUSE_MISCLASSIFIED"
                                   in negative["stderr"])
                     report["checks"].append(dict(
                         name="negative-mme-dma-cause-detected",
@@ -314,7 +314,10 @@ def main():
                         exit_code=negative["exit_code"],
                         stderr=negative["stderr"][-400:]))
                     print("negative-mme-dma-cause",
-                          "DETECTED" if fail_detected else "MISSED",flush=True)
+                          "DETECTED" if fail_detected else "MISSED",
+                          "exit="+str(negative["exit_code"]),
+                          "detail="+negative["stderr"][-360:].replace("\\n"," | "),
+                          flush=True)
                 except (OSError,subprocess.TimeoutExpired) as e:
                     report["checks"].append(dict(
                         name="negative-mme-dma-cause-detected",
@@ -341,14 +344,17 @@ def main():
                 try:
                     negative=run([str(negative_exe)],timeout=25,cwd=engine)
                     fail_detected=(not negative["ok"] and
-                                  "!capped_fifo.native_3d_failed" in negative["stderr"])
+                                  "P0_FIFOED_4096_REGRESSION" in negative["stderr"])
                     report["checks"].append(dict(
                         name="negative-mme-fifoed-4096-regression",
                         ok=fail_detected, expected_failure=True,
                         exit_code=negative["exit_code"],
                         stderr=negative["stderr"][-400:]))
                     print("negative-mme-fifoed-4096",
-                          "DETECTED" if fail_detected else "MISSED",flush=True)
+                          "DETECTED" if fail_detected else "MISSED",
+                          "exit="+str(negative["exit_code"]),
+                          "detail="+negative["stderr"][-360:].replace("\\n"," | "),
+                          flush=True)
                 except (OSError,subprocess.TimeoutExpired) as e:
                     report["checks"].append(dict(
                         name="negative-mme-fifoed-4096-regression",
