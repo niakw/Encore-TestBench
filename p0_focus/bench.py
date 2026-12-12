@@ -105,6 +105,9 @@ def main():
             "legacy-4096-batch-limit":(
                 "constexpr u32 MaxNativeGpMethodWords = (1u << 13) - 1u;",
                 "constexpr u32 MaxNativeGpMethodWords = 4096;"),
+            "legacy-narrow-mme-read-window":(
+                "constexpr u32 NativeComputeReadRegisterEnd = 0x1000;",
+                "constexpr u32 NativeComputeReadRegisterEnd = NativeComputeRegisterEnd;"),
             "rejected-high-register":(
                 "NativeComputeRegisterEnd=0xe00;",
                 "NativeComputeRegisterEnd=0xcf8;"),
@@ -270,6 +273,7 @@ def main():
             "negative-legacy-4096-batch-limit-detected",
             "negative-legacy-compute-mme-upload-owner-detected",
             "negative-rejected-high-register-detected",
+            "negative-legacy-narrow-mme-read-window-detected",
             "negative-wrong-fallback-bank-detected",
             "negative-reject-split-method-detected",
             "negative-drop-compute-first-cause-detected",

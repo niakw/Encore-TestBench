@@ -206,9 +206,22 @@ int main(){
     assert(graphics_fallback.native_3d && !graphics_fallback.native_compute);
     assert(!graphics_fallback.native_compute_failed);
     assert(payload.kepler_compute.regs.reg_array[0x263]==0x55667788);
+    // Lichii and Eglantine have 0x1000 native Compute register entries.
+    // 0xe00..0xfff are macro-call methods, not published as ordinary
+    // registers; MME_READ must observe zero, never reject a valid operand.
+    for (W index : {0xe00u,0xeffu,0xfffu}) {
+        Puller macro_window;
+        macro_window.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+            &macro_window.native_mme_dram);
+        Upload(*macro_window.native_3d,Program(index,0x26a));
+        payload.kepler_compute.regs.reg_array[0x26a]=0xdeadbeef;
+        Send(macro_window,dma,0xe00,{0});
+        assert(!macro_window.native_compute_failed);
+        assert(payload.kepler_compute.regs.reg_array[0x26a]==0);
+    }
     Puller bad;
     bad.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&bad.native_mme_dram);
-    const auto invalid=Program(0xe00,0x252);
+    const auto invalid=Program(0x1000,0x252);
     Upload(*bad.native_3d,invalid);
     bool rejected=false;
     try { Send(bad,dma,0xe00,{0}); }
@@ -424,5 +437,6 @@ int main(){
               "pcas_trigger_state=1 mme_pcas_readback=1 cross_register_fifo_compute=1 "
               "implicit_pc0=1 high_hole_reject=1 compute_first_error_frontier=1 "
                "upload_registers_readable_compute=1 packet_13bit_batched_upload=1 "
-              "compute_mme_emitted_upload=1 emitted_bank_switch=1");
+              "compute_mme_emitted_upload=1 emitted_bank_switch=1 "
+              "compute_mme_read_macro_zero_window=1");
 }
