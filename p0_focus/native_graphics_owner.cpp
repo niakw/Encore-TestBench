@@ -467,13 +467,29 @@ int main() {
     assert(replay.native_mme_dram[0]==101 && replay.native_mme_dram[1]==202);
     Send(replay,dma,0x49,{0});
 
-    // Bad guest register operands are not valid zero-valued reads.
+    // Native C797's macro invocation window 0xe00..0xfff is readable
+    // as zero, matching Lichii and Eglantine (not a rejected MME_READ).
+    // Only the ordinary 0x000..0xdff registers are backed by Maxwell3D.
+    Puller macro_window;
+    macro_window.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &macro_window.native_mme_dram);
+    Send(macro_window,dma,0x250,{0x12345678});
+    Send(macro_window,dma,0x251,{0x87654321});
+    Bind(macro_window,dma,0,0x100,0xe00,0x250);
+    Bind(macro_window,dma,1,0x110,0xfff,0x251);
+    Send(macro_window,dma,0xe00,{1});
+    Send(macro_window,dma,0xe02,{1});
+    assert(engine.regs.reg_array[0x250]==0 && engine.regs.reg_array[0x251]==0);
+    assert(!macro_window.native_3d_failed);
+    // Truly out-of-range MME reads (>=0x1000) remain fatal and must
+    // not publish a method or reuse an earlier macro's valid state.
     Puller invalid;
     invalid.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&invalid.native_mme_dram);
-    Bind(invalid,dma,0,0,Tegra::Engines::Maxwell3D::Regs::NUM_REGS,0x250);
+    engine.regs.reg_array[0x252]=0xfeedface;
+    Bind(invalid,dma,0,0x120,0x1000,0x252);
     refused=false;
     try{Send(invalid,dma,0xe00,{1});}catch(const std::runtime_error&){refused=true;}
-    assert(refused && invalid.native_3d_failed && engine.regs.reg_array[0x250]==0);
+    assert(refused && invalid.native_3d_failed && engine.regs.reg_array[0x252]==0xfeedface);
     // Non-native NS1 channels must not enter this Ampere owner.
     Tegra::DmaPusher legacy;
     legacy.channel_state.payload=&payload;
@@ -485,5 +501,5 @@ int main() {
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
               "upload_register_readback=1 private_word_cursor=1 upload_cursor_shadow_replay=1 cross_register_fifo_3d=1 "
-              "bad_read=1 ns1_preserved=1 mme_emitted_native_upload=1");
+              "mme_read_macro_zero_window=1 bad_read=1 ns1_preserved=1 mme_emitted_native_upload=1");
 }
