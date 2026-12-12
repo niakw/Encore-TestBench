@@ -81,11 +81,13 @@ struct Payload { Engines::Maxwell3D maxwell_3d{}; };
 struct ChannelState { Payload* payload{}; bool native=true; };
 struct FakeGpuMemory {
     bool mapped=true;
-    std::array<u32,4> words{101,202,303,404};
+    std::array<u32,4096> words{101,202,303,404};
+    std::size_t mapped_words{4};
     bool IsFullyMappedRange(GPUVAddr address,std::size_t bytes) const {
+        const auto mapped_bytes=mapped_words*sizeof(u32);
         return mapped && address>=0x1000 &&
-            address-0x1000<=sizeof(words) &&
-            bytes<=sizeof(words)-(address-0x1000);
+            address-0x1000<=mapped_bytes &&
+            bytes<=mapped_bytes-(address-0x1000);
     }
     void ReadBlock(GPUVAddr address,void* output,std::size_t bytes) const {
         if (!IsFullyMappedRange(address,bytes))
@@ -345,6 +347,31 @@ int main() {
            clipped_dram.native_mme_dram[0xbfe]==101 &&
            clipped_dram.native_mme_dram[0xbff]==101 &&
            clipped_dram.native_mme_dram[0]==0);
+    // Lichii/Eglantine cap a >0x1000 count, rather than faulting the
+    // normal DRAM transfer. The host guest memory exposes exactly that
+    // bounded span for this call and no more.
+    dma.memory_manager.mapped_words=4096;
+    Send(clipped_dram,dma,0x156,{0xbff});
+    Send(clipped_dram,dma,0x200,{0x1001});
+    Send(clipped_dram,dma,0xe00,{1});
+    dma.memory_manager.mapped_words=4;
+    assert(!clipped_dram.native_3d_failed &&
+           clipped_dram.native_mme_dram[0xbff]==101);
+    // The DISTINCT FIFOED command must still reject oversized input
+    // before memory access, preserving the bounded FIFO contract.
+    Puller oversized_fifo;
+    oversized_fifo.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &oversized_fifo.native_mme_dram);
+    const auto fifo_overflow=FifoedDmaRequest(0x1001);
+    Send(oversized_fifo,dma,0x45,{0x100});
+    Send(oversized_fifo,dma,0x46,
+         {fifo_overflow[0],fifo_overflow[1],fifo_overflow[2]});
+    Send(oversized_fifo,dma,0x47,{0});
+    Send(oversized_fifo,dma,0x48,{0x100});
+    bool oversized_fifo_rejected=false;
+    try{Send(oversized_fifo,dma,0xe00,{1});}
+    catch(const std::runtime_error&){oversized_fifo_rejected=true;}
+    assert(oversized_fifo_rejected && oversized_fifo.native_3d_failed);
     // Lichii's real NX2 first-image blocker was an MME_DMA_READ_FIFOED
     // dependency. Exercise the shipping Puller and Turing interpreter, not
     // a reconstructed FIFO model: guest ReadBlock injects two values while
@@ -553,7 +580,7 @@ int main() {
     legacy.channel_state.native=false;
     Send(invalid,legacy,0xe00,{1});
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
-              "combined_draw=1 dma_read=1 dma_dram_clip=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
+              "combined_draw=1 dma_read=1 dma_dram_clip=1 dma_dram_count_cap=1 dma_fifoed_oversize_reject=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
               "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
