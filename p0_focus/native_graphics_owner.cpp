@@ -159,6 +159,19 @@ static std::vector<W> Program(W reg,W dest) {
 }
 // Encode one real TU104 96-bit instruction. Consume the single GPFIFO
 // trigger word first, then append the two guest-memory words to the load FIFO.
+// Encode one TU104 instruction consuming one or two guest macro FIFO words,
+// without publishing GPU state. Deliberately separate input consumption from
+// the later method output so the P0 console signature can be replayed.
+static std::array<W,3> ConsumeGuestParameters(bool two) {
+    std::array<W,3> bits{};
+    auto field=[&](unsigned start,unsigned width,W value){
+        for(unsigned b=0;b<width;++b)if((value>>b)&1u)
+            bits[(start+b)/32] |= W{1}<<((start+b)%32);
+    };
+    field(15,5,24); field(20,5,28); field(25,5,24);
+    field(51,5,24); field(56,5,two ? 29 : 24); field(61,5,24);
+    return {bits[2],bits[1],bits[0]};
+}
 static std::array<W,3> FifoedDmaRequest(W count) {
     std::array<W,3> bits{};
     auto field=[&](unsigned start,unsigned width,W value){
@@ -529,6 +542,56 @@ int main() {
     }
     assert(forbidden_emit_reported && invalid_emit.native_3d_failed);
     assert(invalid_emit.native_parameters.empty());
+    // The *observed* P0 console invocation was macro=0xe18 pc=0x63
+    // consumed=3/3. Its real guest code/target is unavailable here.
+    // Reproduce that exact scheduling/receipt SHAPE through the shipping
+    // TU104 state and Puller; do not claim these synthetic instructions are
+    // the game's uploaded program.
+    const auto execute_e18_shape=[&](W emitted_method, bool reject) {
+        Puller witness;
+        witness.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+            &witness.native_mme_dram);
+        Send(witness,dma,0x200,{0x7351a96c});
+        std::vector<W> code;
+        for (const auto& instruction : {
+                 ConsumeGuestParameters(true),
+                 ConsumeGuestParameters(false),
+                 ReadAndEmit(0x200,emitted_method,false),
+                 Noop()}) {
+            code.insert(code.end(),instruction.begin(),instruction.end());
+        }
+        // Macro slot 12 corresponds to C797 method 0xe18; the failing
+        // third instruction lives at PC 0x63 (0x61 + 2).
+        Send(witness,dma,0x45,{0x61});
+        Send(witness,dma,0x46,code);
+        Send(witness,dma,0x47,{12});
+        Send(witness,dma,0x48,{0x61});
+        const auto old_register=engine.regs.reg_array[0x260];
+        if (!reject) {
+            Send(witness,dma,0xe18,{11,22,33});
+            assert(!witness.native_3d_failed);
+            assert(engine.regs.reg_array[0x260]==0x7351a96c);
+        } else {
+            // Different emitted method from invoked macro: the console's
+            // old message named 0xe18 only as its invocation register.
+            bool precise_rejection=false;
+            try { Send(witness,dma,0xe18,{11,22,33}); }
+            catch (const std::runtime_error& error) {
+                const std::string_view message{error.what()};
+                precise_rejection =
+                    message.find("cause=unsupported emitted method") != std::string_view::npos &&
+                    message.find("macro=0xe18") != std::string_view::npos &&
+                    message.find("pc=0x63") != std::string_view::npos &&
+                    message.find("consumed=3/3") != std::string_view::npos &&
+                    message.find(" emitted=0xe20") != std::string_view::npos;
+            }
+            assert(precise_rejection && witness.native_3d_failed);
+            assert(engine.regs.reg_array[0x260]==old_register);
+        }
+        assert(witness.native_parameters.empty());
+    };
+    execute_e18_shape(0x260,false);
+    execute_e18_shape(0xe20,true);
     // Same process, another GPU channel: no upload or local binding,
     // yet the second Puller executes the first channel's exact 96-bit
     // TU104 program. Different process code never becomes visible.
