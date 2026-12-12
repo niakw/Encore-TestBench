@@ -282,6 +282,43 @@ def main():
                     report["checks"].append(dict(
                         name="negative-legacy-3d-mme-upload-detected",
                         ok=False,error=str(e)[:400]))
+        # Pokopia/DKB both failed with "unsupported emitted method"; the
+        # same string was formerly used for a failed guest DMA read.
+        # Removing the precise DMA cause MUST fail the real graphics
+        # program's unmapped-GMMU assertion, not just a source grep.
+        first_dma_cause=(
+            '                         : native_dma_rejection\\n'
+            '                               ? std::string_view{native_dma_rejection}\\n'
+            '                         : outcome.error.empty()'
+        ).replace('\\n','\n')
+        if real_graphics.count(first_dma_cause)!=1:
+            report["checks"].append(dict(
+                name="negative-mme-dma-cause-detected",ok=False,
+                error="first native MME DMA cause anchor drift"))
+        else:
+            mutant=out/"mme-mislabel-dma-as-method.cpp"
+            mutant.write_text(real_graphics.replace(
+                first_dma_cause,'                         : outcome.error.empty()',1))
+            negative_exe=out/"mme-mislabel-dma-as-method"
+            if check("negative-mme-dma-cause-compile",
+                     ["g++",*flags,"-I"+str(active),
+                      str(mutant),"-o",str(negative_exe)],180):
+                try:
+                    negative=run([str(negative_exe)],timeout=25,cwd=engine)
+                    fail_detected=(not negative["ok"] and
+                                  "refused && noncanonical.native_3d_failed"
+                                  in negative["stderr"])
+                    report["checks"].append(dict(
+                        name="negative-mme-dma-cause-detected",
+                        ok=fail_detected, expected_failure=True,
+                        exit_code=negative["exit_code"],
+                        stderr=negative["stderr"][-400:]))
+                    print("negative-mme-dma-cause",
+                          "DETECTED" if fail_detected else "MISSED",flush=True)
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    report["checks"].append(dict(
+                        name="negative-mme-dma-cause-detected",
+                        ok=False,error=str(e)[:400]))
         # Counterfactual: restore the old visible instruction-pointer
         # auto-increment while leaving the private code RAM upload intact.
         # This used to pass the MME upload checks but changed MME_READ of

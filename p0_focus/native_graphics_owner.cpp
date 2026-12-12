@@ -466,8 +466,7 @@ int main() {
             message.find("macro=0xe00") != std::string_view::npos;
     }
     assert(forbidden_emit_reported && invalid_emit.native_3d_failed);
-    assert(engine.regs.reg_array[0xe18 % Tegra::Engines::Maxwell3D::Regs::NUM_REGS]
-           != 0x1234);
+    assert(invalid_emit.native_parameters.empty());
     // Same process, another GPU channel: no upload or local binding,
     // yet the second Puller executes the first channel's exact 96-bit
     // TU104 program. Different process code never becomes visible.
