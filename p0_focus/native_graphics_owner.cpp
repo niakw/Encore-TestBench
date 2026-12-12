@@ -250,6 +250,22 @@ int main() {
     try{Send(ignored_code,dma,0xffe,{1});}
     catch(const std::runtime_error&){invalid_position_executed=true;}
     assert(invalid_position_executed && ignored_code.native_3d_failed);
+    // Repeated non-incrementing pointer-method arguments are legal GPFIFO:
+    // each word is applied in order and the last cursor selects the upload.
+    // These are actual CallNative3D calls extracted from shipping C++.
+    Puller repeated_pointers;
+    repeated_pointers.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &repeated_pointers.native_mme_dram);
+    Send(repeated_pointers,dma,0x200,{0xfacecafe});
+    Send(repeated_pointers,dma,0x45,{0x2aab,0x1010});
+    Send(repeated_pointers,dma,0x46,Program(0x200,0x272));
+    Send(repeated_pointers,dma,0x47,{0x80,5});
+    Send(repeated_pointers,dma,0x48,{0x1010});
+    Send(repeated_pointers,dma,0xe0a,{1});
+    assert(!repeated_pointers.native_3d_failed &&
+           engine.regs.reg_array[0x45]==0x1010 &&
+           engine.regs.reg_array[0x47]==6 &&
+           engine.regs.reg_array[0x272]==0xfacecafe);
     const auto Count=Tegra::NativeCombinedDraw::VertexCount;
     // Real NVC797 combined draw decoding and the active staged 3D MME owner.
     Send(p,dma,Tegra::NativeCombinedDraw::ControlA,{3});
@@ -514,5 +530,5 @@ int main() {
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
               "upload_register_readback=1 private_word_cursor=1 upload_cursor_shadow_replay=1 cross_register_fifo_3d=1 "
-              "mme_read_macro_zero_window=1 bad_read=1 ns1_preserved=1 mme_emitted_native_upload=1 position_upload_overflow_3d=1");
+              "mme_read_macro_zero_window=1 bad_read=1 ns1_preserved=1 mme_emitted_native_upload=1 position_upload_overflow_3d=1 repeated_pointer_packet_3d=1");
 }

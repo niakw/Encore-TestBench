@@ -460,6 +460,22 @@ int main(){
     try{Send(ignored_code,ignore_dma,0xffe,{1});}
     catch(const std::runtime_error&){invalid_compute_position_executed=true;}
     assert(invalid_compute_position_executed && ignored_code.native_compute_failed);
+    // C7C0 non-incrementing pointer packets follow Lichii's per-word
+    // CallMethod contract, including selecting the final private-bank PC.
+    Tegra::DmaPusher repeat_dma;
+    repeat_dma.channel_state.payload=&payload;
+    repeat_dma.channel_state.process_key=0x5eef;
+    Puller repeated_pointers;
+    Send(repeated_pointers,repeat_dma,0x250,{0xbadc0ffe});
+    Send(repeated_pointers,repeat_dma,0x45,{0x2aab,0x40});
+    Send(repeated_pointers,repeat_dma,0x46,Program(0x250,0x26c));
+    Send(repeated_pointers,repeat_dma,0x47,{0x80,4});
+    Send(repeated_pointers,repeat_dma,0x48,{0x40});
+    Send(repeated_pointers,repeat_dma,0xe08,{0});
+    assert(!repeated_pointers.native_compute_failed &&
+           payload.kepler_compute.regs.reg_array[0x45]==0x40 &&
+           payload.kepler_compute.regs.reg_array[0x47]==4 &&
+           payload.kepler_compute.regs.reg_array[0x26c]==0xbadc0ffe);
     std::puts("P0_REAL_COMPUTE_OWNER_PASS shared_fallback=1 private_bank=1 high_regs=1 "
               "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
@@ -468,5 +484,5 @@ int main(){
               "implicit_pc0=1 high_hole_reject=1 compute_first_error_frontier=1 "
                "upload_registers_readable_compute=1 packet_13bit_batched_upload=1 "
               "compute_mme_emitted_upload=1 emitted_bank_switch=1 "
-              "compute_mme_read_macro_zero_window=1 position_upload_overflow_compute=1");
+              "compute_mme_read_macro_zero_window=1 position_upload_overflow_compute=1 repeated_pointer_packet_compute=1");
 }
