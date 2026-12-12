@@ -317,6 +317,34 @@ int main() {
     Bind(p,dma,1,0x1018,0x200,0x157);
     Send(p,dma,0xe02,{1});
     assert(p.native_mme_dram[0]==101 && p.native_mme_dram[1]==202);
+    // Lichii/Eglantine clip MME_DMA_READ at the last 0xc00-word DRAM
+    // entry. Former Encore rejected the entire native macro, including
+    // a valid prefix, when count crossed the end of the DRAM table.
+    // Execute the unmodified shipping Puller with real TU104 instructions.
+    Puller clipped_dram;
+    clipped_dram.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &clipped_dram.native_mme_dram);
+    Send(clipped_dram,dma,0x154,{0});
+    Send(clipped_dram,dma,0x155,{0x1000});
+    Send(clipped_dram,dma,0x200,{2});
+    Bind(clipped_dram,dma,0,0x1010,0x200,0x157);
+    Send(clipped_dram,dma,0x156,{0xbfe});
+    Send(clipped_dram,dma,0xe00,{1}); // exact DRAM end
+    assert(clipped_dram.native_mme_dram[0xbfe]==101 &&
+           clipped_dram.native_mme_dram[0xbff]==202);
+    Send(clipped_dram,dma,0x156,{0xbff});
+    Send(clipped_dram,dma,0xe00,{1}); // one in-range, one ignored
+    assert(clipped_dram.native_mme_dram[0xbfe]==101 &&
+           clipped_dram.native_mme_dram[0xbff]==101 &&
+           clipped_dram.native_mme_dram[0]==0);
+    Send(clipped_dram,dma,0x156,{0xc00});
+    Send(clipped_dram,dma,0xe00,{1}); // fully out of DRAM: no-op
+    Send(clipped_dram,dma,0x156,{0xffffffffu});
+    Send(clipped_dram,dma,0xe00,{1}); // no guest-index wraparound
+    assert(!clipped_dram.native_3d_failed &&
+           clipped_dram.native_mme_dram[0xbfe]==101 &&
+           clipped_dram.native_mme_dram[0xbff]==101 &&
+           clipped_dram.native_mme_dram[0]==0);
     // Lichii's real NX2 first-image blocker was an MME_DMA_READ_FIFOED
     // dependency. Exercise the shipping Puller and Turing interpreter, not
     // a reconstructed FIFO model: guest ReadBlock injects two values while
@@ -525,7 +553,7 @@ int main() {
     legacy.channel_state.native=false;
     Send(invalid,legacy,0xe00,{1});
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
-              "combined_draw=1 dma_read=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
+              "combined_draw=1 dma_read=1 dma_dram_clip=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
               "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
