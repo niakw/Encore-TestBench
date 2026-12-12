@@ -30,6 +30,9 @@ MME_DETAIL = re.compile(
     r"cause=(.{1,96}?) macro=(0x[0-9a-f]+) pc=(0x[0-9a-f]+) consumed=([0-9]+)/([0-9]+)",
     re.IGNORECASE,
 )
+# Added by the maintained Puller on the fatal path only. This is the
+# rejected OUTPUT register, distinct from the invoked macro number.
+MME_EMITTED = re.compile(r"(?:^| )emitted=(0x[0-9a-f]+)\b", re.IGNORECASE)
 
 def fields(line):
     return dict(KV.findall(line))
@@ -114,6 +117,9 @@ def classify(raw):
                     "cause":cause.strip(), "macro":macro.lower(), "pc":pc.lower(),
                     "consumed":int(consumed), "fifo_words":int(total),
                 }
+                emitted=MME_EMITTED.search(reason)
+                if emitted:
+                    s["first_mme_rejection"]["emitted_method"]=emitted.group(1).lower()
         elif "guest thread" in reason and ("pc=0x4" in reason or "unmapped" in reason):
             reason_code="GUEST_PC_FATAL"
         elif "shader" in reason:
@@ -231,18 +237,20 @@ def selftest():
         "EDEN_SESSION_FAILURE_V1 sha="+s1+" title=0400a3a01ee4c000 "
         "attempt=2 reason=Rendering failed: native MME interpreter or register "
         "access failure: cause=invalid guest MME register read "
-        "macro=0xe10 pc=0x14 consumed=3/8\n"
+        "macro=0xe10 pc=0x14 consumed=3/8 emitted=0xe25\n"
         "EDEN_SESSION_FAILURE_V1 sha="+s1+" title=040074a01bf12000 "
         "attempt=1 reason=Rendering failed: native MME interpreter or register access failure\n")})
     p=details["results"]["pokopia"]
     assert p["status"]=="FAIL" and p["mme_rejections"]==[{
         "attempt":2,"cause":"invalid guest mme register read",
-        "macro":"0xe10","pc":"0x14","consumed":3,"fifo_words":8}]
+        "macro":"0xe10","pc":"0x14","consumed":3,"fifo_words":8,
+        "emitted_method":"0xe25"}]
     assert details["results"]["dkb"]["status"]=="FAIL"
     assert details["results"]["dkb"]["mme_rejections"]==[]
     assert details["results"]["mkw"]["mme_rejections"]==[]
     print("P0_CONSOLE_FRONTIER_SELFTEST_PASS attempts=1 title_isolation=1 "
-          "mme=1 mme_detail=1 pc4=1 pc4_unscoped=1 not_gameplay=1 no_shader_misattribution=1")
+          "mme=1 mme_detail=1 emitted_register=1 pc4=1 pc4_unscoped=1 "
+          "not_gameplay=1 no_shader_misattribution=1")
 
 def main():
     parser=argparse.ArgumentParser()
