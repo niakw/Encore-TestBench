@@ -48,7 +48,7 @@ def eight_slot_output(binary):
     return False
 
 
-def check_sparse_color_owner(framebuffer_header, directory):
+def check_sparse_color_owner(framebuffer_header, blit, directory):
     # Compile the exact production Framebuffer::HasAspectColorBit() body.
     # The only fixture-owned definitions are Vulkan handle/range layout and
     # the deterministic cases; never hand-copy the method under test.
@@ -60,7 +60,17 @@ def check_sparse_color_owner(framebuffer_header, directory):
     template = Path(__file__).with_name("native_sparse_color_owner.cpp").read_text()
     marker = "__PRODUCTION_HAS_COLOR_ASPECT__"
     require(template.count(marker) == 1, "Sparse color C++ fixture drift")
-    actual = template.replace(marker, production_method)
+    # Reuse the production helper, not a copied implementation: the
+    # subpass's blend attachmentCount must be the LAST guest slot + 1,
+    # even when RT1 is absent and RT2 is bound.
+    helper_start = blit.index("[[nodiscard]] u32 NumColorSlots(")
+    helper_end = blit.index(
+        "[[nodiscard]] VkSampleCountFlagBits SampleCountFlag(", helper_start)
+    production_slots = blit[helper_start:helper_end]
+    helper_marker = "__PRODUCTION_NUM_COLOR_SLOTS__"
+    require(template.count(helper_marker) == 1, "Slot count C++ fixture drift")
+    actual = template.replace(marker, production_method).replace(
+        helper_marker, production_slots)
     old_method = """    [[nodiscard]] bool HasAspectColorBit(size_t index) const noexcept {
         return (image_ranges.at(rt_map[index]).aspectMask & VK_IMAGE_ASPECT_COLOR_BIT) != 0;
     }"""
@@ -94,6 +104,19 @@ def check_sparse_color_owner(framebuffer_header, directory):
             "Actual native framebuffer method was not inserted")
     build_and_run(compiler, "sparse-color-old-mutation",
                   actual.replace(production_method, old_method), negative=True)
+    # A packed-count mutant would create a blend state with only two
+    # attachments for a framebuffer whose valid guest RT slots are 0 and 2.
+    old_slots = """[[nodiscard]] u32 NumColorSlots(const Framebuffer* framebuffer) {
+    u32 count = 0;
+    for (u32 slot = 0; slot < VideoCommon::NUM_RT; ++slot) {
+        count += framebuffer->ColorAttachmentView(slot) != VK_NULL_HANDLE;
+    }
+    return count;
+}
+
+"""
+    build_and_run(compiler, "sparse-color-packed-count-mutation",
+                  actual.replace(production_slots, old_slots), negative=True)
 
 
 def main():
@@ -128,6 +151,13 @@ def main():
     ):
         require(marker in blit, "Active clear pipeline drift: " + marker)
     framebuffer_header = (root / "video_core/renderer_vulkan/vk_texture_cache.h").read_text()
+    framebuffer_cpp = (root / "video_core/renderer_vulkan/vk_texture_cache_cost.cpp").read_text()
+    for statement in (
+        "if (!depth_buffer || !depth_buffer->RenderTarget() ||",
+        "if (!color_buffer || !color_buffer->RenderTarget())",
+        "if (depth_buffer && depth_buffer->RenderTarget())",
+    ):
+        require(statement in framebuffer_cpp, "Null Vulkan view could be attached: " + statement)
     require("VkImageView ColorAttachmentView(u32 rt) const noexcept" in framebuffer_header,
             "PS5 framebuffer missing the immutable sparse-RT view accessor")
     require("ColorAttachment(" not in blit,
@@ -165,7 +195,7 @@ def main():
     validator = shutil.which("spirv-val")
     with tempfile.TemporaryDirectory(prefix="encore-mrt-clear-") as directory:
         rootdir = Path(directory)
-        check_sparse_color_owner(framebuffer_header, rootdir)
+        check_sparse_color_owner(framebuffer_header, blit, rootdir)
         def compile_one(name, fragment):
             sourcefile = rootdir / (name + ".frag")
             output = rootdir / (name + ".spv")
