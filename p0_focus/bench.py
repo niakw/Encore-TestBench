@@ -254,6 +254,50 @@ def main():
         if check("native-3d-puller-compile",
                  ["g++",*flags,"-I"+str(active),str(graphics),"-o",str(graphics_exe)],180):
             check("native-3d-puller-execute",[str(graphics_exe)],25)
+        # Host-compile the selected post-console FC27 shader Phi owner, not a
+        # hand-transcribed helper. Its identity loops were absent from the
+        # vendor embedded in the last PS5 build; no visual success is claimed.
+        texture_path=active/"shader_recompiler/ir_opt/texture_pass.cpp"
+        texture=texture_path.read_text()
+        phi_start="bool IsUnchangedPhiBackedge(IR::Value incoming, const IR::Inst* phi) {"
+        phi_end="\nstd::optional<ConstBufferAddr> TryGetConstBuffer("
+        if texture.count(phi_start)!=1 or texture.count(phi_end)!=1:
+            report["checks"].append(dict(name="fc27-native-phi-owner-drift",
+                                         ok=False,error="Phi source owner anchor drift"))
+        else:
+            phi_method=texture.split(phi_start,1)[1].split(phi_end,1)[0]
+            phi_method=phi_start+phi_method
+            phi_template=Path(__file__).with_name("fc27_phi_backedge.cpp").read_text()
+            assert phi_template.count("__PRODUCTION_PHI_BACKEDGE__")==1
+            phi_real=phi_template.replace("__PRODUCTION_PHI_BACKEDGE__",phi_method)
+            phi_src=out/"fc27-phi-native.cpp"
+            phi_src.write_text(phi_real)
+            phi_exe=out/"fc27-phi-native"
+            if check("fc27-native-phi-compile",
+                     ["g++",*flags,"-o",str(phi_exe),str(phi_src)],90):
+                check("fc27-native-phi-execute",[str(phi_exe)],10)
+            # A synthetic regression must fail *because* a proven
+            # invariant was discarded; an unrelated exit proves nothing.
+            real_arm="if (source == phi) return true;"
+            if phi_real.count(real_arm)!=1:
+                report["checks"].append(dict(name="negative-fc27-phi-regression",
+                                             ok=False,error="phi invariant anchor drift"))
+            else:
+                bad_src=out/"fc27-phi-neg.cpp"
+                bad_src.write_text(phi_real.replace(real_arm,
+                                                       "if (source == phi) return false;",1))
+                bad_exe=out/"fc27-phi-neg"
+                if check("negative-fc27-phi-compile",
+                         ["g++",*flags,"-o",str(bad_exe),str(bad_src)],90):
+                    bad=run([str(bad_exe)],timeout=10,cwd=engine)
+                    detected=bad["exit_code"]==17 and (
+                        "P0_FC27_PHI_INVARIANT_REGRESSION" in bad["stderr"])
+                    report["checks"].append(dict(
+                        name="negative-fc27-phi-regression",
+                        ok=detected,expected_failure=True,
+                        exit_code=bad["exit_code"],stderr=bad["stderr"][-400:]))
+                    print("negative-fc27-phi",
+                          "DETECTED" if detected else "MISSED",flush=True)
         # Counterfactual: restore the historical NS1 Maxwell method
         # routing only for macro-emitted native C797 uploads.
         real_graphics=graphics.read_text()
