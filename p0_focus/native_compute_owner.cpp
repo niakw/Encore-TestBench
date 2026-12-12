@@ -14,7 +14,9 @@
 #include "video_core/native_ampere_macro_state.h"
 using u32=std::uint32_t;
 #define LOG_ERROR(...) ((void)0)
+#define UNIMPLEMENTED_MSG(...) ((void)0)
 namespace Tegra::Engines {
+enum class EngineID : u32 {};
 struct KeplerCompute {
     struct Regs {
         static constexpr std::size_t NUM_REGS=0xcf8;
@@ -70,11 +72,18 @@ public:
     bool native_compute_failed{};
     unsigned qmd_calls{};
     void CallNativeCompute(Tegra::DmaPusher&,u32,std::span<const u32>,bool,u32);
+    void CallNativeComputePacket(Tegra::DmaPusher&,u32,u32,const u32*,u32,u32);
     void ProcessNativeComputeQmd(Tegra::DmaPusher&,u32,u32,u32){++qmd_calls;}
     void ProcessNativeComputeReportSemaphore(Tegra::DmaPusher&,u32){}
     void ProcessNativeComputeInlineQmd(Tegra::DmaPusher&,u32){}
 };
 __PRODUCTION_COMPUTE_METHOD__
+void Puller::CallNativeComputePacket(Tegra::DmaPusher& dma_pusher,u32 method,
+                                     u32 subchannel,const u32* base_start,
+                                     u32 amount,u32 methods_pending) {
+    const EngineID engine = static_cast<EngineID>(0xc7c0);
+__PRODUCTION_COMPUTE_MULTI_BRANCH__
+}
 }
 using Tegra::Engines::Puller;
 using W=std::uint32_t;
@@ -263,6 +272,31 @@ int main(){
     catch(const std::runtime_error&){high_hole_rejected=true;}
     assert(high_hole_rejected && high_hole.native_compute_failed);
 
+    // GPFIFO permits 8191-word batches, independently from the 4096-word
+    // execution FIFO. Exercise the unmodified C7C0 packet dispatch branch.
+    Tegra::DmaPusher large_dma;
+    large_dma.channel_state.payload=&payload;
+    large_dma.channel_state.process_key=6;
+    Puller large;
+    Send(large,large_dma,0x45,{0});
+    const auto long_code = std::vector<W>(5000,0);
+    large.CallNativeComputePacket(large_dma,0x46,1,long_code.data(),
+                                  static_cast<u32>(long_code.size()),
+                                  static_cast<u32>(long_code.size()));
+    assert(large.native_compute && large.native_compute->UploadedWords()==5000);
+    bool too_large_rejected=false;
+    const auto oversized = std::vector<W>(0x2000,0);
+    try {
+        large.CallNativeComputePacket(large_dma,0x46,1,oversized.data(),
+                                      static_cast<u32>(oversized.size()),
+                                      static_cast<u32>(oversized.size()));
+    } catch (const std::runtime_error&) { too_large_rejected=true; }
+    assert(too_large_rejected && !large.native_compute_failed);
+    bool null_data_rejected=false;
+    try { large.CallNativeComputePacket(large_dma,0x46,1,nullptr,5,5); }
+    catch (const std::runtime_error&) { null_data_rejected=true; }
+    assert(null_data_rejected && large.native_compute->UploadedWords()==5000);
+
     // C7C0 uploads are also readable registers. The real Lichii Compute
     // owner records 0x45..0x48 before applying code/position RAM changes.
     // The guest MME must see these values via MME_READ, not just the bank.
@@ -329,5 +363,5 @@ int main(){
               "cross_process_isolation=1 graphics_fallback_bank=1 "
               "pcas_trigger_state=1 mme_pcas_readback=1 cross_register_fifo_compute=1 "
               "implicit_pc0=1 high_hole_reject=1 compute_first_error_frontier=1 "
-               "upload_registers_readable_compute=1");
+               "upload_registers_readable_compute=1 packet_13bit_batched_upload=1");
 }

@@ -16,6 +16,11 @@ def extract(engine,template,target):
     a=src.index("void Puller::CallNativeCompute(")
     b=src.index("\nvoid Puller::ProcessNativeComputeInlineQmd(",a)
     method=src[a:b]
+    dispatch=src.index("void Puller::CallEngineMultiMethod(")
+    branch_start=src.index("    if (engine == static_cast<EngineID>(0xc7c0)) {",dispatch)
+    branch_end=src.index("    if (engine == static_cast<EngineID>(0xc7b5)) {",branch_start)
+    compute_branch=src[branch_start:branch_end].rstrip()
+    assert "MaxNativeGpMethodWords = (1u << 13) - 1u" in compute_branch
     a=qmd.index("[[nodiscard]] constexpr bool NativeComputePlainRegister(")
     b=qmd.index("\n}\n",a)+2
     plain=qmd[a:b]
@@ -26,7 +31,8 @@ def extract(engine,template,target):
     assert "native_macro_method && method" not in method
     assert "native_compute ? native_compute.get() : native_3d.get()" in method
     target.write_text(template.read_text().replace("__PRODUCTION_COMPUTE_METHOD__",method)
-                      .replace("__PRODUCTION_PLAIN_REGISTER_PREDICATE__",plain))
+                      .replace("__PRODUCTION_PLAIN_REGISTER_PREDICATE__",plain)
+                      .replace("__PRODUCTION_COMPUTE_MULTI_BRANCH__",compute_branch))
 
 def extract_graphics(engine, template, target):
     src=(engine/"vendor/encore-active/eden/src/video_core/engines/puller.cpp").read_text()
@@ -96,6 +102,9 @@ def main():
         # compiler error as a valid negative control.
         baseline=fixture.read_text()
         mutations={
+            "legacy-4096-batch-limit":(
+                "constexpr u32 MaxNativeGpMethodWords = (1u << 13) - 1u;",
+                "constexpr u32 MaxNativeGpMethodWords = 4096;"),
             "rejected-high-register":(
                 "NativeComputeRegisterEnd=0xe00;",
                 "NativeComputeRegisterEnd=0xcf8;"),
@@ -227,6 +236,7 @@ def main():
         native_mme=(
             "clang++-puller-execute","g++-puller-execute",
             "mme-turing-execute",
+            "negative-legacy-4096-batch-limit-detected",
             "negative-rejected-high-register-detected",
             "negative-wrong-fallback-bank-detected",
             "negative-reject-split-method-detected",
