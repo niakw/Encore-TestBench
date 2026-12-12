@@ -236,6 +236,43 @@ def main():
                     report["checks"].append(dict(
                         name="negative-legacy-3d-mme-upload-detected",
                         ok=False,error=str(e)[:400]))
+        # Counterfactual: restore the old visible instruction-pointer
+        # auto-increment while leaving the private code RAM upload intact.
+        # This used to pass the MME upload checks but changed MME_READ of
+        # LOAD_MME_INSTRUCTION_PTR relative to Lichii and Eglantine.
+        stable_code_upload=(
+            '            if (!native_3d->PushCode(value))\\n'
+            '                fail("native MME upload outside code RAM");'
+        ).replace('\\n','\n')
+        if real_graphics.count(stable_code_upload)!=1:
+            report["checks"].append(dict(
+                name="negative-visible-mme-code-cursor-detected",ok=False,
+                error="native MME code cursor anchor drift"))
+        else:
+            mutant=out/"visible-mme-code-cursor.cpp"
+            mutant.write_text(real_graphics.replace(
+                stable_code_upload,
+                stable_code_upload+
+                '\n            ++engine.regs.reg_array[MAXWELL3D_REG_INDEX(load_mme.instruction_ptr)];',
+                1))
+            negative_exe=out/"visible-mme-code-cursor"
+            if check("negative-visible-mme-code-cursor-compile",
+                     ["g++",*flags,"-I"+str(active),
+                      str(mutant),"-o",str(negative_exe)],180):
+                try:
+                    negative=run([str(negative_exe)],timeout=25,cwd=engine)
+                    fail_detected=not negative["ok"]
+                    report["checks"].append(dict(
+                        name="negative-visible-mme-code-cursor-detected",
+                        ok=fail_detected, expected_failure=True,
+                        exit_code=negative["exit_code"],
+                        stderr=negative["stderr"][-400:]))
+                    print("negative-visible-mme-code-cursor",
+                          "DETECTED" if fail_detected else "MISSED",flush=True)
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    report["checks"].append(dict(
+                        name="negative-visible-mme-code-cursor-detected",
+                        ok=False,error=str(e)[:400]))
         exe=out/"mme-turing"
         if check("mme-turing-compile",["g++","-std=c++20","-O1","-Wall",
                    "-Wextra","-Werror","-UNDEBUG","-fsanitize=undefined",
@@ -327,6 +364,7 @@ def main():
             "ns2-qmd3-host-vulkan-fence",
             "native-3d-puller-execute",
             "negative-legacy-3d-mme-upload-detected",
+            "negative-visible-mme-code-cursor-detected",
         )
         cbuf_owner=("maxwell-cbuf-clangpp-execute","maxwell-cbuf-gpp-execute",
                     "negative-cbuf-unbounded-detected")
