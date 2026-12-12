@@ -263,6 +263,26 @@ int main(){
     catch(const std::runtime_error&){high_hole_rejected=true;}
     assert(high_hole_rejected && high_hole.native_compute_failed);
 
+    // C7C0 uploads are also readable registers. The real Lichii Compute
+    // owner records 0x45..0x48 before applying code/position RAM changes.
+    // The guest MME must see these values via MME_READ, not just the bank.
+    Tegra::DmaPusher upload_dma;
+    upload_dma.channel_state.payload=&payload;
+    upload_dma.channel_state.process_key=5;
+    Puller upload_reader;
+    const auto upload_program=Program(0x45,0x269);
+    Send(upload_reader,upload_dma,0x45,{0x40});
+    Send(upload_reader,upload_dma,0x46,upload_program);
+    Send(upload_reader,upload_dma,0x47,{5});
+    Send(upload_reader,upload_dma,0x48,{0x40});
+    assert(payload.kepler_compute.regs.reg_array[0x45]==0x40);
+    assert(payload.kepler_compute.regs.reg_array[0x46]==upload_program.back());
+    assert(payload.kepler_compute.regs.reg_array[0x47]==5);
+    assert(payload.kepler_compute.regs.reg_array[0x48]==0x40);
+    Send(upload_reader,upload_dma,0xe0a,{0});
+    assert(payload.kepler_compute.regs.reg_array[0x269]==0x40);
+    assert(!upload_reader.native_compute_failed);
+
     // Lichii nx2 src/tests/video_core/list_macro_trace.cpp (GPL-3.0),
     // real captured Compute MME 0xe74/0xe7a. Unlike a fabricated 96-bit
     // instruction, this pair preserves a GPU producer's DRAM words and
@@ -308,5 +328,6 @@ int main(){
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
               "cross_process_isolation=1 graphics_fallback_bank=1 "
               "pcas_trigger_state=1 mme_pcas_readback=1 cross_register_fifo_compute=1 "
-              "implicit_pc0=1 high_hole_reject=1 compute_first_error_frontier=1");
+              "implicit_pc0=1 high_hole_reject=1 compute_first_error_frontier=1 "
+               "upload_registers_readable_compute=1");
 }
