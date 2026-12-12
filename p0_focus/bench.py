@@ -138,7 +138,9 @@ def main():
         # witness; the actual game shader output remains NOT TESTED.
         bitwise_oracle=engine/"vendor/tests/fc27_bitwise_or_xor_fold_host.py"
         bitwise_and=engine/"vendor/tests/fc27_bitwise_and_zero_fold_host.py"
-        if not (bitwise_oracle.is_file() and bitwise_and.is_file()):
+        contextual_zero=engine/"vendor/tests/fc27_bindless_zero_mask_host.py"
+        if not (bitwise_oracle.is_file() and bitwise_and.is_file()
+                and contextual_zero.is_file()):
             report["checks"].append(dict(
                 name="fc27-selected-bitwise-oracle",ok=False,
                 error="selected vendor is missing algebraic fold host witness"))
@@ -147,6 +149,8 @@ def main():
                   [sys.executable,"-B",str(bitwise_oracle)],150)
             check("fc27-selected-and-source-compile",
                   [sys.executable,"-B",str(bitwise_and)],150)
+            check("fc27-selected-contextual-zero-source-compile",
+                  [sys.executable,"-B",str(contextual_zero)],150)
         fixture=out/"native-compute-real.cpp"
         extract(engine,Path(__file__).with_name("native_compute_owner.cpp"),fixture)
         for compiler in ("clang++","g++"):
@@ -736,6 +740,9 @@ def main():
             "mkw":("mkw-a64-compile","mkw-fault-boundary",
                    "mkw-callsite-clangpp-execute","mkw-callsite-gpp-execute"),
             "fc27":("fc27-shader-retry","fc27-compute-retry",
+                    "fc27-selected-or-xor-source-compile",
+                    "fc27-selected-and-source-compile",
+                    "fc27-selected-contextual-zero-source-compile",
                     "fc27-cold-stall-timing","fc27-keyed-failures",
                     "fc27-keyed-stages","fc27-masked-clear-spirv")+cbuf_owner+index_owner+macro_bind_owner,
             "za":(),
