@@ -261,7 +261,7 @@ def main():
         texture=texture_path.read_text()
         phi_start="bool IsUnchangedPhiBackedge(IR::Value incoming, const IR::Inst* phi) {"
         phi_end="\nstd::optional<ConstBufferAddr> TryGetConstBuffer("
-        if texture.count(phi_start)!=1 or texture.count(phi_end)!=1:
+        if texture.count(phi_start)!=1 or texture[texture.index(phi_start):].count(phi_end)!=1:
             report["checks"].append(dict(name="fc27-native-phi-owner-drift",
                                          ok=False,error="Phi source owner anchor drift"))
         else:
