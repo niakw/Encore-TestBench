@@ -114,6 +114,36 @@ def main():
                       "-I"+str(active),*[str(f) for f in shader_files],
                       "-o",str(exe)],180):
                 check("ampere-lower-"+label+"-execute",[str(exe)],45)
+        # The real shader test must fail if F16-to-U16 support disappears.
+        # Shadow only the active header under a temporary include root;
+        # compile and execute the SAME engine C++ witness. Never count a
+        # compilation error as evidence of a detected shader regression.
+        lower_path=active/"shader_recompiler/frontend/ampere/lower_to_maxwell.h"
+        lower_source=lower_path.read_text()
+        expected="const bool half_short_trunc = opcode == 0x305 && control == 0x0010e800;"
+        counter_name="negative-missing-native-f2i-f16-u16-detected"
+        if lower_source.count(expected)!=1:
+            report["checks"].append(dict(name=counter_name,ok=False,
+                                         error="F2I lowerer owner anchor drift"))
+        else:
+            shadow=out/"missing-f2i-header/shader_recompiler/frontend/ampere"
+            shadow.mkdir(parents=True,exist_ok=True)
+            (shadow/"lower_to_maxwell.h").write_text(
+                lower_source.replace(expected,"const bool half_short_trunc = false;",1))
+            negative_exe=out/"ampere-lower-without-f2i"
+            if check("negative-missing-native-f2i-f16-u16-compile",
+                     ["g++",*flags,"-Wno-unused-parameter",
+                      "-I"+str(out/"missing-f2i-header"),"-I"+str(active),
+                      *[str(p) for p in shader_files],"-o",str(negative_exe)],180):
+                negative=run([str(negative_exe)],timeout=45,cwd=engine)
+                detected=(not negative["ok"] and
+                          "NS2 Ampere lowering FAIL: F2I.U16.F16.TRUNC.NTZ" in
+                          negative["stderr"])
+                report["checks"].append(dict(
+                    name=counter_name,ok=detected,expected_failure=True,
+                    exit_code=negative["exit_code"],
+                    stderr=negative["stderr"][-400:]))
+                print(counter_name,"DETECTED" if detected else "MISSED",flush=True)
         # Counterfactuals prove the SAME extracted C++ test would fail on
         # three historical mistakes. Never modify production or accept a
         # compiler error as a valid negative control.
