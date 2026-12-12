@@ -133,6 +133,20 @@ def main():
         report["engine_sha"]=sha["stdout"].strip()
         report["vendor_sha"]=vendor["stdout"].strip()
         active=engine/"vendor/encore-active/eden/src"
+        # Run the source-extracted Maxwell algebraic folding oracle through the
+        # exact gitlink selected above. This also covers the prior AND32
+        # witness; the actual game shader output remains NOT TESTED.
+        bitwise_oracle=engine/"vendor/tests/fc27_bitwise_or_xor_fold_host.py"
+        bitwise_and=engine/"vendor/tests/fc27_bitwise_and_zero_fold_host.py"
+        if not (bitwise_oracle.is_file() and bitwise_and.is_file()):
+            report["checks"].append(dict(
+                name="fc27-selected-bitwise-oracle",ok=False,
+                error="selected vendor is missing algebraic fold host witness"))
+        else:
+            check("fc27-selected-or-xor-source-compile",
+                  [sys.executable,"-B",str(bitwise_oracle)],150)
+            check("fc27-selected-and-source-compile",
+                  [sys.executable,"-B",str(bitwise_and)],150)
         fixture=out/"native-compute-real.cpp"
         extract(engine,Path(__file__).with_name("native_compute_owner.cpp"),fixture)
         for compiler in ("clang++","g++"):
