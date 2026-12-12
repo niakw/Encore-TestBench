@@ -319,6 +319,40 @@ def main():
                     report["checks"].append(dict(
                         name="negative-mme-dma-cause-detected",
                         ok=False,error=str(e)[:400]))
+        # Counterfactual for the P0 FIFOED regression: the old C797
+        # shared the 4096-word trigger argument limit with all DMA appends.
+        # An MME call carrying even one parameter and a 4096-word DMA
+        # then failed before producing its first guest draw.
+        fifo_guard=(
+            '                     words > Tegra::NativeAmpereMacroState::MaxDynamicFifo - fifo.size()'
+        )
+        fifo_old='                     words > Tegra::NativeAmpereMacroState::MaxFifo - fifo.size()'
+        if real_graphics.count(fifo_guard)!=1:
+            report["checks"].append(dict(
+                name="negative-mme-fifoed-4096-regression",ok=False,
+                error="native FIFOED bound owner drift"))
+        else:
+            mutant=out/"mme-fifoed-old-total-cap.cpp"
+            mutant.write_text(real_graphics.replace(fifo_guard,fifo_old,1))
+            negative_exe=out/"mme-fifoed-old-total-cap"
+            if check("negative-mme-fifoed-4096-compile",
+                     ["g++",*flags,"-I"+str(active),
+                      str(mutant),"-o",str(negative_exe)],180):
+                try:
+                    negative=run([str(negative_exe)],timeout=25,cwd=engine)
+                    fail_detected=(not negative["ok"] and
+                                  "!capped_fifo.native_3d_failed" in negative["stderr"])
+                    report["checks"].append(dict(
+                        name="negative-mme-fifoed-4096-regression",
+                        ok=fail_detected, expected_failure=True,
+                        exit_code=negative["exit_code"],
+                        stderr=negative["stderr"][-400:]))
+                    print("negative-mme-fifoed-4096",
+                          "DETECTED" if fail_detected else "MISSED",flush=True)
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    report["checks"].append(dict(
+                        name="negative-mme-fifoed-4096-regression",
+                        ok=False,error=str(e)[:400]))
         # Counterfactual: restore the old visible instruction-pointer
         # auto-increment while leaving the private code RAM upload intact.
         # This used to pass the MME upload checks but changed MME_READ of

@@ -197,9 +197,9 @@ static std::vector<W> ProgramReplayDma(bool transition) {
     append(Noop());
     return words;
 }
-static std::vector<W> ProgramFifoedDma() {
+static std::vector<W> ProgramFifoedDma(W count=2) {
     std::vector<W> words;
-    for(const auto& item:{FifoedDmaRequest(2),FifoToRegister(0x251,false),
+    for(const auto& item:{FifoedDmaRequest(count),FifoToRegister(0x251,false),
                           FifoToRegister(0x252,true),Noop()})
         words.insert(words.end(),item.begin(),item.end());
     return words;
@@ -366,21 +366,57 @@ int main() {
     dma.memory_manager.mapped_words=4;
     assert(!clipped_dram.native_3d_failed &&
            clipped_dram.native_mme_dram[0xbff]==101);
-    // The DISTINCT FIFOED command must still reject oversized input
-    // before memory access, preserving the bounded FIFO contract.
-    Puller oversized_fifo;
-    oversized_fifo.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
-        &oversized_fifo.native_mme_dram);
-    const auto fifo_overflow=FifoedDmaRequest(0x1001);
-    Send(oversized_fifo,dma,0x45,{0x100});
-    Send(oversized_fifo,dma,0x46,
-         {fifo_overflow[0],fifo_overflow[1],fifo_overflow[2]});
-    Send(oversized_fifo,dma,0x47,{0});
-    Send(oversized_fifo,dma,0x48,{0x100});
-    bool oversized_fifo_rejected=false;
-    try{Send(oversized_fifo,dma,0xe00,{1});}
-    catch(const std::runtime_error&){oversized_fifo_rejected=true;}
-    assert(oversized_fifo_rejected && oversized_fifo.native_3d_failed);
+    // Upstream Lichii/Eglantine cap a single FIFOED DMA to 0x1000 words,
+    // but do NOT reject those words just because the original trigger has
+    // parameters. This was the PS5-only false "unsupported emitted method"
+    // path: 1 trigger argument + 0x1000 DMA words exceeds the old MaxFifo.
+    // Execute the production Puller and interpreter, not a copied FIFO model.
+    Puller capped_fifo;
+    capped_fifo.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &capped_fifo.native_mme_dram);
+    dma.memory_manager.mapped_words=4096;
+    Send(capped_fifo,dma,0x154,{0});
+    Send(capped_fifo,dma,0x155,{0x1000});
+    Send(capped_fifo,dma,0x45,{0x100});
+    Send(capped_fifo,dma,0x46,ProgramFifoedDma(0x1001));
+    Send(capped_fifo,dma,0x47,{0});
+    Send(capped_fifo,dma,0x48,{0x100});
+    Send(capped_fifo,dma,0xe00,{0xdeadbeef});
+    assert(!capped_fifo.native_3d_failed);
+    assert(engine.regs.reg_array[0x251]==101 && engine.regs.reg_array[0x252]==202);
+    assert(capped_fifo.native_parameters.empty());
+    // Unlike the upstream unbounded vector, Encore keeps a 256 KiB
+    // per-invocation budget for repeated FIFOED DMA. A malicious guest
+    // issuing 16 full-size DMA appends must fail atomically with the
+    // precise reason and never publish an earlier register write.
+    Puller fifo_budget;
+    fifo_budget.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &fifo_budget.native_mme_dram);
+    std::vector<W> repeat_dma;
+    for (unsigned i=0;i<16;++i) {
+        const auto insn=FifoedDmaRequest(0x1000);
+        repeat_dma.insert(repeat_dma.end(),insn.begin(),insn.end());
+    }
+    const auto after=Noop();
+    repeat_dma.insert(repeat_dma.end(),after.begin(),after.end());
+    Send(fifo_budget,dma,0x154,{0});
+    Send(fifo_budget,dma,0x155,{0x1000});
+    Send(fifo_budget,dma,0x45,{0x120});
+    Send(fifo_budget,dma,0x46,repeat_dma);
+    Send(fifo_budget,dma,0x47,{0});
+    Send(fifo_budget,dma,0x48,{0x120});
+    const auto old_dma_register=engine.regs.reg_array[0x158];
+    bool budget_rejected=false;
+    try { Send(fifo_budget,dma,0xe00,{1}); }
+    catch (const std::runtime_error& error) {
+        const std::string_view message{error.what()};
+        budget_rejected=message.find("cause=MME DMA load FIFO exhausted") !=
+                        std::string_view::npos;
+    }
+    assert(budget_rejected && fifo_budget.native_3d_failed);
+    assert(engine.regs.reg_array[0x158]==old_dma_register);
+    assert(fifo_budget.native_parameters.empty());
+    dma.memory_manager.mapped_words=4;
     // Lichii's real NX2 first-image blocker was an MME_DMA_READ_FIFOED
     // dependency. Exercise the shipping Puller and Turing interpreter, not
     // a reconstructed FIFO model: guest ReadBlock injects two values while
@@ -617,7 +653,7 @@ int main() {
     legacy.channel_state.native=false;
     Send(invalid,legacy,0xe00,{1});
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
-              "combined_draw=1 dma_read=1 dma_dram_clip=1 dma_dram_count_cap=1 dma_fifoed_oversize_reject=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
+              "combined_draw=1 dma_read=1 dma_dram_clip=1 dma_dram_count_cap=1 dma_fifoed_4k_cap=1 dma_fifoed_aggregate_budget=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
               "noncanonical_va_reject=1 dma_vs_method_causes=1 low_engine_method=1 no_recursive_mme=1 "
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
