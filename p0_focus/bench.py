@@ -139,8 +139,9 @@ def main():
         bitwise_oracle=engine/"vendor/tests/fc27_bitwise_or_xor_fold_host.py"
         bitwise_and=engine/"vendor/tests/fc27_bitwise_and_zero_fold_host.py"
         contextual_zero=engine/"vendor/tests/fc27_bindless_zero_mask_host.py"
+        wide_cbuf_lane=engine/"vendor/tests/fc27_wide_cbuf_lane_host.py"
         if not (bitwise_oracle.is_file() and bitwise_and.is_file()
-                and contextual_zero.is_file()):
+                and contextual_zero.is_file() and wide_cbuf_lane.is_file()):
             report["checks"].append(dict(
                 name="fc27-selected-bitwise-oracle",ok=False,
                 error="selected vendor is missing algebraic fold host witness"))
@@ -151,6 +152,11 @@ def main():
                   [sys.executable,"-B",str(bitwise_and)],150)
             check("fc27-selected-contextual-zero-source-compile",
                   [sys.executable,"-B",str(contextual_zero)],150)
+            # The pinned production compiler must reflect the second 32-bit
+            # word of a wide CBUF read without losing dynamic-table bounds.
+            # Test both correct source and deliberately broken source mutations.
+            check("fc27-selected-wide-cbuf-lane-source-compile",
+                  [sys.executable,"-B",str(wide_cbuf_lane)],150)
         fixture=out/"native-compute-real.cpp"
         extract(engine,Path(__file__).with_name("native_compute_owner.cpp"),fixture)
         for compiler in ("clang++","g++"):
@@ -743,6 +749,7 @@ def main():
                     "fc27-selected-or-xor-source-compile",
                     "fc27-selected-and-source-compile",
                     "fc27-selected-contextual-zero-source-compile",
+                    "fc27-selected-wide-cbuf-lane-source-compile",
                     "fc27-cold-stall-timing","fc27-keyed-failures",
                     "fc27-keyed-stages","fc27-masked-clear-spirv")+cbuf_owner+index_owner+macro_bind_owner,
             "za":(),
