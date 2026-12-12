@@ -44,6 +44,17 @@ def extract_graphics(engine, template, target):
     assert "Tegra::NativeCombinedDraw" in method
     target.write_text(template.read_text().replace("__PRODUCTION_3D_METHOD__",method))
 
+def extract_index_estimate(engine, template, target):
+    # Compile the exact production index estimator; only the host memory
+    # layout and classic vertex-count inputs are controlled test doubles.
+    src=(engine/"vendor/encore-active/eden/src/video_core/engines/maxwell_3d.cpp").read_text()
+    a=src.index("size_t Maxwell3D::EstimateIndexBufferSize()")
+    b=src.index("\nu32 Maxwell3D::ProcessShadowRam(",a)
+    method=src[a:b]
+    assert "const u64 index_range = (end_address - start_address) / byte_size;" in method
+    assert "const u64 vertex_cap = max_vertices ? u64{max_vertices} * 4ULL : index_range;" in method
+    target.write_text(template.read_text().replace("__PRODUCTION_MAXWELL_INDEX_ESTIMATE_METHOD__",method))
+
 def extract_cbuf(engine, template, target):
     # Compile the exact production Maxwell3D CBUF owner, not a copied
     # interpretation of the bounds behavior.
@@ -329,6 +340,45 @@ def main():
                     report["checks"].append(dict(
                         name="negative-cbuf-unbounded-detected",
                         ok=False,error=str(e)[:400]))
+        # Indexed-indirect P1: compile Encore's exact Maxwell3D runtime
+        # estimator under both compilers. This covers vertex pulling (no
+        # enabled classic vertex streams) and element-vs-byte caps. Keep
+        # Sonic Frontiers/Civ VII upstream symptoms distinct from FC27 proof.
+        index_owner=out/"maxwell-index-estimate-real.cpp"
+        extract_index_estimate(engine,Path(__file__).with_name(
+            "native_index_estimate_owner.cpp"),index_owner)
+        for compiler in ("clang++","g++"):
+            label=compiler.replace("+","p")
+            exe=out/("maxwell-index-"+label)
+            if check("maxwell-index-"+label+"-compile",
+                     [compiler,*flags,str(index_owner),"-o",str(exe)],180):
+                check("maxwell-index-"+label+"-execute",[str(exe)],20)
+        index_cpp=index_owner.read_text()
+        index_mutations={
+            "zero-vertex-index-cap":(
+                "const u64 vertex_cap = max_vertices ? u64{max_vertices} * 4ULL : index_range;",
+                "const u64 vertex_cap = u64{max_vertices} * 4ULL;"),
+            "byte-unit-index-cap":(
+                "const u64 index_range = (end_address - start_address) / byte_size;",
+                "const u64 index_range = (end_address - start_address);"),
+        }
+        for name,(before,after) in index_mutations.items():
+            label="negative-"+name+"-detected"
+            if index_cpp.count(before)!=1:
+                report["checks"].append(dict(name=label,ok=False,
+                                              error="index estimator anchor drift"))
+                continue
+            mutant=out/(name+".cpp")
+            mutant.write_text(index_cpp.replace(before,after,1))
+            output=out/(name+"-exe")
+            if check("negative-"+name+"-compile",
+                     ["g++",*flags,str(mutant),"-o",str(output)],180):
+                negative=run([str(output)],timeout=20,cwd=engine)
+                detected=not negative["ok"]
+                report["checks"].append(dict(
+                    name=label,ok=detected,expected_failure=True,
+                    exit_code=negative["exit_code"],stderr=negative["stderr"][-400:]))
+                print(label,"DETECTED" if detected else "MISSED",flush=True)
         # Cross the post-MME boundary: actual Puller QMD3 + semaphore
         # ownership extracted from the shipping C++, real host vkCmdDispatch
         # and VkFence into a second guest channel. The shader and GMMU
@@ -368,14 +418,18 @@ def main():
         )
         cbuf_owner=("maxwell-cbuf-clangpp-execute","maxwell-cbuf-gpp-execute",
                     "negative-cbuf-unbounded-detected")
+        index_owner=("maxwell-index-clangpp-execute",
+                     "maxwell-index-gpp-execute",
+                     "negative-zero-vertex-index-cap-detected",
+                     "negative-byte-unit-index-cap-detected")
         owners={
-            "pokopia":native_mme+cbuf_owner,
-            "dkb":native_mme+cbuf_owner,
+            "pokopia":native_mme+cbuf_owner+index_owner,
+            "dkb":native_mme+cbuf_owner+index_owner,
             "mkw":("mkw-a64-compile","mkw-fault-boundary",
                    "mkw-callsite-clangpp-execute","mkw-callsite-gpp-execute"),
             "fc27":("fc27-shader-retry","fc27-compute-retry",
                     "fc27-cold-stall-timing","fc27-keyed-failures",
-                    "fc27-keyed-stages")+cbuf_owner,
+                    "fc27-keyed-stages")+cbuf_owner+index_owner,
             "za":(),
         }
         next_guest={
