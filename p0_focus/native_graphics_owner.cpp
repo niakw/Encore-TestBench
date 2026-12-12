@@ -556,7 +556,7 @@ int main() {
         for (const auto& instruction : {
                  ConsumeGuestParameters(true),
                  ConsumeGuestParameters(false),
-                 ReadAndEmit(0x200,emitted_method,false),
+                 ReadAndEmit(0x200,emitted_method,true),
                  Noop()}) {
             code.insert(code.end(),instruction.begin(),instruction.end());
         }
