@@ -66,6 +66,29 @@ def extract_cbuf(engine, template, target):
     assert "regs.const_buffer.offset += static_cast<u32>(copy_size);" in method
     target.write_text(template.read_text().replace("__PRODUCTION_MAXWELL_CBUF_METHOD__",method))
 
+def extract_kepler_uploads(engine, template, target):
+    # Compile the real KeplerCompute upload case, bounded-history constant
+    # and native cleanup method. No duplicated algorithm in the witness.
+    source=(engine/"vendor/encore-active/eden/src/video_core/engines/kepler_compute.cpp").read_text()
+    header=(engine/"vendor/encore-active/eden/src/video_core/engines/kepler_compute.h").read_text()
+    puller=(engine/"vendor/encore-active/eden/src/video_core/engines/puller.cpp").read_text()
+    cmake=(engine/"headless/CMakeLists.txt").read_text()
+    a=source.index("    case KEPLER_COMPUTE_REG_INDEX(exec_upload): {")
+    b=source.index("    case KEPLER_COMPUTE_REG_INDEX(data_upload): {",a)
+    block=source[a:b]
+    cap="    static constexpr std::size_t MaxPendingUploads = 4096;"
+    retire="    void RetireNativeUploads() noexcept { uploads.clear(); }"
+    assert header.count(cap)==1 and header.count(retire)==1
+    assert "uploads.erase(uploads.begin(), uploads.begin() + MaxPendingUploads / 2);" in block
+    assert "uploads.push_back(info);" in block
+    assert puller.count("kepler_compute.RetireNativeUploads();")==1
+    assert 'list(REMOVE_ITEM video_sources "engines/kepler_compute.cpp")' in cmake
+    assert 'list(APPEND video_sources "${EDEN_MAINTAINED_KEPLER_CPP}")' in cmake
+    target.write_text(template.read_text()
+        .replace("__PRODUCTION_MAX_UPLOADS__",cap)
+        .replace("__PRODUCTION_RETIRE_METHOD__",retire)
+        .replace("__PRODUCTION_UPLOAD_CASE__",block))
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -291,6 +314,39 @@ def main():
                    str(engine/"tools/ns2/test_ampere_turing_macro.cpp"),
                    "-o",str(exe)],180):
             check("mme-turing-execute",[str(exe)],25)
+        # Bounded Kepler history is a P1/OOM contract. Exercise actual C++
+        # compiled with two compilers, plus mutants that remove both guards.
+        kepler=out/"kepler-native-uploads.cpp"
+        extract_kepler_uploads(engine,Path(__file__).with_name("native_kepler_upload_owner.cpp"),kepler)
+        for compiler in ("clang++","g++"):
+            name=compiler.replace("+","p")
+            exe=out/("kepler-upload-"+name)
+            if check("kepler-upload-"+name+"-compile",
+                     [compiler,*flags,str(kepler),"-o",str(exe)],180):
+                check("kepler-upload-"+name+"-execute",[str(exe)],20)
+        case=kepler.read_text()
+        for name, old, new in (
+                ("unbounded-history",
+                 "if (uploads.size() >= MaxPendingUploads)", "if (false)"),
+                ("missing-native-retire",
+                 "void RetireNativeUploads() noexcept { uploads.clear(); }",
+                 "void RetireNativeUploads() noexcept {}")):
+            if case.count(old)!=1:
+                report["checks"].append(dict(name="negative-"+name+"-detected",
+                                             ok=False,error="native Kepler mutant anchor drift"))
+                continue
+            mutant=out/(name+".cpp")
+            mutant.write_text(case.replace(old,new,1))
+            exe=out/(name+"-exec")
+            if check("negative-"+name+"-compile",
+                     ["g++",*flags,str(mutant),"-o",str(exe)],180):
+                negative=run([str(exe)],timeout=20,cwd=engine)
+                detected=not negative["ok"] and "Assertion" in negative["stderr"]
+                report["checks"].append(dict(name="negative-"+name+"-detected",
+                                             ok=detected,expected_failure=True,
+                                             exit_code=negative["exit_code"],
+                                             stderr=negative["stderr"][-400:]))
+                print("negative-"+name,"DETECTED" if detected else "MISSED",flush=True)
         # Compile the exact production A64 decoder on two host compilers.
         # The guest fault path is PS5-only and is checked for its one-shot,
         # mapped 4-byte read by the maintained engine's recovery source gate.
