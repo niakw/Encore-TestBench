@@ -313,7 +313,51 @@ def main():
                    "-fno-sanitize-recover=all","-I"+str(active),
                    str(engine/"tools/ns2/test_ampere_turing_macro.cpp"),
                    "-o",str(exe)],180):
-            check("mme-turing-execute",[str(exe)],25)
+            if check("mme-turing-execute",[str(exe)],25):
+                # Negative control for the actual Pokopia/DKB MME owner:
+                # old code stored the code-upload cursor per GPU channel,
+                # although Lichii's NativeMacroContext shares that cursor.
+                # Compile the SAME real C++ witness against just the one
+                # mutated production header. A compiler failure is not proof.
+                state_path=active/"video_core/native_ampere_macro_state.h"
+                state_source=state_path.read_text()
+                cursor="bank->write_offset"
+                private_member="    Word position_pointer{};\\n    std::shared_ptr<CodeBank> bank;"
+                if state_source.count(cursor)<4 or state_source.count(private_member)!=1:
+                    report["checks"].append(dict(
+                        name="negative-private-mme-cursor-detected",ok=False,
+                        error="native MME code cursor owner drift"))
+                else:
+                    mutant_root=out/"mme-private-cursor-include"
+                    mutant_header=mutant_root/"video_core/native_ampere_macro_state.h"
+                    mutant_header.parent.mkdir(parents=True,exist_ok=True)
+                    mutant_source=state_source.replace(cursor,"write_offset").replace(
+                        private_member,
+                        "    std::size_t write_offset{};\\n"+private_member,1)
+                    mutant_header.write_text(mutant_source)
+                    negative_exe=out/"mme-turing-private-cursor"
+                    if check("negative-private-mme-cursor-compile",
+                             ["g++","-std=c++20","-O1","-Wall",
+                              "-Wextra","-Werror","-UNDEBUG",
+                              "-fsanitize=undefined","-fno-sanitize-recover=all",
+                              "-I"+str(mutant_root),"-I"+str(active),
+                              str(engine/"tools/ns2/test_ampere_turing_macro.cpp"),
+                              "-o",str(negative_exe)],180):
+                        try:
+                            negative=run([str(negative_exe)],timeout=25,cwd=engine)
+                            detected=(not negative["ok"] and
+                                      "UploadedWords()==default_program.size()" in negative["stderr"])
+                            report["checks"].append(dict(
+                                name="negative-private-mme-cursor-detected",
+                                ok=detected, expected_failure=True,
+                                exit_code=negative["exit_code"],
+                                stderr=negative["stderr"][-400:]))
+                            print("negative-private-mme-cursor",
+                                  "DETECTED" if detected else "MISSED",flush=True)
+                        except (OSError,subprocess.TimeoutExpired) as e:
+                            report["checks"].append(dict(
+                                name="negative-private-mme-cursor-detected",
+                                ok=False,error=str(e)[:400]))
         # Bounded Kepler history is a P1/OOM contract. Exercise actual C++
         # compiled with two compilers, plus mutants that remove both guards.
         kepler=out/"kepler-native-uploads.cpp"
@@ -464,6 +508,7 @@ def main():
         native_mme=(
             "clang++-puller-execute","g++-puller-execute",
             "mme-turing-execute",
+            "negative-private-mme-cursor-detected",
             "negative-legacy-4096-batch-limit-detected",
             "negative-legacy-compute-mme-upload-owner-detected",
             "negative-rejected-high-register-detected",
