@@ -66,6 +66,18 @@ def extract_cbuf(engine, template, target):
     assert "regs.const_buffer.offset += static_cast<u32>(copy_size);" in method
     target.write_text(template.read_text().replace("__PRODUCTION_MAXWELL_CBUF_METHOD__",method))
 
+def extract_macro_bind(engine, template, target):
+    # Compile shipping Maxwell3D::ProcessMacroBind (NS1): an out-of-range
+    # guest pointer must not corrupt the adjacent engine, but its visible
+    # u32 cursor must still advance, as in Lichii and Eglantine.
+    src=(engine/"vendor/encore-active/eden/src/video_core/engines/maxwell_3d.cpp").read_text()
+    a=src.index("void Maxwell3D::ProcessMacroBind(")
+    b=src.index("\\nvoid Maxwell3D::ProcessFirmwareCall4(",a)
+    method=src[a:b]
+    assert "const u32 index = regs.load_mme.start_address_ptr++;" in method
+    assert "if (index < macro_positions.size())" in method
+    target.write_text(template.read_text().replace("__PRODUCTION_MAXWELL_MACRO_BIND__",method))
+
 def extract_kepler_uploads(engine, template, target):
     # Compile the real KeplerCompute upload case, bounded-history constant
     # and native cleanup method. No duplicated algorithm in the witness.
@@ -440,6 +452,51 @@ def main():
                     report["checks"].append(dict(
                         name="negative-cbuf-unbounded-detected",
                         ok=False,error=str(e)[:400]))
+        # P0 NS1 macro bind position RAM: replay the REAL 128-entry owner,
+        # not a pseudocode model. A source-only green check is insufficient.
+        macro_bind=out/"maxwell-macro-bind-real.cpp"
+        extract_macro_bind(engine,Path(__file__).with_name(
+            "native_macro_bind_owner.cpp"),macro_bind)
+        for compiler in ("clang++","g++"):
+            label=compiler.replace("+","p")
+            exe=out/("maxwell-macro-bind-"+label)
+            if check("maxwell-macro-bind-"+label+"-compile",
+                     [compiler,*flags,"-D_GLIBCXX_ASSERTIONS",
+                      str(macro_bind),"-o",str(exe)],180):
+                check("maxwell-macro-bind-"+label+"-execute",[str(exe)],20)
+        # Reintroduce the old unchecked operator[] into the same shipping
+        # method. Libstdc++ bounds assertions must reject this mutation;
+        # compilation failure alone does not count as detection.
+        original_macro=macro_bind.read_text()
+        guarded="if (index < macro_positions.size()) {\\n        macro_positions[index] = data;\\n    }"
+        unchecked="macro_positions[index] = data;"
+        if original_macro.count(guarded)!=1:
+            report["checks"].append(dict(
+                name="negative-macro-bind-out-of-bounds-detected",ok=False,
+                error="native Maxwell bind guard anchor drift"))
+        else:
+            mutant=out/"maxwell-macro-bind-unguarded.cpp"
+            mutant.write_text(original_macro.replace(guarded,unchecked,1))
+            output=out/"maxwell-macro-bind-unguarded"
+            if check("negative-macro-bind-unguarded-compile",
+                     ["g++",*flags,"-D_GLIBCXX_ASSERTIONS",
+                      str(mutant),"-o",str(output)],180):
+                try:
+                    negative=run([str(output)],timeout=20,cwd=engine)
+                    detected=(not negative["ok"] and
+                              ("Assertion" in negative["stderr"] or
+                               "assertion" in negative["stderr"]))
+                    report["checks"].append(dict(
+                        name="negative-macro-bind-out-of-bounds-detected",
+                        ok=detected,expected_failure=True,
+                        exit_code=negative["exit_code"],
+                        stderr=negative["stderr"][-400:]))
+                    print("negative-macro-bind-unguarded",
+                          "DETECTED" if detected else "MISSED",flush=True)
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    report["checks"].append(dict(
+                        name="negative-macro-bind-out-of-bounds-detected",
+                        ok=False,error=str(e)[:400]))
         # Indexed-indirect P1: compile Encore's exact Maxwell3D runtime
         # estimator under both compilers. This covers vertex pulling (no
         # enabled classic vertex streams) and element-vs-byte caps. Keep
@@ -528,6 +585,10 @@ def main():
                      "maxwell-index-gpp-execute",
                      "negative-zero-vertex-index-cap-detected",
                      "negative-byte-unit-index-cap-detected")
+        macro_bind_owner=(
+            "maxwell-macro-bind-clangpp-execute",
+            "maxwell-macro-bind-gpp-execute",
+            "negative-macro-bind-out-of-bounds-detected")
         owners={
             "pokopia":native_mme+cbuf_owner+index_owner,
             "dkb":native_mme+cbuf_owner+index_owner,
@@ -535,7 +596,7 @@ def main():
                    "mkw-callsite-clangpp-execute","mkw-callsite-gpp-execute"),
             "fc27":("fc27-shader-retry","fc27-compute-retry",
                     "fc27-cold-stall-timing","fc27-keyed-failures",
-                    "fc27-keyed-stages")+cbuf_owner+index_owner,
+                    "fc27-keyed-stages")+cbuf_owner+index_owner+macro_bind_owner,
             "za":(),
         }
         next_guest={
