@@ -120,6 +120,9 @@ def main():
             "drop-compute-first-cause":(
                 "            fail(detail.data());",
                 '            fail("compute MME interpreter or register access rejected");'),
+            "legacy-compute-mme-upload-owner":(
+                "                upload_native(reg, value);",
+                "                engine.CallMethod(pusher.system, reg, value, true);"),
             "drop-pcas-mme-register":(
                 "                engine.regs.reg_array[reg] = value;\n"
                 "                ProcessNativeComputeQmd(pusher, reg, value, subchannel);",
@@ -265,6 +268,7 @@ def main():
             "clang++-puller-execute","g++-puller-execute",
             "mme-turing-execute",
             "negative-legacy-4096-batch-limit-detected",
+            "negative-legacy-compute-mme-upload-owner-detected",
             "negative-rejected-high-register-detected",
             "negative-wrong-fallback-bank-detected",
             "negative-reject-split-method-detected",

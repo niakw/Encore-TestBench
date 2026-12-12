@@ -317,6 +317,61 @@ int main(){
     assert(payload.kepler_compute.regs.reg_array[0x269]==0x40);
     assert(!upload_reader.native_compute_failed);
 
+    // Native C7C0 macro-emitted 0x45..0x48 must publish code and
+    // positions to the TU104 bank, never only Kepler's NS1 registers.
+    Tegra::DmaPusher emitted_dma;
+    emitted_dma.channel_state.payload=&payload;
+    emitted_dma.channel_state.process_key=7;
+    Puller emitted;
+    const auto new_program=Program(0x200,0x269);
+    Send(emitted,emitted_dma,0x200,{0x40});
+    Send(emitted,emitted_dma,0x201,{new_program[0]});
+    Send(emitted,emitted_dma,0x202,{5});
+    Send(emitted,emitted_dma,0x203,{0x40});
+    const auto bind_emitter=[&](W entry,W pc,W source,W target) {
+        Send(emitted,emitted_dma,0x45,{pc});
+        Send(emitted,emitted_dma,0x46,Program(source,target));
+        Send(emitted,emitted_dma,0x47,{entry});
+        Send(emitted,emitted_dma,0x48,{pc});
+    };
+    bind_emitter(0,0x100,0x200,0x45);
+    bind_emitter(1,0x110,0x201,0x46);
+    bind_emitter(2,0x120,0x202,0x47);
+    bind_emitter(3,0x130,0x203,0x48);
+    Send(emitted,emitted_dma,0xe00,{0});
+    assert(payload.kepler_compute.regs.reg_array[0x45]==0x40);
+    Send(emitted,emitted_dma,0xe02,{0});
+    assert(emitted.native_compute->UploadedWords()==0x40u*3+1);
+    Send(emitted,emitted_dma,0x46,
+         std::vector<W>(new_program.begin()+1,new_program.end()));
+    Send(emitted,emitted_dma,0xe04,{0});
+    Send(emitted,emitted_dma,0xe06,{0});
+    assert(payload.kepler_compute.regs.reg_array[0x47]==5);
+    assert(payload.kepler_compute.regs.reg_array[0x48]==0x40);
+    Send(emitted,emitted_dma,0xe0a,{0});
+    assert(payload.kepler_compute.regs.reg_array[0x269]==0x40);
+    assert(!emitted.native_compute_failed);
+
+    // A graphics-bank fallback MME may itself emit 0x45 as the FIRST
+    // compute upload. That must switch the owner to the process-shared
+    // Compute code bank rather than mutating the old graphics bank.
+    Tegra::DmaPusher fallback_dma;
+    fallback_dma.channel_state.payload=&payload;
+    fallback_dma.channel_state.process_key=8;
+    Puller fallback_upload;
+    fallback_upload.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &fallback_upload.native_mme_dram);
+    Upload(*fallback_upload.native_3d,Program(0x200,0x45));
+    Send(fallback_upload,fallback_dma,0xe00,{0});
+    assert(fallback_upload.native_compute);
+    assert(fallback_upload.native_compute->UploadedWords()==0);
+    Send(fallback_upload,fallback_dma,0x46,new_program);
+    Send(fallback_upload,fallback_dma,0x47,{5});
+    Send(fallback_upload,fallback_dma,0x48,{0x40});
+    Send(fallback_upload,fallback_dma,0xe0a,{0});
+    assert(payload.kepler_compute.regs.reg_array[0x269]==0x40);
+    assert(!fallback_upload.native_compute_failed);
+
     // Lichii nx2 src/tests/video_core/list_macro_trace.cpp (GPL-3.0),
     // real captured Compute MME 0xe74/0xe7a. Unlike a fabricated 96-bit
     // instruction, this pair preserves a GPU producer's DRAM words and
@@ -363,5 +418,6 @@ int main(){
               "cross_process_isolation=1 graphics_fallback_bank=1 "
               "pcas_trigger_state=1 mme_pcas_readback=1 cross_register_fifo_compute=1 "
               "implicit_pc0=1 high_hole_reject=1 compute_first_error_frontier=1 "
-               "upload_registers_readable_compute=1 packet_13bit_batched_upload=1");
+               "upload_registers_readable_compute=1 packet_13bit_batched_upload=1 "
+              "compute_mme_emitted_upload=1 emitted_bank_switch=1");
 }
