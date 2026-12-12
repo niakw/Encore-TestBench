@@ -423,6 +423,14 @@ int main() {
         const std::string_view message{error.what()};
         budget_rejected=message.find("cause=MME DMA load FIFO exhausted") !=
                         std::string_view::npos;
+        // The rejected 17th FIFO word is the counterexample for the
+        // cause-selection mutant. Its first affected path is this budget
+        // guard, not the earlier unmapped-range assertion.
+        if (!budget_rejected &&
+            message.find("cause=unsupported emitted method") != std::string_view::npos &&
+            message.find("macro=0xe00") != std::string_view::npos) {
+            std::fprintf(stderr, "P0_DMA_CAUSE_MISCLASSIFIED\n");
+        }
     }
     assert(budget_rejected && fifo_budget.native_3d_failed);
     assert(engine.regs.reg_array[0x158]==old_dma_register);
