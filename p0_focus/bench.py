@@ -322,7 +322,7 @@ def main():
                 state_path=active/"video_core/native_ampere_macro_state.h"
                 state_source=state_path.read_text()
                 cursor="bank->write_offset"
-                private_member="    Word position_pointer{};\\n    std::shared_ptr<CodeBank> bank;"
+                private_member="    Word position_pointer{};\n    std::shared_ptr<CodeBank> bank;"
                 if state_source.count(cursor)<4 or state_source.count(private_member)!=1:
                     report["checks"].append(dict(
                         name="negative-private-mme-cursor-detected",ok=False,
@@ -333,7 +333,7 @@ def main():
                     mutant_header.parent.mkdir(parents=True,exist_ok=True)
                     mutant_source=state_source.replace(cursor,"write_offset").replace(
                         private_member,
-                        "    std::size_t write_offset{};\\n"+private_member,1)
+                        "    std::size_t write_offset{};\n"+private_member,1)
                     mutant_header.write_text(mutant_source)
                     negative_exe=out/"mme-turing-private-cursor"
                     if check("negative-private-mme-cursor-compile",
