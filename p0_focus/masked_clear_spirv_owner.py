@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Real PS5-selected Vulkan masked-clear shader interface, with scalar-output mutant.
+"""Real PS5 MRT clear shader plus actual sparse-RT C++ owner and negative controls.
 
-This is a host SPIR-V check only. No PS5 build, guest draw, or framebuffer test.
+Host-only: does not prove a guest frame, Vulkan render pass, or PS5 graphics.
 """
 import argparse
 from pathlib import Path
@@ -48,6 +48,54 @@ def eight_slot_output(binary):
     return False
 
 
+def check_sparse_color_owner(framebuffer_header, directory):
+    # Compile the exact production Framebuffer::HasAspectColorBit() body.
+    # The only fixture-owned definitions are Vulkan handle/range layout and
+    # the deterministic cases; never hand-copy the method under test.
+    first = framebuffer_header.index(
+        "    [[nodiscard]] bool HasAspectColorBit(size_t index) const noexcept {")
+    end = framebuffer_header.index(
+        "\n    [[nodiscard]] bool HasAspectDepthBit()", first)
+    production_method = framebuffer_header[first:end]
+    template = Path(__file__).with_name("native_sparse_color_owner.cpp").read_text()
+    marker = "__PRODUCTION_HAS_COLOR_ASPECT__"
+    require(template.count(marker) == 1, "Sparse color C++ fixture drift")
+    actual = template.replace(marker, production_method)
+    old_method = """    [[nodiscard]] bool HasAspectColorBit(size_t index) const noexcept {
+        return (image_ranges.at(rt_map[index]).aspectMask & VK_IMAGE_ASPECT_COLOR_BIT) != 0;
+    }"""
+    flags = ["-std=c++20", "-O1", "-Wall", "-Wextra", "-Werror",
+             "-UNDEBUG", "-D_GLIBCXX_ASSERTIONS", "-fsanitize=undefined",
+             "-fno-sanitize-recover=all"]
+    compiler = shutil.which("g++")
+    require(compiler is not None, "g++ required for C++ sparse-RT owner test")
+    def build_and_run(cxx, name, source, negative=False):
+        source_file = directory / (name + ".cpp")
+        executable = directory / name
+        source_file.write_text(source)
+        subprocess.run(
+            [cxx, *flags, str(source_file), "-o", str(executable)],
+            capture_output=True, text=True, check=True, timeout=90)
+        result = subprocess.run(
+            [str(executable)], cwd=directory,
+            capture_output=True, text=True, timeout=12)
+        if negative:
+            require(result.returncode != 0 and
+                    "Assertion" in result.stderr,
+                    "Old sparse-slot bug not detected by compiled C++ witness")
+        else:
+            require(result.returncode == 0,
+                    "Real sparse-slot C++ owner failed: " + result.stderr[-500:])
+    for name in ("g++", "clang++"):
+        cxx = shutil.which(name)
+        require(cxx is not None, name + " required for positive host owner")
+        build_and_run(cxx, "sparse-color-" + name.replace("+", "p"), actual)
+    require(actual.count(production_method) == 1,
+            "Actual native framebuffer method was not inserted")
+    build_and_run(compiler, "sparse-color-old-mutation",
+                  actual.replace(production_method, old_method), negative=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--engine", type=Path, required=True)
@@ -86,6 +134,27 @@ def main():
             "Masked-clear helper still uses upstream-only framebuffer API")
     require("std::vector<ClearColorPipelineKey> clear_color_keys;" in header,
             "Clear pipeline key fails to distinguish target slots")
+    color_key = header.split("struct ClearColorPipelineKey {", 1)[1].split("};", 1)[0]
+    stencil_key = header.split("struct BlitDepthStencilPipelineKey {", 1)[1].split("};", 1)[0]
+    require("VkSampleCountFlagBits samples;" in color_key and
+            "VkSampleCountFlagBits samples;" in stencil_key,
+            "Masked color/stencil clear keys missing the framebuffer's MSAA samples")
+    color_builder = blit.split(
+        "VkPipeline BlitImageHelper::FindOrEmplaceClearColorPipeline(", 1)[1].split(
+        "VkPipeline BlitImageHelper::FindOrEmplaceClearStencilPipeline(", 1)[0]
+    stencil_builder = blit.split(
+        "VkPipeline BlitImageHelper::FindOrEmplaceClearStencilPipeline(", 1)[1].split(
+        "VkPipeline BlitImageHelper::FindOrEmplaceBlitColorMSAAPipeline(", 1)[0]
+    for owner in (color_builder, stencil_builder):
+        require(".rasterizationSamples = key.samples," in owner and
+                ".pMultisampleState = &multisample_ci," in owner,
+                "Masked clear does not use actual Vulkan framebuffer samples")
+    require(".pDepthStencilState = &PIPELINE_NO_DEPTH_STENCIL_STATE_CREATE_INFO," in
+            color_builder and "depthWriteEnable = VK_FALSE" in blit and
+            "stencilTestEnable = VK_FALSE" in blit,
+            "Masked color clear still corrupts the depth/stencil attachment")
+    require(blit.count(".samples = dst_framebuffer->Samples(),") >= 2,
+            "Color/stencil pipeline keys do not preserve the current sample count")
     source = shader.read_text()
     old_output = "layout(location = 0) out vec4 color[8];"
     old_body = "    for (int i = 0; i < 8; ++i) {\n        color[i] = clear_color;\n    }"
@@ -96,6 +165,7 @@ def main():
     validator = shutil.which("spirv-val")
     with tempfile.TemporaryDirectory(prefix="encore-mrt-clear-") as directory:
         rootdir = Path(directory)
+        check_sparse_color_owner(framebuffer_header, rootdir)
         def compile_one(name, fragment):
             sourcefile = rootdir / (name + ".frag")
             output = rootdir / (name + ".spv")
@@ -118,7 +188,7 @@ def main():
         negative = compile_one("old-slot-zero", old)
         require(not eight_slot_output(negative),
                 "Old wrong-target scalar fragment passed the new output interface gate")
-    print("FC27_MRT_CLEAR_SPIRV_PASS actual=8_slots negative=scalar_rejected ps5=NOT_TESTED")
+    print("FC27_MRT_CLEAR_HOST_PASS shader=8_slots sparse_rt=real_cpp old_mutants=rejected msaa_depth=source_contract ps5=NOT_TESTED")
 
 
 if __name__ == "__main__":
