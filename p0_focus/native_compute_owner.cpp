@@ -430,6 +430,23 @@ int main(){
         if(address==0x6d)upload.push_back(value);
     assert((upload==std::vector<W>{8,1,1}));
     assert(!captured.native_compute_failed);
+    // The same native TU104 code-RAM contract applies to C7C0. Use a
+    // different process identity so existing shared-bank tests are intact.
+    Tegra::DmaPusher ignore_dma;
+    ignore_dma.channel_state.payload=&payload;
+    ignore_dma.channel_state.process_key=0x5eed;
+    Puller ignored_code;
+    Send(ignored_code,ignore_dma,0x45,{0x2aab});
+    Send(ignored_code,ignore_dma,0x46,{0xdeadbeef,0xfeedface});
+    Send(ignored_code,ignore_dma,0x45,{0x55555556});
+    Send(ignored_code,ignore_dma,0x46,{0x12345678});
+    assert(ignored_code.native_compute && !ignored_code.native_compute_failed &&
+           ignored_code.native_compute->UploadedWords()==0);
+    Send(ignored_code,ignore_dma,0x45,{0x1010});
+    Send(ignored_code,ignore_dma,0x46,Program(0x250,0x26b));
+    assert(!ignored_code.native_compute_failed &&
+           ignored_code.native_compute->UploadedWords()==
+               0x1010u*3+Program(0x250,0x26b).size());
     std::puts("P0_REAL_COMPUTE_OWNER_PASS shared_fallback=1 private_bank=1 high_regs=1 "
               "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "

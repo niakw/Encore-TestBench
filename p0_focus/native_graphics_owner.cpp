@@ -220,6 +220,23 @@ int main() {
     Puller p;
     p.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(&p.native_mme_dram);
     auto& engine=payload.maxwell_3d;
+    // Lichii/Eglantine: invalid TU104 code pointers saturate the upload
+    // cursor. Subsequent code words are ignored, never a fatal GPFIFO.
+    // Recovery must still upload and execute a valid macro unmodified.
+    Puller ignored_code;
+    ignored_code.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &ignored_code.native_mme_dram);
+    Send(ignored_code,dma,0x45,{0x2aab});
+    Send(ignored_code,dma,0x46,{0xdeadbeef,0xfeedface});
+    Send(ignored_code,dma,0x45,{0x55555556}); // Also guards ptr*3 wrap.
+    Send(ignored_code,dma,0x46,{0x12345678});
+    assert(!ignored_code.native_3d_failed &&
+           ignored_code.native_3d->UploadedWords()==0);
+    Send(ignored_code,dma,0x200,{0x1234abcd});
+    Bind(ignored_code,dma,0,0x1010,0x200,0x268);
+    Send(ignored_code,dma,0xe00,{1});
+    assert(engine.regs.reg_array[0x268]==0x1234abcd);
+    assert(!ignored_code.native_3d_failed);
     const auto Count=Tegra::NativeCombinedDraw::VertexCount;
     // Real NVC797 combined draw decoding and the active staged 3D MME owner.
     Send(p,dma,Tegra::NativeCombinedDraw::ControlA,{3});
