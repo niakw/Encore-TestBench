@@ -75,9 +75,15 @@ def main():
         ".attachmentCount = key.num_slots",
         ".pAttachments = color_blend_attachment_states.data()",
         "color_blend_attachment_states[key.color_slot]",
-        "!dst_framebuffer->ColorAttachment(color_slot)",
+        "framebuffer->ColorAttachmentView(slot) != VK_NULL_HANDLE",
+        "dst_framebuffer->ColorAttachmentView(color_slot) == VK_NULL_HANDLE",
     ):
         require(marker in blit, "Active clear pipeline drift: " + marker)
+    framebuffer_header = (root / "video_core/renderer_vulkan/vk_texture_cache.h").read_text()
+    require("VkImageView ColorAttachmentView(u32 rt) const noexcept" in framebuffer_header,
+            "PS5 framebuffer missing the immutable sparse-RT view accessor")
+    require("ColorAttachment(" not in blit,
+            "Masked-clear helper still uses upstream-only framebuffer API")
     require("std::vector<ClearColorPipelineKey> clear_color_keys;" in header,
             "Clear pipeline key fails to distinguish target slots")
     source = shader.read_text()
