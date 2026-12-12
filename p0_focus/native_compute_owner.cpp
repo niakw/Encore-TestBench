@@ -9,6 +9,7 @@
 #include <span>
 #include <utility>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 #include "video_core/native_ampere_macro_state.h"
 using u32=std::uint32_t;
@@ -201,9 +202,33 @@ int main(){
     const auto invalid=Program(0xe00,0x252);
     Upload(*bad.native_3d,invalid);
     bool rejected=false;
-    try{Send(bad,dma,0xe00,{0});}catch(const std::runtime_error&){rejected=true;}
+    try { Send(bad,dma,0xe00,{0}); }
+    catch (const std::runtime_error& error) {
+        const std::string_view message{error.what()};
+        rejected = message.find("cause=invalid guest MME register read") !=
+                       std::string_view::npos &&
+                   message.find("macro=0xe00") != std::string_view::npos &&
+                   message.find("pc=0x") != std::string_view::npos &&
+                   message.find("consumed=") != std::string_view::npos;
+    }
     assert(rejected && bad.native_compute_failed);
     assert(payload.kepler_compute.regs.reg_array[0x252]==0);
+    // A valid state read followed by a forbidden emitted method must retain
+    // the interpreter's own first error, not be misreported as a bad read.
+    Puller bad_emit;
+    bad_emit.native_3d = std::make_unique<Tegra::NativeAmpereMacroState>(
+        &bad_emit.native_mme_dram);
+    Upload(*bad_emit.native_3d, Program(0x250,0xe00));
+    rejected = false;
+    try { Send(bad_emit,dma,0xe00,{0}); }
+    catch (const std::runtime_error& error) {
+        const std::string_view message{error.what()};
+        rejected = message.find("cause=unsupported emitted method") !=
+                       std::string_view::npos &&
+                   message.find("macro=0xe00") != std::string_view::npos &&
+                   message.find("consumed=") != std::string_view::npos;
+    }
+    assert(rejected && bad_emit.native_compute_failed);
     Puller unbound;
     Tegra::DmaPusher other_process;
     other_process.channel_state.payload=&payload;
@@ -283,5 +308,5 @@ int main(){
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
               "cross_process_isolation=1 graphics_fallback_bank=1 "
               "pcas_trigger_state=1 mme_pcas_readback=1 cross_register_fifo_compute=1 "
-              "implicit_pc0=1 high_hole_reject=1");
+              "implicit_pc0=1 high_hole_reject=1 compute_first_error_frontier=1");
 }
