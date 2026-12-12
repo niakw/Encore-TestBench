@@ -97,6 +97,23 @@ def main():
             if check(compiler+"-puller-compile",
                      [compiler,*flags,"-I"+str(active),str(fixture),"-o",str(exe)],180):
                 check(compiler+"-puller-execute",[str(exe)],20)
+        # The shader ISA and lowerer come from the shipping vendor, not a
+        # duplicated Python model. Run the exact native Ampere->Maxwell
+        # C++ test including FSEL.B uniform source and full reviewed ingress.
+        shader_files=[
+            engine/"tools/ns2/test_ampere_lower_bridge.cpp",
+            active/"shader_recompiler/frontend/ampere/probe.cpp",
+            active/"shader_recompiler/frontend/ampere/lower_bridge.cpp",
+            active/"shader_recompiler/frontend/ampere/maxwell_image.cpp",
+        ]
+        for compiler in ("clang++","g++"):
+            label=compiler.replace("+","p")
+            exe=out/("ampere-lower-"+label)
+            if check("ampere-lower-"+label+"-compile",
+                     [compiler,*flags,"-Wno-unused-parameter",
+                      "-I"+str(active),*[str(f) for f in shader_files],
+                      "-o",str(exe)],180):
+                check("ampere-lower-"+label+"-execute",[str(exe)],45)
         # Counterfactuals prove the SAME extracted C++ test would fail on
         # three historical mistakes. Never modify production or accept a
         # compiler error as a valid negative control.
