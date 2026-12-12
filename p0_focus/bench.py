@@ -21,7 +21,8 @@ def extract(engine,template,target):
     plain=qmd[a:b]
     assert "compute_macro->ExecuteStaged(" in method
     assert "native_compute_upper_registers[index - NativeComputeLegacyEnd]" in method
-    assert "method != native_compute_macro_method + 1u" in method
+    assert "native_compute_parameters.insert(" in method
+    assert "native_macro_method && method" not in method
     assert "native_compute ? native_compute.get() : native_3d.get()" in method
     target.write_text(template.read_text().replace("__PRODUCTION_COMPUTE_METHOD__",method)
                       .replace("__PRODUCTION_PLAIN_REGISTER_PREDICATE__",plain))
@@ -101,9 +102,11 @@ def main():
                 "            &native_mme_dram, banks->graphics);",
                 "            &native_mme_dram, banks->compute);"),
             "reject-split-method":(
-                "method != native_compute_macro_method &&\n"
-                "                   method != native_compute_macro_method + 1u",
-                "method != native_compute_macro_method + 1u"),
+                "        native_compute_parameters.insert(native_compute_parameters.end(),",
+                "        if (method != native_compute_macro_method &&\n"
+                "            method != native_compute_macro_method + 1u)\n"
+                "            fail(\"compute MME FIFO continuation method mismatch\");\n"
+                "        native_compute_parameters.insert(native_compute_parameters.end(),"),
             "drop-pcas-mme-register":(
                 "                engine.regs.reg_array[reg] = value;\n"
                 "                ProcessNativeComputeQmd(pusher, reg, value, subchannel);",

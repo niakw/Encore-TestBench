@@ -243,7 +243,11 @@ int main() {
     // The full interpreter must read back the actual upload cursor values,
     // not the default-zero registers left by the former shortcut.
     Bind(p,dma,5,0x1050,0x45,0x270);
-    Send(p,dma,0xe0a,{1});
+    // Upstream Maxwell3D::ProcessMacro keeps the first 0xe0a trigger active.
+    // A later odd 0xe7f method is still a FIFO continuation, NOT a new call.
+    // The historical native Puller rejected this legal packet sequence.
+    Send(p,dma,0xe0a,{1},false);
+    Send(p,dma,0xe7f,{2},true);
     assert(engine.regs.reg_array[0x270]==0x1050+Program(0x45,0x270).size());
     Bind(p,dma,6,0x1058,0x47,0x271);
     Send(p,dma,0xe0c,{1});
@@ -432,6 +436,6 @@ int main() {
               "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
-              "upload_cursor_readback=1 upload_cursor_shadow_replay=1 "
+              "upload_cursor_readback=1 upload_cursor_shadow_replay=1 cross_register_fifo_3d=1 "
               "bad_read=1 ns1_preserved=1");
 }

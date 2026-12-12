@@ -139,6 +139,12 @@ int main(){
     Send(p,dma,0xe00,{0x22},false);
     Send(p,dma,0xe00,{0x33},true);
     assert(payload.kepler_compute.regs.reg_array[0x250]==0x76543210);
+    // The first trigger selects the program. Any later macro-register write,
+    // including odd 0xe7f, continues its FIFO until the final packet.
+    Send(p,dma,0xe00,{0x22},false);
+    Send(p,dma,0xe7f,{0x33},true);
+    assert(payload.kepler_compute.regs.reg_array[0x250]==0x76543210);
+    assert(!p.native_compute_failed);
     const auto compute=Program(0xcf8,0x251);
     Send(p,dma,0x45,{0});
     Send(p,dma,0x46,compute);
@@ -276,6 +282,6 @@ int main(){
               "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
               "cross_process_isolation=1 graphics_fallback_bank=1 "
-              "pcas_trigger_state=1 mme_pcas_readback=1 "
+              "pcas_trigger_state=1 mme_pcas_readback=1 cross_register_fifo_compute=1 "
               "implicit_pc0=1 high_hole_reject=1");
 }
