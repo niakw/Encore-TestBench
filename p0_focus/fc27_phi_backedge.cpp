@@ -35,6 +35,7 @@ struct Inst {
     std::vector<Value> args{};
     Opcode GetOpcode() const { return opcode; }
     Value Arg(std::size_t i) const { return args.at(i); }
+    std::size_t NumArgs() const { return args.size(); }
 };
 }
 __PRODUCTION_PHI_BACKEDGE__
@@ -76,6 +77,23 @@ int main() {
     Inst cycle{Opcode::Identity, {}};
     cycle.args.push_back(Value::From(cycle));
     valid &= !IsUnchangedPhiBackedge(Value::From(cycle), &phi);
+    // Compile the actual production fixed-point helper extracted by bench.py,
+    // rather than a copied oracle. Both arms are direct IR references:
+    // a CBUF-derived initial mask and one loop-carried masked update.
+    Inst raw{Opcode::Identity, {}};
+    const auto fixedpoint = [&](Opcode op, u32 initial_mask, u32 back_mask, bool expected) {
+        Inst seed{op,{Value::From(raw),Value::Constant(initial_mask)}};
+        Inst loop{Opcode::Phi,{}};
+        Inst backedge{op,{Value::From(loop),Value::Constant(back_mask)}};
+        loop.args={Value::From(seed),Value::From(backedge)};
+        return IsIdempotentMaskedPhiBackedge(Value::From(backedge),&loop)==expected;
+    };
+    valid &= fixedpoint(Opcode::BitwiseAnd32,0xf0U,0xf0U,true);
+    valid &= fixedpoint(Opcode::BitwiseAnd32,0x30U,0xf0U,true);
+    valid &= fixedpoint(Opcode::BitwiseAnd32,0xffU,0xf0U,false);
+    valid &= fixedpoint(Opcode::BitwiseOr32,0x10U,0x10U,true);
+    valid &= fixedpoint(Opcode::BitwiseOr32,0x30U,0x10U,true);
+    valid &= fixedpoint(Opcode::BitwiseOr32,0x08U,0x10U,false);
     // Never "pass" a mutant due to a crash elsewhere: require this witness.
     if (!valid) {
         std::fprintf(stderr, "P0_FC27_PHI_INVARIANT_REGRESSION\n");
