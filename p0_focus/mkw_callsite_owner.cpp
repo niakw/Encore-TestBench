@@ -8,6 +8,7 @@
 
 using Eden::GuestA64::BranchKind;
 using Eden::GuestA64::Decode;
+using Eden::GuestA64::DirectCallTarget;
 using Eden::GuestA64::Name;
 struct Case {
     std::uint32_t instruction;
@@ -31,6 +32,18 @@ static_assert(Decode(0xd63f0080U).kind == BranchKind::CallRegister);
 static_assert(Decode(0xd63f0080U).source_register == 4);
 static_assert(Decode(0xd65f03c0U).source_register == 30);
 static_assert(Decode(0xd73f0a00U).kind == BranchKind::Other);
+// The PC=4 MKW receipt observed a BL at LR-4, but the prior diagnostic
+// printed fault_pc as "target" without decoding its 26-bit displacement.
+// This tests the real maintained guest A64 decoder at the observed LR-4.
+constexpr std::uint64_t callsite_pc = 0x8514dea0ULL;
+static_assert(DirectCallTarget(0x94000000U, callsite_pc) == callsite_pc);
+static_assert(DirectCallTarget(0x94000001U, callsite_pc) == callsite_pc + 4);
+static_assert(DirectCallTarget(0x97ffffffU, callsite_pc) == callsite_pc - 4);
+static_assert(DirectCallTarget(0x95ffffffU, callsite_pc) == callsite_pc + 0x7fffffcULL);
+static_assert(DirectCallTarget(0x96000000U, callsite_pc) == callsite_pc - 0x8000000ULL);
+// None of the representable direct branches at this LR can jump to PC=4.
+static_assert(DirectCallTarget(0x96000000U, callsite_pc) > 0x4);
+static_assert(DirectCallTarget(0x95ffffffU, callsite_pc) != 0x4);
 int main() {
     for (const auto& test : cases) {
         const auto actual = Decode(test.instruction);
@@ -39,5 +52,5 @@ int main() {
     }
     assert(Name(BranchKind::CallRegister)[0] == 'b');
     assert(Name(BranchKind::Other)[0] == 'o');
-    std::puts("MKW_REAL_A64_CALLSITE_DECODER_PASS base_br_blr_ret=1 register_index=1 unknown_auth_branch=1");
+    std::puts("MKW_REAL_A64_CALLSITE_DECODER_PASS base_br_blr_ret=1 register_index=1 unknown_auth_branch=1 direct_bl_signed_target=1");
 }
