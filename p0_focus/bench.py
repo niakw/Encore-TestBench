@@ -36,6 +36,17 @@ def extract_graphics(engine, template, target):
     assert "Tegra::NativeCombinedDraw" in method
     target.write_text(template.read_text().replace("__PRODUCTION_3D_METHOD__",method))
 
+def extract_cbuf(engine, template, target):
+    # Compile the exact production Maxwell3D CBUF owner, not a copied
+    # interpretation of the bounds behavior.
+    src=(engine/"vendor/encore-active/eden/src/video_core/engines/maxwell_3d.cpp").read_text()
+    a=src.index("void Maxwell3D::ProcessCBMultiData(")
+    b=src.index("\nvoid Maxwell3D::ProcessCBData(",a)
+    method=src[a:b]
+    assert "memory_manager.WriteBlockCached(address, start_base, write_size)" in method
+    assert "regs.const_buffer.offset += static_cast<u32>(copy_size);" in method
+    target.write_text(template.read_text().replace("__PRODUCTION_MAXWELL_CBUF_METHOD__",method))
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -146,6 +157,44 @@ def main():
                       str(Path(__file__).with_name("mkw_callsite_owner.cpp")),
                       "-o",str(target)],180):
                 check("mkw-callsite-"+label+"-execute",[str(target)],20)
+        # First observable NV Maxwell/Ampere CBUF owner: preserve
+        # complete in-bounds words, clip the overflowing tail, and still
+        # advance the guest cursor by the full submitted word count.
+        cbuf=out/"maxwell-cbuf-real.cpp"
+        extract_cbuf(engine,Path(__file__).with_name("native_cbuf_owner.cpp"),cbuf)
+        for compiler in ("clang++","g++"):
+            exe=out/("maxwell-cbuf-"+compiler.replace("+","p"))
+            if check("maxwell-cbuf-"+compiler.replace("+","p")+"-compile",
+                     [compiler,*flags,str(cbuf),"-o",str(exe)],180):
+                check("maxwell-cbuf-"+compiler.replace("+","p")+"-execute",[str(exe)],20)
+        # Counterfactual: restore unbounded writing while preserving the
+        # cursor advance. This must compile and fail the real memory owner.
+        original_cbuf=cbuf.read_text()
+        bounded="const size_t write_size = (std::min)(copy_size, room / sizeof(u32) * sizeof(u32));"
+        unbounded="const size_t write_size = (std::max)(copy_size, room / sizeof(u32) * sizeof(u32));"
+        if original_cbuf.count(bounded) != 1:
+            report["checks"].append(dict(name="negative-cbuf-unbounded-detected",
+                                         ok=False,error="production bounds anchor drift"))
+        else:
+            mutant=out/"cbuf-unbounded.cpp"
+            mutant.write_text(original_cbuf.replace(bounded,unbounded,1))
+            mutant_exe=out/"cbuf-unbounded"
+            if check("negative-cbuf-unbounded-compile",
+                     ["clang++",*flags,str(mutant),"-o",str(mutant_exe)],180):
+                try:
+                    negative=run([str(mutant_exe)],timeout=20,cwd=engine)
+                    fail_detected=not negative["ok"]
+                    report["checks"].append(dict(
+                        name="negative-cbuf-unbounded-detected",
+                        ok=fail_detected, expected_failure=True,
+                        exit_code=negative["exit_code"],
+                        stderr=negative["stderr"][-400:]))
+                    print("negative-cbuf-unbounded",
+                          "DETECTED" if fail_detected else "MISSED",flush=True)
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    report["checks"].append(dict(
+                        name="negative-cbuf-unbounded-detected",
+                        ok=False,error=str(e)[:400]))
         # Cross the post-MME boundary: actual Puller QMD3 + semaphore
         # ownership extracted from the shipping C++, real host vkCmdDispatch
         # and VkFence into a second guest channel. The shader and GMMU
@@ -177,14 +226,16 @@ def main():
             "ns2-qmd3-host-vulkan-fence",
             "native-3d-puller-execute",
         )
+        cbuf_owner=("maxwell-cbuf-clangpp-execute","maxwell-cbuf-gpp-execute",
+                    "negative-cbuf-unbounded-detected")
         owners={
-            "pokopia":native_mme,
-            "dkb":native_mme,
+            "pokopia":native_mme+cbuf_owner,
+            "dkb":native_mme+cbuf_owner,
             "mkw":("mkw-a64-compile","mkw-fault-boundary",
                    "mkw-callsite-clangpp-execute","mkw-callsite-gpp-execute"),
             "fc27":("fc27-shader-retry","fc27-compute-retry",
                     "fc27-cold-stall-timing","fc27-keyed-failures",
-                    "fc27-keyed-stages"),
+                    "fc27-keyed-stages")+cbuf_owner,
             "za":(),
         }
         next_guest={
