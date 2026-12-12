@@ -72,7 +72,7 @@ def extract_macro_bind(engine, template, target):
     # u32 cursor must still advance, as in Lichii and Eglantine.
     src=(engine/"vendor/encore-active/eden/src/video_core/engines/maxwell_3d.cpp").read_text()
     a=src.index("void Maxwell3D::ProcessMacroBind(")
-    b=src.index("\\nvoid Maxwell3D::ProcessFirmwareCall4(",a)
+    b=src.index("\nvoid Maxwell3D::ProcessFirmwareCall4(",a)
     method=src[a:b]
     assert "const u32 index = regs.load_mme.start_address_ptr++;" in method
     assert "if (index < macro_positions.size())" in method
@@ -468,7 +468,7 @@ def main():
         # method. Libstdc++ bounds assertions must reject this mutation;
         # compilation failure alone does not count as detection.
         original_macro=macro_bind.read_text()
-        guarded="if (index < macro_positions.size()) {\\n        macro_positions[index] = data;\\n    }"
+        guarded="if (index < macro_positions.size()) {\n        macro_positions[index] = data;\n    }"
         unchecked="macro_positions[index] = data;"
         if original_macro.count(guarded)!=1:
             report["checks"].append(dict(
