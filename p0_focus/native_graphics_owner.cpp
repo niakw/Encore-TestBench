@@ -520,14 +520,21 @@ int main() {
     Send(reader,dma,0xe00,{1});
     assert(engine.regs.reg_array[0x260]==0x87654321);
     assert(!reader.native_3d_failed && reader.native_parameters.empty());
-    // Code/position RAM is process-shared; upload cursor registers are
-    // channel-local. Interleaving two channels must never redirect writes.
+    // Code/position RAM and the code-upload cursor are process-shared.
+    // The guest-visible pointer registers remain channel-local; a later
+    // SetCodePointer from either channel controls the shared next write.
+    // This must match the shipping TU104 CodeBank owner, not the obsolete
+    // private-cursor expectation from before the Lichii parity change.
     assert(writer.native_3d->SetCodePointer(10));
     assert(reader.native_3d->SetCodePointer(20));
     assert(writer.native_3d->PushCode(0x11112222));
     assert(reader.native_3d->PushCode(0x33334444));
-    assert(same_process->graphics->code[30] == 0x11112222);
-    assert(same_process->graphics->code[60] == 0x33334444);
+    assert(same_process->graphics->code[60] == 0x11112222);
+    assert(same_process->graphics->code[61] == 0x33334444);
+    assert(same_process->graphics->code[30] == 0);
+    assert(reader.native_3d->SetCodePointer(10));
+    assert(writer.native_3d->PushCode(0x55556666));
+    assert(same_process->graphics->code[30] == 0x55556666);
     assert(writer.native_3d->SetPositionPointer(3));
     assert(reader.native_3d->SetPositionPointer(4));
     assert(writer.native_3d->BindPosition(10));
