@@ -447,6 +447,19 @@ int main(){
     assert(!ignored_code.native_compute_failed &&
            ignored_code.native_compute->UploadedWords()==
                0x1010u*3+Program(0x250,0x26b).size());
+    // C7C0: uploading a non-executable PC is allowed; attempting to
+    // execute it remains a fatal, bounded MME rejection. Unlike C797,
+    // the private compute bind cursor stops advancing outside the table.
+    Send(ignored_code,ignore_dma,0x47,{0x80});
+    Send(ignored_code,ignore_dma,0x48,{0xdeadbeef,0xfeedface});
+    assert(!ignored_code.native_compute_failed);
+    Send(ignored_code,ignore_dma,0x47,{0x7f});
+    Send(ignored_code,ignore_dma,0x48,{0xffffffff,0x1010});
+    assert(!ignored_code.native_compute_failed);
+    bool invalid_compute_position_executed=false;
+    try{Send(ignored_code,ignore_dma,0xffe,{1});}
+    catch(const std::runtime_error&){invalid_compute_position_executed=true;}
+    assert(invalid_compute_position_executed && ignored_code.native_compute_failed);
     std::puts("P0_REAL_COMPUTE_OWNER_PASS shared_fallback=1 private_bank=1 high_regs=1 "
               "pc_1010=1 split_fifo=1 invalid_read=1 unbound_rejected=1 "
               "upstream_captured_dram_to_inline=1 cross_channel_code=1 "
@@ -455,5 +468,5 @@ int main(){
               "implicit_pc0=1 high_hole_reject=1 compute_first_error_frontier=1 "
                "upload_registers_readable_compute=1 packet_13bit_batched_upload=1 "
               "compute_mme_emitted_upload=1 emitted_bank_switch=1 "
-              "compute_mme_read_macro_zero_window=1");
+              "compute_mme_read_macro_zero_window=1 position_upload_overflow_compute=1");
 }

@@ -237,6 +237,19 @@ int main() {
     Send(ignored_code,dma,0xe00,{1});
     assert(engine.regs.reg_array[0x268]==0x1234abcd);
     assert(!ignored_code.native_3d_failed);
+    // C797: out-of-table bind cursors/unused sentinel entry PCs are
+    // accepted as uploads, not misreported as native MME crashes.
+    // The guest-visible 3D pointer still advances across ignored binds.
+    Send(ignored_code,dma,0x47,{0x80});
+    Send(ignored_code,dma,0x48,{0xfeedface,0x123});
+    assert(!ignored_code.native_3d_failed && engine.regs.reg_array[0x47]==0x82);
+    Send(ignored_code,dma,0x47,{0x7f});
+    Send(ignored_code,dma,0x48,{0xffffffff,0x1010});
+    assert(!ignored_code.native_3d_failed && engine.regs.reg_array[0x47]==0x81);
+    bool invalid_position_executed=false;
+    try{Send(ignored_code,dma,0xffe,{1});}
+    catch(const std::runtime_error&){invalid_position_executed=true;}
+    assert(invalid_position_executed && ignored_code.native_3d_failed);
     const auto Count=Tegra::NativeCombinedDraw::VertexCount;
     // Real NVC797 combined draw decoding and the active staged 3D MME owner.
     Send(p,dma,Tegra::NativeCombinedDraw::ControlA,{3});
@@ -501,5 +514,5 @@ int main() {
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
               "upload_register_readback=1 private_word_cursor=1 upload_cursor_shadow_replay=1 cross_register_fifo_3d=1 "
-              "mme_read_macro_zero_window=1 bad_read=1 ns1_preserved=1 mme_emitted_native_upload=1");
+              "mme_read_macro_zero_window=1 bad_read=1 ns1_preserved=1 mme_emitted_native_upload=1 position_upload_overflow_3d=1");
 }
