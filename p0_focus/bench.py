@@ -22,6 +22,7 @@ def extract(engine,template,target):
     assert "compute_macro->ExecuteStaged(" in method
     assert "native_compute_upper_registers[index - NativeComputeLegacyEnd]" in method
     assert "native_compute_parameters.insert(" in method
+    assert "cause=%.*s macro=0x%x pc=0x%x consumed=%zu/%zu" in method
     assert "native_macro_method && method" not in method
     assert "native_compute ? native_compute.get() : native_3d.get()" in method
     target.write_text(template.read_text().replace("__PRODUCTION_COMPUTE_METHOD__",method)
@@ -107,6 +108,9 @@ def main():
                 "            method != native_compute_macro_method + 1u)\n"
                 "            fail(\"compute MME FIFO continuation method mismatch\");\n"
                 "        native_compute_parameters.insert(native_compute_parameters.end(),"),
+            "drop-compute-first-cause":(
+                "            fail(detail.data());",
+                '            fail("compute MME interpreter or register access rejected");'),
             "drop-pcas-mme-register":(
                 "                engine.regs.reg_array[reg] = value;\n"
                 "                ProcessNativeComputeQmd(pusher, reg, value, subchannel);",
@@ -226,6 +230,7 @@ def main():
             "negative-rejected-high-register-detected",
             "negative-wrong-fallback-bank-detected",
             "negative-reject-split-method-detected",
+            "negative-drop-compute-first-cause-detected",
             "ns2-qmd3-host-vulkan-fence",
             "native-3d-puller-execute",
         )
