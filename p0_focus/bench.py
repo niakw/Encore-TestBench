@@ -452,6 +452,12 @@ def main():
                     report["checks"].append(dict(
                         name="negative-cbuf-unbounded-detected",
                         ok=False,error=str(e)[:400]))
+        # P0 graphics target correctness: compile the actual PS5-selected
+        # multi-RT clear fragment and reject the old scalar output mutant.
+        # This is SPIR-V interface coverage, NOT FC27 gameplay/PS5 pixels.
+        check("fc27-masked-clear-spirv",
+              ["python3","-B",str(Path(__file__).with_name("masked_clear_spirv_owner.py")),
+               "--engine",str(engine)],180)
         # P0 NS1 macro bind position RAM: replay the REAL 128-entry owner,
         # not a pseudocode model. A source-only green check is insufficient.
         macro_bind=out/"maxwell-macro-bind-real.cpp"
@@ -596,7 +602,7 @@ def main():
                    "mkw-callsite-clangpp-execute","mkw-callsite-gpp-execute"),
             "fc27":("fc27-shader-retry","fc27-compute-retry",
                     "fc27-cold-stall-timing","fc27-keyed-failures",
-                    "fc27-keyed-stages")+cbuf_owner+index_owner+macro_bind_owner,
+                    "fc27-keyed-stages","fc27-masked-clear-spirv")+cbuf_owner+index_owner+macro_bind_owner,
             "za":(),
         }
         next_guest={
