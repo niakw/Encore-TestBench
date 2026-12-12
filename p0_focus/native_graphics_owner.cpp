@@ -383,6 +383,34 @@ int main() {
     catch(const std::runtime_error&){high_hole_rejected=true;}
     assert(high_hole_rejected && high_hole.native_3d_failed);
 
+    // Native 3D MME emits the four code/position upload methods.
+    // These must update TU104 code RAM, not the legacy Maxwell macro bank.
+    Puller mme_upload;
+    mme_upload.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &mme_upload.native_mme_dram);
+    const auto injected=Program(0x200,0x269);
+    Send(mme_upload,dma,0x200,{0x1040});
+    Send(mme_upload,dma,0x201,{injected[0]});
+    Send(mme_upload,dma,0x202,{5});
+    Send(mme_upload,dma,0x203,{0x1040});
+    Bind(mme_upload,dma,0,0x1000,0x200,0x45);
+    Bind(mme_upload,dma,1,0x1010,0x201,0x46);
+    Bind(mme_upload,dma,2,0x1020,0x202,0x47);
+    Bind(mme_upload,dma,3,0x1030,0x203,0x48);
+    Send(mme_upload,dma,0xe00,{1});
+    assert(engine.regs.reg_array[0x45]==0x1040);
+    Send(mme_upload,dma,0xe02,{1});
+    assert(mme_upload.native_3d->UploadedWords()==0x1040u*3+1);
+    Send(mme_upload,dma,0x46,
+         std::vector<W>(injected.begin()+1,injected.end()));
+    Send(mme_upload,dma,0xe04,{1});
+    Send(mme_upload,dma,0xe06,{1});
+    assert(engine.regs.reg_array[0x47]==6);
+    assert(engine.regs.reg_array[0x48]==0x1040);
+    Send(mme_upload,dma,0xe0a,{1});
+    assert(engine.regs.reg_array[0x269]==0x1040);
+    assert(!mme_upload.native_3d_failed);
+
     // A native MME call must read the APPLIED 3D register during shadow
     // Replay. A raw staged write would redirect DMA to 0x2000 (unmapped),
     // even though Maxwell3D actually replays the tracked 0x1000 pointer.
@@ -437,5 +465,5 @@ int main() {
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
               "upload_cursor_readback=1 upload_cursor_shadow_replay=1 cross_register_fifo_3d=1 "
-              "bad_read=1 ns1_preserved=1");
+              "bad_read=1 ns1_preserved=1 mme_emitted_native_upload=1");
 }

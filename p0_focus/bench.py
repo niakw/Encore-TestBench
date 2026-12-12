@@ -155,6 +155,34 @@ def main():
         if check("native-3d-puller-compile",
                  ["g++",*flags,"-I"+str(active),str(graphics),"-o",str(graphics_exe)],180):
             check("native-3d-puller-execute",[str(graphics_exe)],25)
+        # Counterfactual: restore the historical NS1 Maxwell method
+        # routing only for macro-emitted native C797 uploads.
+        real_graphics=graphics.read_text()
+        correct_owner="                upload_native(addr, value);"
+        legacy_owner="                write_native_register(addr, value, true);"
+        if real_graphics.count(correct_owner)!=1:
+            report["checks"].append(dict(name="negative-legacy-3d-mme-upload-detected",
+                                         ok=False,error="native owner anchor drift"))
+        else:
+            mutant=out/"legacy-3d-mme-upload.cpp"
+            mutant.write_text(real_graphics.replace(correct_owner,legacy_owner,1))
+            negative_exe=out/"legacy-3d-mme-upload"
+            if check("negative-legacy-3d-mme-upload-compile",
+                     ["g++",*flags,"-I"+str(active),str(mutant),"-o",str(negative_exe)],180):
+                try:
+                    negative=run([str(negative_exe)],timeout=25,cwd=engine)
+                    fail_detected=not negative["ok"]
+                    report["checks"].append(dict(
+                        name="negative-legacy-3d-mme-upload-detected",
+                        ok=fail_detected, expected_failure=True,
+                        exit_code=negative["exit_code"],
+                        stderr=negative["stderr"][-400:]))
+                    print("negative-legacy-3d-mme-upload",
+                          "DETECTED" if fail_detected else "MISSED",flush=True)
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    report["checks"].append(dict(
+                        name="negative-legacy-3d-mme-upload-detected",
+                        ok=False,error=str(e)[:400]))
         exe=out/"mme-turing"
         if check("mme-turing-compile",["g++","-std=c++20","-O1","-Wall",
                    "-Wextra","-Werror","-UNDEBUG","-fsanitize=undefined",
@@ -243,6 +271,7 @@ def main():
             "negative-drop-compute-first-cause-detected",
             "ns2-qmd3-host-vulkan-fence",
             "native-3d-puller-execute",
+            "negative-legacy-3d-mme-upload-detected",
         )
         cbuf_owner=("maxwell-cbuf-clangpp-execute","maxwell-cbuf-gpp-execute",
                     "negative-cbuf-unbounded-detected")
