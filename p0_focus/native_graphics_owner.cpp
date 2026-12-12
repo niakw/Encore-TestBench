@@ -435,10 +435,39 @@ int main() {
     Send(noncanonical,dma,0x200,{1});
     Bind(noncanonical,dma,0,0x1000,0x200,0x157);
     refused=false;
-    try{Send(noncanonical,dma,0xe00,{1});}
-    catch(const std::runtime_error&){refused=true;}
+    try { Send(noncanonical,dma,0xe00,{1}); }
+    catch (const std::runtime_error& error) {
+        const std::string_view message{error.what()};
+        refused = message.find("cause=MME DMA guest range unmapped") !=
+                      std::string_view::npos &&
+                  message.find("macro=0xe00") != std::string_view::npos &&
+                  message.find("consumed=") != std::string_view::npos &&
+                  message.find(" emitted=") == std::string_view::npos;
+    }
     assert(refused && noncanonical.native_3d_failed);
     assert(noncanonical.native_mme_dram[0]==0);
+    // The SAME 96-bit interpreter rejection is used for a genuinely
+    // forbidden method output. Unlike the failed DMA, this receipt must
+    // retain the actual emitted register index. The test binds and runs
+    // guest-style code through the production Puller::CallNative3D.
+    Puller invalid_emit;
+    invalid_emit.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+        &invalid_emit.native_mme_dram);
+    Send(invalid_emit,dma,0x200,{0x1234});
+    Bind(invalid_emit,dma,0,0x1010,0x200,0xe18);
+    bool forbidden_emit_reported=false;
+    try { Send(invalid_emit,dma,0xe00,{1}); }
+    catch (const std::runtime_error& error) {
+        const std::string_view message{error.what()};
+        forbidden_emit_reported =
+            message.find("cause=unsupported emitted method") !=
+                std::string_view::npos &&
+            message.find(" emitted=0xe18") != std::string_view::npos &&
+            message.find("macro=0xe00") != std::string_view::npos;
+    }
+    assert(forbidden_emit_reported && invalid_emit.native_3d_failed);
+    assert(engine.regs.reg_array[0xe18 % Tegra::Engines::Maxwell3D::Regs::NUM_REGS]
+           != 0x1234);
     // Same process, another GPU channel: no upload or local binding,
     // yet the second Puller executes the first channel's exact 96-bit
     // TU104 program. Different process code never becomes visible.
@@ -590,7 +619,7 @@ int main() {
     Send(invalid,legacy,0xe00,{1});
     std::puts("P0_REAL_3D_OWNER_PASS pc_1010=1 split_fifo=1 "
               "combined_draw=1 dma_read=1 dma_dram_clip=1 dma_dram_count_cap=1 dma_fifoed_oversize_reject=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
-              "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
+              "noncanonical_va_reject=1 dma_vs_method_causes=1 low_engine_method=1 no_recursive_mme=1 "
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
               "upload_register_readback=1 private_word_cursor=1 upload_cursor_shadow_replay=1 cross_register_fifo_3d=1 "
