@@ -341,11 +341,16 @@ int main(){
     Send(emitted,emitted_dma,0xe00,{0});
     assert(payload.kepler_compute.regs.reg_array[0x45]==0x40);
     Send(emitted,emitted_dma,0xe02,{0});
-    assert(emitted.native_compute->UploadedWords()==0x40u*3+1);
+    const auto emitted_banks=Service::Nvidia::Devices::NativeGpuChannelRegistry::Instance()
+                                 .AcquireNativeMacroBanks(&emitted_dma.channel_state);
+    assert(emitted_banks && emitted_banks->compute->code[0x40u*3]==new_program[0]);
     Send(emitted,emitted_dma,0x46,
          std::vector<W>(new_program.begin()+1,new_program.end()));
     Send(emitted,emitted_dma,0xe04,{0});
     Send(emitted,emitted_dma,0xe06,{0});
+    for (std::size_t i=0;i<new_program.size();++i)
+        assert(emitted_banks->compute->code[0x40u*3+i]==new_program[i]);
+    assert(emitted_banks->compute->positions[5]==0x40);
     assert(payload.kepler_compute.regs.reg_array[0x47]==5);
     assert(payload.kepler_compute.regs.reg_array[0x48]==0x40);
     Send(emitted,emitted_dma,0xe0a,{0});
