@@ -227,12 +227,35 @@ int main() {
     Send(p,dma,Tegra::NativeCombinedDraw::VertexFirst,{5});
     Send(p,dma,0x200,{7});
     Bind(p,dma,0,0x1010,0x200,Count);
+    // TU104 instruction and position cursors belong to the authenticated
+    // Maxwell3D channel's visible registers, not only to its code bank.
+    assert(engine.regs.reg_array[0x45]==0x1010+Program(0x200,Count).size());
+    assert(engine.regs.reg_array[0x47]==1);
+    assert(engine.regs.reg_array[0x48]==0x1010);
+    assert(engine.shadow_state.reg_array[0x45]==0x1010);
+    assert(engine.shadow_state.reg_array[0x47]==0);
     Send(p,dma,0xe00,{1},false);
     assert(engine.draw_manager.draws==0);
     Send(p,dma,0xe00,{2},true);
     assert(engine.draw_manager.draws==1);
     assert(engine.draw_manager.indexed_draws==0);
     assert(engine.draw_manager.last_first==5 && engine.draw_manager.last_count==7);
+    // The full interpreter must read back the actual upload cursor values,
+    // not the default-zero registers left by the former shortcut.
+    Bind(p,dma,5,0x1050,0x45,0x270);
+    Send(p,dma,0xe0a,{1});
+    assert(engine.regs.reg_array[0x270]==0x1050+Program(0x45,0x270).size());
+    Bind(p,dma,6,0x1058,0x47,0x271);
+    Send(p,dma,0xe0c,{1});
+    assert(engine.regs.reg_array[0x271]==7);
+    // Shadow Replay applies the saved pointer, not a malformed live
+    // argument. Its code-bank cursor and readable Maxwell register agree.
+    Send(p,dma,0x49,{0});
+    Send(p,dma,0x45,{0x1028});
+    Send(p,dma,0x49,{3});
+    Send(p,dma,0x45,{0x7fff});
+    assert(engine.regs.reg_array[0x45]==0x1028);
+    Send(p,dma,0x49,{0});
     // MME_DMA_READ writes shared 0xC00 DRAM from an authenticated guest span.
     Send(p,dma,0x154,{0});
     Send(p,dma,0x155,{0x1000});
@@ -409,5 +432,6 @@ int main() {
               "noncanonical_va_reject=1 low_engine_method=1 no_recursive_mme=1 "
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
               "shadow_replay_dma=1 shadow_replay_transition=1 "
+              "upload_cursor_readback=1 upload_cursor_shadow_replay=1 "
               "bad_read=1 ns1_preserved=1");
 }
