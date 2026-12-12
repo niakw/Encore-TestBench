@@ -441,6 +441,10 @@ def main():
         # adapters remain mocked and MUST NOT count as NS2 gameplay.
         check("ns2-qmd3-host-vulkan-fence",
               ["python3","-B",str(engine/"tools/ns2/check_native_qmd3_joined_vulkan_host.py")],240)
+        # Native graphics: real ISA probe -> physical AL2P/ALD/AST lowering.
+        # Reject unknown addressing modes rather than hiding shader failures.
+        check("ns2-ampere-physical-attributes",
+              ["python3","-B",str(engine/"tools/ns2/check_ampere_physical_attributes_host.py")],180)
         for name,script in [
            ("mkw-a64-compile","tools/check-native-a64-default-phases-host.py"),
            ("mkw-fault-boundary","tools/check-ps5-guest-fault-recovery.py"),
@@ -468,6 +472,7 @@ def main():
             "negative-reject-split-method-detected",
             "negative-drop-compute-first-cause-detected",
             "ns2-qmd3-host-vulkan-fence",
+            "ns2-ampere-physical-attributes",
             "native-3d-puller-execute",
             "negative-legacy-3d-mme-upload-detected",
             "negative-visible-mme-code-cursor-detected",
