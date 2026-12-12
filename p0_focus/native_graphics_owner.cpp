@@ -353,6 +353,15 @@ int main() {
     dma.memory_manager.mapped_words=4096;
     Send(clipped_dram,dma,0x156,{0xbff});
     Send(clipped_dram,dma,0x200,{0x1001});
+    // One bounded diagnostic distinguishes a fixture mapping/precondition
+    // failure from a bad production MME DMA cap; never weaken assertions.
+    std::fprintf(stderr,
+        "P0_MME_DMA_BOUNDARY hi=%x lo=%x ram=%x count=%x mapped_words=%zu mapped=%u mode=%u\\n",
+        engine.regs.reg_array[0x154],engine.regs.reg_array[0x155],
+        engine.regs.reg_array[0x156],engine.regs.reg_array[0x200],
+        dma.memory_manager.mapped_words,
+        unsigned(dma.memory_manager.IsFullyMappedRange(0x1000,0x4000)),
+        unsigned(engine.shadow_state.shadow_ram_control));
     Send(clipped_dram,dma,0xe00,{1});
     dma.memory_manager.mapped_words=4;
     assert(!clipped_dram.native_3d_failed &&
