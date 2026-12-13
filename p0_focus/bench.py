@@ -296,6 +296,19 @@ def main():
             report["checks"].append(dict(
                 name="native-3d-long-staged-mme-atomic-budget",ok=False,
                 error="selected vendor missing bounded MME staging witness"))
+        # FC27's black 3D world still has real bindless Phi rejects.
+        # Compile the exact production SameHandleExpression and handle-word
+        # transform; accept only identities proved for all input bits, and
+        # verify that distinct source bits or CBUF indices remain rejected.
+        # This is source proof, never an assertion of correct PS5 pixels.
+        phi_masks=engine/"vendor/tests/fc27_handle_phi_effective_mask_host.py"
+        if phi_masks.is_file():
+            check("fc27-selected-phi-effective-mask-equivalence",
+                  [sys.executable,"-B",str(phi_masks)],150)
+        else:
+            report["checks"].append(dict(
+                name="fc27-selected-phi-effective-mask-equivalence",ok=False,
+                error="selected vendor missing exact effective-mask Phi witness"))
         # Host-compile the selected post-console FC27 shader Phi owner, not a
         # hand-transcribed helper. Its identity loops were absent from the
         # vendor embedded in the last PS5 build; no visual success is claimed.
