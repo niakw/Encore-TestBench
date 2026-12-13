@@ -283,6 +283,19 @@ def main():
         if check("native-3d-puller-compile",
                  ["g++",*flags,"-I"+str(active),str(graphics),"-o",str(graphics_exe)],180):
             check("native-3d-puller-execute",[str(graphics_exe)],25)
+        # The previous real DKB/Pokopia PS5 crash is consistent with the
+        # 65,536-method staged MME ceiling. Run the exact newly selected vendor
+        # TU104 interpreter + atomic staging owner on a >64K guest-style loop,
+        # including a late rejected output and a legacy 64K negative mutant.
+        # This remains source/host evidence, NEVER proof of PS5 gameplay.
+        staging_budget=engine/"vendor/tests/ns2_mme_staging_budget_host.py"
+        if staging_budget.is_file():
+            check("native-3d-long-staged-mme-atomic-budget",
+                  [sys.executable,"-B",str(staging_budget)],150)
+        else:
+            report["checks"].append(dict(
+                name="native-3d-long-staged-mme-atomic-budget",ok=False,
+                error="selected vendor missing bounded MME staging witness"))
         # Host-compile the selected post-console FC27 shader Phi owner, not a
         # hand-transcribed helper. Its identity loops were absent from the
         # vendor embedded in the last PS5 build; no visual success is claimed.
