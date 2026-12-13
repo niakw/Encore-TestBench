@@ -21,7 +21,7 @@ TARGETS = {
     "mkw": ("0400c3f00006e000", "guest A64 thread and JIT target"),
     "fc27": ("0100c49025d3e000", "shader translation and world-versus-HUD image"),
 }
-KV = re.compile(r"(?:^| )([a-z_]+)=([^ ]+)")
+KV = re.compile(r"(?:^| )([a-z_][a-z_0-9]*)=([^ ]+)")
 HEX = re.compile(r"^[0-9a-f]{40}$")
 TITLE = re.compile(r"^[0-9a-f]{16}$")
 # Shipping Puller fatal format. The diagnostic precedes "macro=" and may
