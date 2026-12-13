@@ -133,6 +133,11 @@ def main():
         report["engine_sha"]=sha["stdout"].strip()
         report["vendor_sha"]=vendor["stdout"].strip()
         active=engine/"vendor/encore-active/eden/src"
+        # P0 Pokopia/DKB: the shipping TU104 Puller MUST reconstruct
+        # the frozen G20 NS1/NS2 owner. Fail if a new vendor revision
+        # bypasses the reviewed historical parity, even when shader probes pass.
+        check("gpu-g20-owner-parity",
+              [sys.executable,"-B",str(engine/"tools/check-maintained-guest-gpu-sync.py")],60)
         # Run the source-extracted Maxwell algebraic folding oracle through the
         # exact gitlink selected above. This also covers the prior AND32
         # witness; the actual game shader output remains NOT TESTED.
