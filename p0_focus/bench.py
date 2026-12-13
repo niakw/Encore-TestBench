@@ -322,6 +322,18 @@ def main():
             report["checks"].append(dict(
                 name="fc27-selected-first-use-build-accounting",ok=False,
                 error="selected vendor missing exact graphics+compute first-use owner fixture"))
+        # A GPU FIFO callback can finish a cold pipeline before the queued
+        # shader worker wakes. Replay the exact selected native callbacks
+        # after pipeline teardown with AddressSanitizer, including unsafe
+        # original callbacks as negative controls. Host-only, not PS5 FPS.
+        lifetime_script=engine/"vendor/tests/ps5_pipeline_queued_callback_lifetime_host.py"
+        if lifetime_script.is_file():
+            check("fc27-selected-queued-pipeline-lifetime-asan",
+                  [sys.executable,"-B",str(lifetime_script)],150)
+        else:
+            report["checks"].append(dict(
+                name="fc27-selected-queued-pipeline-lifetime-asan",ok=False,
+                error="selected vendor missing post-destruction Vulkan queue oracle"))
         # Host-compile the selected post-console FC27 shader Phi owner, not a
         # hand-transcribed helper. Its identity loops were absent from the
         # vendor embedded in the last PS5 build; no visual success is claimed.
@@ -823,6 +835,7 @@ def main():
             "fc27":("fc27-shader-retry","fc27-compute-retry",
                     "fc27-selected-phi-effective-mask-equivalence",
                     "fc27-selected-first-use-build-accounting",
+                    "fc27-selected-queued-pipeline-lifetime-asan",
                     "fc27-selected-or-xor-source-compile",
                     "fc27-selected-and-source-compile",
                     "fc27-selected-contextual-zero-source-compile",
