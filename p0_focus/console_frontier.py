@@ -159,17 +159,87 @@ def classify(raw):
             "source_shas":known_shas,
             "frontier":frontier,
         }
-    # The heap stream does not associate these shader keys with a Title ID.
+    # Individual shader/draw lines have no Title ID, but each Vulkan session
+    # supplies a unique per-title cache marker AND a source SHA. Join only
+    # when BOTH match canonical session-boundary receipts. Otherwise leave
+    # the observations UNATTRIBUTED, never as inferred gameplay success.
     lines=raw.get("heap.log","").splitlines()
-    misses=[line for line in lines if "EDEN_VULKAN_SHADER_MISS " in line]
-    failures=[line for line in misses if "success=0 " in line]
-    reasons=[line for line in lines if "EDEN_VULKAN_SHADER_REJECT " in line]
+    misses=[line for line in lines if line.startswith("EDEN_VULKAN_SHADER_MISS ")]
+    failures=[line for line in misses if fields(line).get("success")=="0"]
+    reasons=[line for line in lines if line.startswith("EDEN_VULKAN_SHADER_REJECT ")]
+    unattributed_misses=len(misses)
+    unattributed_failures=len(failures)
+    unattributed_reasons=len(reasons)
+    sections=[]
+    section=None
+    for line in lines:
+        if line.startswith("EDEN_STAGE ") and "phase=session_start" in line:
+            if section is not None: sections.append(section)
+            section=[]
+        if section is not None: section.append(line)
+    if section is not None: sections.append(section)
+    for section in sections:
+        markers=[fields(line).get("title","").lower() for line in section
+                 if line.startswith("EDEN_PS5_SHADER_CACHE_DISK ")]
+        sources=[fields(line).get("source_sha","").lower() for line in section
+                 if line.startswith("EDEN_SESSION_SOURCE ")]
+        if len(markers)!=1 or len(sources)!=1: continue
+        title,sha=markers[0],sources[0]
+        if title not in ids or not HEX.fullmatch(sha): continue
+        known={value for (tid,_),session in sessions.items()
+               if tid==title for value in session["sha"]}
+        if known!={sha}: continue
+        name=next(name for name,(tid,_) in TARGETS.items() if tid==title)
+        section_misses=[line for line in section
+                        if line.startswith("EDEN_VULKAN_SHADER_MISS ")]
+        section_failed=[line for line in section_misses
+                        if fields(line).get("success")=="0"]
+        section_reasons=[line for line in section
+                         if line.startswith("EDEN_VULKAN_SHADER_REJECT ")]
+        no_pipeline=sum(int(fields(line).get("window","0"))
+                        for line in section
+                        if line.startswith("EDEN_FRAME_DRAW_DROP ") and
+                           fields(line).get("reason")=="no_pipeline")
+        frame_bins=[fields(line) for line in section
+                    if line.startswith("EDEN_VULKAN_FRAME ")]
+        late50=sum(int(frame.get("late50","0")) for frame in frame_bins)
+        late500=sum(int(frame.get("late500","0")) for frame in frame_bins)
+        worst=max((float(frame.get("worst_ms","0")) for frame in frame_bins),
+                  default=0.0)
+        failed_keys={fields(line).get("key")
+                     for line in section_failed if fields(line).get("key")}
+        reasons_by_cause={}
+        for line in section_reasons:
+            cause=line.split(" what=",1)[-1] if " what=" in line else "UNKNOWN"
+            reasons_by_cause[cause]=reasons_by_cause.get(cause,0)+1
+        results[name]["renderer"]={
+            "shader_miss_attempts":len(section_misses),
+            "failed_shader_attempts":len(section_failed),
+            "failed_shader_keys":len(failed_keys),
+            "shader_rejections_by_cause":reasons_by_cause,
+            "no_pipeline_draw_drops":no_pipeline,
+            "frame_windows":len(frame_bins),
+            "late50_frames":late50,
+            "late500_frames":late500,
+            "worst_frame_ms":round(worst,3)}
+        unattributed_misses-=len(section_misses)
+        unattributed_failures-=len(section_failed)
+        unattributed_reasons-=len(section_reasons)
+        # Rejected shader translation + actual dropped draws is a product
+        # failure even when no fatal exception was thrown by the emulator.
+        if results[name]["status"]=="NO_FATAL_UNQUALIFIED":
+            if section_failed and no_pipeline:
+                results[name]["status"]="FAIL"
+                results[name]["first_missing"]="shader_translation_and_pipeline"
+                results[name]["failure_kinds"].append("SHADER_PIPELINE_FAILURE")
+            elif section_failed or no_pipeline:
+                results[name]["status"]="RENDER_UNQUALIFIED"
     return {"schema":1,"scope":"PS5 console receipts (not visual gameplay)",
             "gameplay":"NOT_QUALIFIED_BY_LOGS",
             "results":results,
-            "shader_failures_unattributed":len(failures),
-            "shader_miss_attempts_unattributed":len(misses),
-            "shader_rejection_reasons_unattributed":len(reasons)}
+            "shader_failures_unattributed":unattributed_failures,
+            "shader_miss_attempts_unattributed":unattributed_misses,
+            "shader_rejection_reasons_unattributed":unattributed_reasons}
 
 def selftest():
     s1="a"*40
@@ -248,6 +318,29 @@ def selftest():
     assert details["results"]["dkb"]["status"]=="FAIL"
     assert details["results"]["dkb"]["mme_rejections"]==[]
     assert details["results"]["mkw"]["mme_rejections"]==[]
+    # Heap evidence must be matched by title and source, not a loose key.
+    real_heap=("EDEN_STAGE backend=Vulkan phase=session_start mono_ns=100\n"
+               "EDEN_SESSION_SOURCE source_sha="+s1+"\n"
+               "EDEN_PS5_SHADER_CACHE_DISK title=0100C49025D3E000 stage=before\n"
+               "EDEN_VULKAN_SHADER_MISS kind=graphics key=1234 retry=0 success=0 cpu_ns=11\n"
+               "EDEN_VULKAN_SHADER_REJECT kind=graphics key=1234 what=Distinct bindless handle phi arms is not implemented\n"
+               "EDEN_FRAME_DRAW_DROP frame=7 reason=no_pipeline window=27 scope=existing_gpu_counters\n"
+               "EDEN_VULKAN_FRAME frames=5 seconds=5.0 fps=1.0 worst_ms=1200.0 late50=3 late500=1\n")
+    fc_boundary=("EDEN_SESSION_BOUNDARY_V1 sha="+s1+
+                 " title=0100c49025d3e000 attempt=4 phase=title_resolved gpu_completed=0\n")
+    scoped=classify({"session-boundaries.log":fc_boundary,
+                     "session-failures.log":"","heap.log":real_heap})
+    fc=scoped["results"]["fc27"]
+    assert fc["status"]=="FAIL" and fc["first_missing"]=="shader_translation_and_pipeline"
+    assert fc["failure_kinds"]==["SHADER_PIPELINE_FAILURE"]
+    assert fc["renderer"]["failed_shader_keys"]==1
+    assert fc["renderer"]["no_pipeline_draw_drops"]==27
+    assert fc["renderer"]["late500_frames"]==1
+    assert scoped["shader_failures_unattributed"]==0
+    mismatched=classify({"session-boundaries.log":fc_boundary,
+        "session-failures.log":"","heap.log":real_heap.replace(s1,"b"*40)})
+    assert mismatched["results"]["fc27"]["status"]=="NO_FATAL_UNQUALIFIED"
+    assert mismatched["shader_failures_unattributed"]==1
     print("P0_CONSOLE_FRONTIER_SELFTEST_PASS attempts=1 title_isolation=1 "
           "mme=1 mme_detail=1 emitted_register=1 pc4=1 pc4_unscoped=1 "
           "not_gameplay=1 no_shader_misattribution=1")
