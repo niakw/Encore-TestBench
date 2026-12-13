@@ -1,5 +1,9 @@
 # Coverage contract
 
+## FC27 SelectU32 / Phi loop — verified P0 host receipt (2026-12-13)
+
+[Focused P0 run #49083222536](https://github.com/niakw/Encore-TestBench/actions/runs/49083222536) passed using TestBench `e361a4dc`, selected engine `fef7f9c2` and selected vendor `9150a5ab` (all identities recovered from actual CI checkout logs, not inferred from later branch heads). The real selected C++ shader `IsUnchangedPhiBackedge` helper and masked Phi helper compiled and executed; **`negative-fc27-phi DETECTED`** and **`negative-fc27-select-phi DETECTED`** prove both counterfactuals fail instead of silently passing. The selected fixture in `p0_focus/fc27_phi_backedge.cpp` is compared byte-for-byte to the vendor-owned fixture. The same run passed G20 Puller parity, MME and MKW host boundaries, masked clear SPIR-V, and FC27 pipeline diagnostics. **P0_HOST_CHECKS PASS PS5_GAMEPLAY=NOT_TESTED**. FC27, DKB, Pokopia and MKW only achieved `HOST_COMPONENTS_PASS_NOT_GAMEPLAY`; Z-A had no new guest playback. This repair can eliminate a mathematically neutral `SelectU32(cond,Phi,Phi)` false cycle, but the **19 historical FC27 cyclic shader keys** have not been replayed from guest instruction bytes; the actual stadium/3D picture, native FPS and boot of NS2 games are not certified. **0 newly certified PS5 gameplay fixes**. No PS5 build or game reinstall. This is a persistent coverage record, not another host run.
+
 The manifest executes maintained tests from the checked-out engine/vendor; it contains no emulator implementation. Evidence is intentionally conservative.
 
 | Format | Initial evidence target | Missing qualification |
