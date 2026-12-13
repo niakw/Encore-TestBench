@@ -309,6 +309,19 @@ def main():
             report["checks"].append(dict(
                 name="fc27-selected-phi-effective-mask-equivalence",ok=False,
                 error="selected vendor missing exact effective-mask Phi witness"))
+        # The R457 FC27 4.3-second cold-build tail can overlap Vulkan GPU
+        # and shader workers. Count actual graphics+compute build completion,
+        # even if the FIFO GPU worker steals RunBuild before a queued worker.
+        # Test compiled selected C++ and the legacy early-decrement mutant.
+        # This is NOT a native PS5 frame-time benchmark.
+        first_use_budget=engine/"vendor/tests/ps5_pipeline_first_use_completion_host.py"
+        if first_use_budget.is_file():
+            check("fc27-selected-first-use-build-accounting",
+                  [sys.executable,"-B",str(first_use_budget)],150)
+        else:
+            report["checks"].append(dict(
+                name="fc27-selected-first-use-build-accounting",ok=False,
+                error="selected vendor missing exact graphics+compute first-use owner fixture"))
         # Host-compile the selected post-console FC27 shader Phi owner, not a
         # hand-transcribed helper. Its identity loops were absent from the
         # vendor embedded in the last PS5 build; no visual success is claimed.
@@ -808,6 +821,8 @@ def main():
             "mkw":("mkw-a64-compile","mkw-fault-boundary",
                    "mkw-callsite-clangpp-execute","mkw-callsite-gpp-execute"),
             "fc27":("fc27-shader-retry","fc27-compute-retry",
+                    "fc27-selected-phi-effective-mask-equivalence",
+                    "fc27-selected-first-use-build-accounting",
                     "fc27-selected-or-xor-source-compile",
                     "fc27-selected-and-source-compile",
                     "fc27-selected-contextual-zero-source-compile",
