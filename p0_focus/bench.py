@@ -297,6 +297,10 @@ def main():
             phi_method=texture.split(phi_start,1)[1].split(phi_end,1)[0]
             phi_method=phi_start+phi_method
             phi_template=Path(__file__).with_name("fc27_phi_backedge.cpp").read_text()
+            # This P0 witness must be identical to the validated vendor fixture;
+            # otherwise a stale bench can falsely qualify different shader IR.
+            assert phi_template == (engine/"vendor/tests/fixtures/fc27_phi_backedge_owner.cpp").read_text(), (
+                "P0 Phi oracle drift from selected vendor fixture")
             assert phi_template.count("__PRODUCTION_PHI_BACKEDGE__")==1
             phi_real=phi_template.replace("__PRODUCTION_PHI_BACKEDGE__",phi_method)
             phi_src=out/"fc27-phi-native.cpp"
@@ -326,6 +330,33 @@ def main():
                         ok=detected,expected_failure=True,
                         exit_code=bad["exit_code"],stderr=bad["stderr"][-400:]))
                     print("negative-fc27-phi",
+                          "DETECTED" if detected else "MISSED",flush=True)
+            # Counterfactual of the new FC27 repair: remove only the
+            # branch-identical SelectU32 case from the ACTUAL extracted
+            # function. The changing-arm negatives in the fixture must still
+            # pass while the lost neutral loop identity yields exit 17.
+            select_start="        case IR::Opcode::SelectU32: {"
+            select_end="        case IR::Opcode::IMul32:"
+            if phi_real.count(select_start)!=1:
+                report["checks"].append(dict(
+                    name="negative-fc27-select-phi-regression",ok=False,
+                    error="selected source missing exact SelectU32 backedge case"))
+            else:
+                start=phi_real.index(select_start)
+                stop=phi_real.index(select_end,start)
+                bad_select=out/"fc27-select-phi-neg.cpp"
+                bad_select.write_text(phi_real[:start]+phi_real[stop:])
+                bad_exe=out/"fc27-select-phi-neg"
+                if check("negative-fc27-select-phi-compile",
+                         ["g++",*flags,"-o",str(bad_exe),str(bad_select)],90):
+                    bad=run([str(bad_exe)],timeout=10,cwd=engine)
+                    detected=bad["exit_code"]==17 and (
+                        "P0_FC27_PHI_INVARIANT_REGRESSION" in bad["stderr"])
+                    report["checks"].append(dict(
+                        name="negative-fc27-select-phi-regression",
+                        ok=detected,expected_failure=True,
+                        exit_code=bad["exit_code"],stderr=bad["stderr"][-400:]))
+                    print("negative-fc27-select-phi",
                           "DETECTED" if detected else "MISSED",flush=True)
         # Counterfactual: restore the historical NS1 Maxwell method
         # routing only for macro-emitted native C797 uploads.

@@ -29,6 +29,10 @@ struct Value {
     IR::Type Type() const { return IR::Type::U32; }
     u32 U32() const { assert(literal); return immediate; }
     Value Resolve() const { return *this; }
+    bool operator==(const Value& rhs) const {
+        return literal == rhs.literal &&
+               (literal ? immediate == rhs.immediate : inst == rhs.inst);
+    }
 };
 struct Inst {
     Opcode opcode{};
@@ -74,6 +78,20 @@ int main() {
     valid &= witness(Opcode::ShiftRightArithmetic32, self, one, false);
     Inst unrelated{Opcode::Phi, {zero}};
     valid &= !IsUnchangedPhiBackedge(Value::From(unrelated), &phi);
+    // Regression: a branch-identical select is mathematically the same
+    // loop value; a changing arm or a common non-Phi arm is NOT.
+    Inst condition{Opcode::ConditionRef,{zero}};
+    Inst same{Opcode::SelectU32,
+              {Value::From(condition), self, self}};
+    valid &= IsUnchangedPhiBackedge(Value::From(same), &phi);
+    Inst nested{Opcode::BitwiseAnd32,{Value::From(same), all}};
+    valid &= IsUnchangedPhiBackedge(Value::From(nested), &phi);
+    Inst changing{Opcode::SelectU32,
+                  {Value::From(condition), self, Value::From(unrelated)}};
+    valid &= !IsUnchangedPhiBackedge(Value::From(changing), &phi);
+    Inst other{Opcode::SelectU32,
+               {Value::From(condition), Value::From(unrelated), Value::From(unrelated)}};
+    valid &= !IsUnchangedPhiBackedge(Value::From(other), &phi);
     Inst cycle{Opcode::Identity, {}};
     cycle.args.push_back(Value::From(cycle));
     valid &= !IsUnchangedPhiBackedge(Value::From(cycle), &phi);
