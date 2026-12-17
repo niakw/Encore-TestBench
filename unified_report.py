@@ -197,7 +197,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--incoming",type=Path,required=True)
     p.add_argument("--job-result",required=True)
-    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics", "ns1-after-splash", "ns2-after-splash", "ns1-late-title", "p0-regression"), default="full")
+    p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics", "ns1-after-splash", "ns2-after-splash", "ns1-late-title", "ns1-pixelwheels", "p0-regression"), default="full")
     a=p.parse_args()
     focused=a.scope!="full"
     run,attempt,sha=(os.environ[k] for k in ("GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","GITHUB_SHA"))
@@ -240,7 +240,7 @@ def main():
         out[2] += (" — qualification VI2 NS2 uniquement (sans relecture des crashs NS1)"
                    if a.scope == "ns2-vi2" else
                    " — progression après entrée, trois images sur dix secondes (pas une certification de gameplay)"
-                   if a.scope == "p0-regression" else
+                   if a.scope in ("p0-regression", "ns1-pixelwheels") else
                    " — qualification graphique ciblée (rotation NS1/NS2, sans témoins déjà validés)")
         out[8:8] = ["> **PASS ciblé uniquement** : le statut global concerne les contrôles réellement sélectionnés. RADV, PS5 et tout contrôle hors périmètre restent NON TESTÉS ; ce n’est PAS une validation de l’audit intégral."]
     for k,s in suites.items():

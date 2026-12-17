@@ -1980,7 +1980,10 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # Two real Quake exits left only the VI/kernel owners.
                     # Sample the original process exactly once, at timeout;
                     # do not change game input, GPU flags, or the PASS oracle.
-                    shutdown_debug = input_probe == "menu-gameplay" and sustained
+                    # One bounded original-process stack for either authentic
+                    # menu-to-gameplay witness if shutdown stalls after capture.
+                    # Never attach to a generic or unrelated process.
+                    shutdown_debug = input_probe in ("menu-gameplay", "menu-four") and sustained
                     if shutdown_debug:
                         helper = work / "shutdown-debug.so"
                         build = subprocess.run(
