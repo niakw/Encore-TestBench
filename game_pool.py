@@ -206,6 +206,36 @@ def is_ns1_post_input_recovery(entry):
             and prior.get("ps5_validated") is False)
 
 
+def has_reviewed_sustained_host_pass(entry):
+    """Retire a bounded P0 replay only on a complete independent host receipt."""
+    proof = entry.get("post_input_observation")
+    if not isinstance(proof, dict) or proof.get("classification") != (
+            "SUSTAINED_HOST_SCENE_AFTER_REAL_INPUT_AND_CLEAN_EXIT"):
+        return False
+    source = proof.get("source_pair", {})
+    frames = proof.get("progress_frames")
+    if (entry.get("state") != "validated" or proof.get("status") != "PASS"
+            or entry.get("post_input_pending") is not False
+            or proof.get("full_gameplay") is not False
+            or proof.get("ps5_validated") is not False
+            or proof.get("clean_lifecycle") is not True
+            or any(type(proof.get(k)) is not int or proof[k] <= 0
+                   for k in ("run_id", "run_attempt", "artifact_id"))
+            or not isinstance(source, dict)
+            or any(not HEX40.fullmatch(source.get(k, "")) for k in ("engine", "vendor", "testbench"))
+            or proof.get("guest_sha256") != entry["validation"]["guest_sha256"]
+            or not HEX64.fullmatch(proof.get("result_tsv_sha256", ""))
+            or not isinstance(frames, list) or len(frames) != 3
+            or any(not isinstance(frame, str) or not HEX64.fullmatch(frame) for frame in frames)
+            or len(set(frames)) != 3 or frames[-1] != proof.get("frame_sha256")
+            or type(proof.get("post_input_duration_ms")) is not int
+            or proof["post_input_duration_ms"] < 10000
+            or type(proof.get("post_input_compositor_callbacks")) is not int
+            or proof["post_input_compositor_callbacks"] < 30):
+        raise ValueError(f"{entry['id']}: incomplete sustained host receipt")
+    return True
+
+
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
     if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns2-after-splash",
@@ -228,6 +258,8 @@ def select_scope_games(root, runnable, *, scope="full", rotation=0):
                 continue
             if entry["state"] == "validated":
                 require_validation(entry)
+                if has_reviewed_sustained_host_pass(entry):
+                    continue
             elif entry["state"] != "active":
                 raise ValueError("Unqualified P0 regression guest: " + gid)
             selected.append(game)

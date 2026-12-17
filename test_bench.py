@@ -2154,8 +2154,16 @@ class Gate(unittest.TestCase):
         games = json.loads((ROOT/"games.json").read_text())
         selected = select_scope_games(ROOT, games, scope="p0-regression")
         self.assertEqual([x["id"] for x in selected],
-                         ["ns1-quakespasmnx", "ns1-pixelwheels", "ns2-nces",
-                          "ns2-cavestory", "ns2-ringracers"])
+                         ["ns1-pixelwheels", "ns2-nces", "ns2-cavestory", "ns2-ringracers"])
+        from game_pool import has_reviewed_sustained_host_pass
+        import copy
+        quake = next(e for e in load_catalog(ROOT) if e.get("witness_id") == "ns1-quakespasmnx")
+        self.assertTrue(has_reviewed_sustained_host_pass(quake))
+        self.assertEqual(quake["state"], "validated")  # not graduated
+        broken = copy.deepcopy(quake)
+        broken["post_input_observation"]["clean_lifecycle"] = False
+        with self.assertRaisesRegex(ValueError, "incomplete sustained host receipt"):
+            has_reviewed_sustained_host_pass(broken)
         for game in selected:
             if game["generation"] == "NS2":
                 self.assertEqual(ns2_host_input_plan(game, "p0-regression"), ("gameplay-late", True))

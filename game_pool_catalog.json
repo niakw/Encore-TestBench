@@ -4521,9 +4521,9 @@
       "repo": "fgsfdsfgs/QuakespasmNX",
       "url": "https://github.com/fgsfdsfgs/QuakespasmNX",
       "state": "validated",
-      "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
+      "note": "Original public NRO and lawful independent shareware PAK authenticated. Bounded Linux post-input scene and clean exit reviewed in #50120155689; retain first-frame history and no PS5 claim.",
       "witness_id": "ns1-quakespasmnx",
-      "post_input_pending": true,
+      "post_input_pending": false,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-quakespasmnx",
@@ -4546,6 +4546,33 @@
         "asset_external_archive_sha256": "69f21c558f13842124a5dd1946df1df3699676ec4d78bfd22709c966b826bc92",
         "asset_external_member_sha256": "35a9c55e5e5a284a159ad2a62e0e8def23d829561fe2f54eb402dbc0a9a946af",
         "asset_external_target": "switch/quakespasm/id1/pak0.pak"
+      },
+      "post_input_observation": {
+        "run_id": 50120155689,
+        "run_attempt": 1,
+        "artifact_id": 17146414206,
+        "status": "PASS",
+        "classification": "SUSTAINED_HOST_SCENE_AFTER_REAL_INPUT_AND_CLEAN_EXIT",
+        "source_pair": {
+          "engine": "9639a31ea7c8e095e70b4bb3f1fd63901b134a6f",
+          "vendor": "10e372066152a5101134153848effcd38ceb6aee",
+          "testbench": "c426b2dbf402a647d03d31d55c1fe2fc6d04ce59"
+        },
+        "guest_sha256": "396df95540f449ae85ea21d5bd7700c99339bcf3d7bdfdd5f2b5f54562615eed",
+        "frame_sha256": "d6a8dd43ac4c0facc740f3e657f5aa23fd027261bbb3065c0be30968b7778e7e",
+        "progress_frames": [
+          "2303a21f5f8eee9916718d28bfa4a27e2e327822dd00e99c89df688cbb2233b2",
+          "f3e6d42117cd3ec4b6b1337996130193524a2ff79c6853f6f7061effc06df266",
+          "d6a8dd43ac4c0facc740f3e657f5aa23fd027261bbb3065c0be30968b7778e7e"
+        ],
+        "post_input_duration_ms": 10166,
+        "post_input_compositor_callbacks": 261,
+        "result_tsv_sha256": "4e7a8eec8cf910efc9ffeac01e31f7631fcc7a2ab0acde9d681909c0ede0f462",
+        "clean_lifecycle": true,
+        "first_image_remains_valid": true,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "limitations": "Three distinct post-input frames, visually reviewed 3D scene, normal exit in one execution. Earlier timeouts remain historical evidence; shutdown race not proven eliminated. Not 30-second gameplay graduation or PS5 proof."
       }
     },
     {
