@@ -167,10 +167,10 @@ class Gate(unittest.TestCase):
 
     def test_four_confirmation_race_menu_receipt(self):
         mock = "".join(
-            f"EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button=a\\n"
+            f"EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button=a\n"
             for i in range(1, 5))
         guest = "".join(
-            f"EDEN_HOST_GUEST_HID_EDGE buttons={1:016X} rising={1:016X} sample={i} wrote=true\\n"
+            f"EDEN_HOST_GUEST_HID_EDGE buttons={1:016X} rising={1:016X} sample={i} wrote=true\n"
             for i in range(1, 5))
         proof = ns2_host_pad_stimulus_receipt(mock, guest, profile="menu-four")
         self.assertEqual(proof["mock_read_steps"], [1, 2, 3, 4])
