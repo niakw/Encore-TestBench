@@ -514,14 +514,16 @@ def main():
                     report["checks"].append(dict(
                         name="negative-mme-fifoed-4096-regression",
                         ok=False,error=str(e)[:400]))
-        # Counterfactual: restore the old visible instruction-pointer
-        # auto-increment while leaving the private code RAM upload intact.
-        # This used to pass the MME upload checks but changed MME_READ of
-        # LOAD_MME_INSTRUCTION_PTR relative to Lichii and Eglantine.
-        stable_code_upload=(
-            '            if (!native_3d->PushCode(value))\\n'
-            '                fail("native MME upload outside code RAM");'
-        ).replace('\\n','\n')
+        # Counterfactual: remove the upstream-required visible cursor
+        # advancement from the ACTUAL native TU104 code-upload method.
+        # The updated P0 owner asserts exact post-upload cursor values,
+        # so the old PushCode-only implementation must fail execution,
+        # not merely fail compilation or a static string check.
+        stable_code_upload="""            if (!native_3d->PushCodeAndAdvanceGuestCursor(
+                    value, engine.regs.reg_array[MAXWELL3D_REG_INDEX(load_mme.instruction_ptr)]))
+                fail("native MME upload outside code RAM");"""
+        old_code_upload="""            if (!native_3d->PushCode(value))
+                fail("native MME upload outside code RAM");"""
         if real_graphics.count(stable_code_upload)!=1:
             report["checks"].append(dict(
                 name="negative-visible-mme-code-cursor-detected",ok=False,
@@ -529,17 +531,14 @@ def main():
         else:
             mutant=out/"visible-mme-code-cursor.cpp"
             mutant.write_text(real_graphics.replace(
-                stable_code_upload,
-                stable_code_upload+
-                '\n            ++engine.regs.reg_array[MAXWELL3D_REG_INDEX(load_mme.instruction_ptr)];',
-                1))
+                stable_code_upload,old_code_upload,1))
             negative_exe=out/"visible-mme-code-cursor"
             if check("negative-visible-mme-code-cursor-compile",
-                     ["g++",*flags,"-I"+str(active),
-                      str(mutant),"-o",str(negative_exe)],180):
+                     ["g++",*flags,"-I"+str(active),str(mutant),"-o",str(negative_exe)],180):
                 try:
                     negative=run([str(negative_exe)],timeout=25,cwd=engine)
-                    fail_detected=not negative["ok"]
+                    fail_detected=(not negative["ok"] and
+                                   "P0_NATIVE_MME_REPEATED_POINTER" in negative["stderr"])
                     report["checks"].append(dict(
                         name="negative-visible-mme-code-cursor-detected",
                         ok=fail_detected, expected_failure=True,
