@@ -2133,5 +2133,35 @@ class Gate(unittest.TestCase):
             self.assertIn(mapped[game["id"]]["state"],("active","validated"))
         self.assertEqual(len(CHECKS),5)
 
+    def test_p0_regression_scope_preserves_selected_witnesses(self):
+        games = json.loads((ROOT/"games.json").read_text())
+        selected = select_scope_games(ROOT, games, scope="p0-regression")
+        self.assertEqual([x["id"] for x in selected],
+                         ["ns1-quakespasmnx", "ns1-pixelwheels", "ns2-nces",
+                          "ns2-cavestory", "ns2-ringracers"])
+        for game in selected:
+            if game["generation"] == "NS2":
+                self.assertEqual(ns2_host_input_plan(game, "p0-regression"), ("gameplay-late", True))
+
+    def test_sustained_progression_rejects_bad_evidence(self):
+        from host_runtime import validate_progression
+        stderr = ("EDEN_HOST_FRAME stage=progress_sample index=1 frames=0 age_ms=0\n"
+                  "EDEN_HOST_FRAME stage=progress_sample index=2 frames=15 age_ms=5000\n"
+                  "EDEN_HOST_FRAME stage=progress_sample index=3 frames=30 age_ms=10000\n")
+        with patch("host_runtime.qualifies_frame", return_value=True):
+            self.assertEqual(validate_progression(stderr, [b"a", b"b", b"c"], b"c")["duration_ms"], 10000)
+            for log, images, final in (
+                (stderr.replace("age_ms=10000", "age_ms=9999"), [b"a", b"b", b"c"], b"c"),
+                (stderr.replace("frames=30", "frames=29"), [b"a", b"b", b"c"], b"c"),
+                (stderr, [b"a", b"a", b"c"], b"c"),
+                (stderr, [b"a", b"b", b"c"], b"d"),
+                (stderr, [b"a", b"b"], b"b"),
+            ):
+                with self.assertRaises(ValueError):
+                    validate_progression(log, images, final)
+        with patch("host_runtime.qualifies_frame", return_value=False):
+            with self.assertRaises(ValueError):
+                validate_progression(stderr, [b"a", b"b", b"c"], b"c")
+
 if __name__=="__main__":
     unittest.main()

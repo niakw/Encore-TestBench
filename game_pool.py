@@ -209,8 +209,31 @@ def is_ns1_post_input_recovery(entry):
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
     if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns2-after-splash",
-                      "ns1-gdx", "ns1-graphics", "ns1-after-splash", "ns1-late-title"):
+                      "ns1-gdx", "ns1-graphics", "ns1-after-splash", "ns1-late-title", "p0-regression"):
         raise ValueError("Invalid TestBench scope")
+    if scope == "p0-regression":
+        # Explicit causal replay, independent of routine first-image retirement.
+        cohort = ("ns1-quakespasmnx", "ns1-pixelwheels", "ns2-nces",
+                  "ns2-cavestory", "ns2-ringracers")
+        known = {e["witness_id"]: e for e in load_catalog(root) if e.get("witness_id")}
+        by_id = {game["id"]: game for game in runnable}
+        if len(by_id) != len(runnable):
+            raise ValueError("Duplicate executable fixture")
+        selected = []
+        for gid in cohort:
+            entry, game = known.get(gid), by_id.get(gid)
+            if not entry or not game or entry["generation"] != game.get("generation"):
+                raise ValueError("Missing authenticated P0 regression guest: " + gid)
+            if entry["state"] == "graduated":
+                continue
+            if entry["state"] == "validated":
+                require_validation(entry)
+            elif entry["state"] != "active":
+                raise ValueError("Unqualified P0 regression guest: " + gid)
+            selected.append(game)
+        if not selected:
+            raise ValueError("No unfinished P0 regression guests")
+        return selected
     if scope == "ns2-after-splash":
         # A reviewed NS2 first frame retires its graphical witness, not its
         # unfinished gameplay. The separate stage preserves the first proof.

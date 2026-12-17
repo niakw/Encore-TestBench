@@ -1771,10 +1771,29 @@ def _capture_nxlink_stdio(work):
             receiver.join(timeout=2)
 
 
+def validate_progression(stderr, images, final):
+    rows = re.findall(r"^EDEN_HOST_FRAME stage=progress_sample index=(\d+) frames=(\d+) age_ms=(\d+)$", stderr, re.MULTILINE)
+    if len(rows) != 3 or len(images) != 3:
+        raise ValueError("Missing three post-input progression samples")
+    points = [tuple(map(int, row)) for row in rows]
+    if ([p[0] for p in points] != [1, 2, 3] or points[0] != (1, 0, 0)
+            or points[1][1] < 1 or points[1][2] < 5000
+            or points[2][1] < max(30, points[1][1]+1)
+            or points[2][2] < max(10000, points[1][2]+1)):
+        raise ValueError("Insufficient post-input duration or compositor callbacks")
+    if any(not qualifies_frame(image) for image in images):
+        raise ValueError("Invalid or blank progression image")
+    hashes = [hashlib.sha256(image).hexdigest() for image in images]
+    if len(set(hashes)) != 3 or final != images[-1]:
+        raise ValueError("Repeated progression image or final image mismatch")
+    return {"post_input_compositor_callbacks": points[-1][1], "duration_ms": points[-1][2],
+            "frame_sha256": hashes, "qualification": "sustained visible host progression; actual game scene and PS5 remain unverified"}
+
+
 def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="2048",
                          guest_args=None, setup=None, expected_generation="NS1", timeout=90,
                          input_probe=False, capture_after_pad=False, nxlink_capture=False,
-                         host_players=1):
+                         host_players=1, sustained=False):
     if expected_generation not in ("NS1", "NS2"):
         raise ValueError("Invalid expected guest generation")
     if type(host_players) is not int or host_players not in (1, 2):
@@ -1788,6 +1807,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
         raise ValueError("Late NS2 gameplay probe requires an NS2 guest")
     if capture_after_pad and not input_probe:
         raise ValueError("Post-input capture requires real host PadRead stimulus")
+    if sustained and (samples != 1 or not capture_after_pad):
+        raise ValueError("Sustained capture requires one execution and actual input")
     if nxlink_capture and expected_generation != "NS1":
         raise ValueError("NXLink stderr diagnostic requires an NS1 NRO")
     if input_probe:
@@ -1881,7 +1902,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     if capture_after_pad:
                         # Native host waits for three actual PadRead emissions
                         # before even requesting the first qualified screenshot.
-                        command = 'export EDEN_HOST_CAPTURE_AFTER_PAD_STIMULUS=confirm; ' + command
+                        policy = "sustained" if sustained else "confirm"
+                        command = f'export EDEN_HOST_CAPTURE_AFTER_PAD_STIMULUS={policy}; ' + command
                     if expected_generation == "NS2":
                         helper = work/"no-core.so"
                         build = subprocess.run(
@@ -1912,6 +1934,14 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     case["process_generation"] = observed_process_generation(stderr_text)
                     validate_vulkan_frame(result.read_text(), stderr_text, guest_log.read_text(), pixels,
                                           expected_generation=expected_generation)
+                    if sustained:
+                        images = []
+                        for n in range(1, 4):
+                            progress = work / f"host-progress-{n}.ppm"
+                            if not progress.is_file() or progress.is_symlink() or progress.stat().st_size > 3_000_000:
+                                raise ValueError("Missing bounded progression screenshot")
+                            images.append(progress.read_bytes())
+                        case["sustained_progression"] = validate_progression(stderr_text, images, pixels)
                     if digest(launch_path) != before:
                         raise ValueError("Guest executable changed during Vulkan observation")
                 except subprocess.TimeoutExpired:
@@ -1941,6 +1971,14 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 f"runtime exit={exc.returncode}") from exc
                     raise
                 finally:
+                    if sustained:
+                        for n in range(1, 4):
+                            progress = work / f"host-progress-{n}.ppm"
+                            if progress.is_file() and not progress.is_symlink() and progress.stat().st_size <= 3_000_000:
+                                raw = progress.read_bytes()
+                                name = f"{case['id']}-progress-{n}.ppm"
+                                (out/name).write_bytes(raw)
+                                case.setdefault("progress_artifacts", []).append({"file": name, "sha256": hashlib.sha256(raw).hexdigest()})
                     # Keep completed raw NS2 pixels even when the guest hangs
                     # after a Vulkan readback. This is diagnostic evidence,
                     # NEVER a qualified screenshot or a PASS receipt.
@@ -2107,7 +2145,9 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                 "guest input consumption and gameplay not yet established")
         limitation = ("; no gameplay or PS5 proof" if expected_generation == "NS2"
                       else "; no gameplay, NS2 or PS5 proof")
-        case.update(status="PASS", reason=f"{title} {expected_generation}: {samples}/{samples} independent non-uniform Vulkan screenshots on Mesa software device, clean lifecycles; frame SHA-256="+", ".join(hashes)+limitation,
+        observed = ("three distinct post-input RGB frames over >=10s and >=30 compositor callbacks"
+                    if sustained else f"{samples}/{samples} independent non-uniform Vulkan screenshots")
+        case.update(status="PASS", reason=f"{title} {expected_generation}: {observed} on Mesa software device, clean lifecycles; frame SHA-256="+", ".join(hashes)+limitation,
                     seconds=round(time.monotonic()-started, 2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         case.update(status="TIMEOUT" if isinstance(exc, subprocess.TimeoutExpired) else "FAIL",

@@ -2,7 +2,7 @@ name: Encore TestBench — audit consolidé
 # The run label must expose whether this is a full campaign or a targeted
 # GPU/VI2 check; a targeted PASS is not a full-game qualification.
 run-name: >-
-  Encore TestBench — ${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-post-title]') && 'ns2-after-splash') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-late-title]') && 'ns1-late-title') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[after-splash]') && 'ns1-after-splash' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2')) || (github.event_name == 'push' && 'ns2-graphics') || 'ns2-graphics' }}
+  Encore TestBench — ${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[p0-regression]') && 'p0-regression') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-post-title]') && 'ns2-after-splash') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-late-title]') && 'ns1-late-title') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[after-splash]') && 'ns1-after-splash' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2')) || (github.event_name == 'push' && 'ns2-graphics') || 'ns2-graphics' }}
 on:
   push:
     branches: [main]
@@ -33,6 +33,7 @@ on:
           - ns1-graphics
           - ns1-after-splash
           - ns1-late-title
+          - p0-regression
         default: full
 env:
   # NCES post-title already has a reviewed TIMEOUT and no pending causal
@@ -43,14 +44,14 @@ env:
   # A cron run MUST NOT replay previously held/time-out guests just because
   # the default was full. Explicit workflow_dispatch full and [full-bench]
   # remain available for intentional whole-pool qualification.
-  AUDIT_SCOPE: ${{ inputs.scope || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-post-title]') && 'ns2-after-splash') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-late-title]') && 'ns1-late-title') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[after-splash]') && 'ns1-after-splash' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2')) || (github.event_name == 'push' && 'ns2-graphics') || 'ns2-graphics' }}
+  AUDIT_SCOPE: ${{ inputs.scope || (github.event_name == 'push' && contains(github.event.head_commit.message, '[p0-regression]') && 'p0-regression') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-post-title]') && 'ns2-after-splash') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-late-title]') && 'ns1-late-title') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[after-splash]') && 'ns1-after-splash' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2')) || (github.event_name == 'push' && 'ns2-graphics') || 'ns2-graphics' }}
 permissions:
   contents: read
 concurrency:
   # GitHub keeps only one pending run per group, even when cancel-in-progress
   # is false. Separate the already bounded P0 scopes so an NS2 follow-up
   # cannot silently cancel a queued SwitchGDX qualification (or vice versa).
-  group: encore-unified-audit-${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-post-title]') && 'ns2-after-splash') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-late-title]') && 'ns1-late-title') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[after-splash]') && 'ns1-after-splash' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2') || (github.event_name == 'push' && 'ns2-graphics') || 'ns2-graphics' }}
+  group: encore-unified-audit-${{ github.event_name == 'workflow_dispatch' && (inputs.scope || 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[p0-regression]') && 'p0-regression') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-bench]') && 'full') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns2-post-title]') && 'ns2-after-splash') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-late-title]') && 'ns1-late-title') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ns1-only]') && 'ns1-graphics' || contains(github.event.head_commit.message, '[after-splash]') && 'ns1-after-splash' || contains(github.event.head_commit.message, '[gdx-only]') && 'ns1-gdx') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[vi2-only]') && 'ns2-vi2') || (github.event_name == 'push' && 'ns2-graphics') || 'ns2-graphics' }}
   cancel-in-progress: false
 jobs:
   eligible_guest_scope:
@@ -94,7 +95,9 @@ jobs:
           print('SELECTED_SCOPE='+scope+' SELECTED_GAMES='+str(len(selected)))
           print('SELECTED_IDS='+','.join(g['id'] for g in selected))
           if not selected:
-              print('All earlier game proofs remain unchanged; no game run or native build.')
+              print('NOT_TESTED: no game run or native build; earlier evidence unchanged.')
+              if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' or scope == 'p0-regression':
+                  raise SystemExit('No eligible guest execution')
           with open(os.environ['GITHUB_OUTPUT'],'a') as output:
               output.write('eligible='+('true' if selected else 'false')+'\n')
           PY
@@ -180,7 +183,7 @@ jobs:
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD" ENCORE_TEST_VULKAN_BACKEND=Mesa-Lavapipe
           cases=()
-          if [ "$AUDIT_SCOPE" = ns2-graphics ] || [ "$AUDIT_SCOPE" = ns2-vi2 ] || [ "$AUDIT_SCOPE" = ns1-gdx ] || [ "$AUDIT_SCOPE" = ns1-graphics ] || [ "$AUDIT_SCOPE" = ns1-after-splash ] || [ "$AUDIT_SCOPE" = ns2-after-splash ] || [ "$AUDIT_SCOPE" = ns1-late-title ]; then
+          if [ "$AUDIT_SCOPE" = p0-regression ] || [ "$AUDIT_SCOPE" = ns2-graphics ] || [ "$AUDIT_SCOPE" = ns2-vi2 ] || [ "$AUDIT_SCOPE" = ns1-gdx ] || [ "$AUDIT_SCOPE" = ns1-graphics ] || [ "$AUDIT_SCOPE" = ns1-after-splash ] || [ "$AUDIT_SCOPE" = ns2-after-splash ] || [ "$AUDIT_SCOPE" = ns1-late-title ]; then
             cases=(--case boot-canonical-host-configure --case ns2-ampere-vulkan-semaphore --case ns2-gpfifo-coherent-resume --case gpu-vulkan-present-handoff --case ns2-vi2-present-order --case gpu-g20-owner-parity)
           fi
           python3 -B bench.py --engine engine --report audit-data/host/report.json "${cases[@]}" 2>&1 | tee -a audit-data/host/suite.log
@@ -338,7 +341,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 -B unified_report.py --scope "$AUDIT_SCOPE" --incoming incoming --job-result "$TEST_JOB_RESULT"
-          if [[ -f incoming/guest/guest-report.json ]]; then
+          if [[ "$AUDIT_SCOPE" != p0-regression && -f incoming/guest/guest-report.json ]]; then
             artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" --jq ".artifacts[] | select(.name == \"consolidated-audit-data-${GITHUB_RUN_ATTEMPT}\") | .id" || true)"
             if [[ "$artifact_id" =~ ^[0-9]+$ ]]; then
               python3 -B retire_passed.py --incoming incoming --catalog game_pool_catalog.json --games games.json --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --artifact-id "$artifact_id" --testbench-sha "$GITHUB_SHA"
