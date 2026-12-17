@@ -1383,6 +1383,7 @@ def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text, *, profile="confi
         "gameplay": {1: "a", 2: "up", 3: "right"},
         "menu-gameplay": {1: "a", 2: "a", 3: "a", 4: "up"},
         "menu-four": {1: "a", 2: "a", 3: "a", 4: "a"},
+        "menu-five": {1: "a", 2: "a", 3: "a", 4: "a", 5: "a"},
     }
     if profile not in expected:
         raise ValueError("Unreviewed host pad input profile")
@@ -1395,7 +1396,8 @@ def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text, *, profile="confi
         guest_log_text)
     if len({step for step, _ in mock}) != len(mock):
         raise ValueError("Duplicated mock pad stimulus step")
-    if len(mock) > len(expected[profile]) or len(published) > 4:
+    if len(mock) > len(expected[profile]) or len(published) > (
+            5 if profile == "menu-five" else 4):
         raise ValueError("Unbounded native pad input receipts")
     if any(int(step) not in expected[profile] or
            expected[profile][int(step)] != button
@@ -1850,7 +1852,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
     if host_players == 2 and expected_generation != "NS1":
         raise ValueError("Two-player fixture is not qualified for NS2")
     case["host_players"] = host_players
-    if input_probe in ("gameplay", "menu-gameplay", "menu-four") and expected_generation != "NS1":
+    if input_probe in ("gameplay", "menu-gameplay", "menu-four", "menu-five") and expected_generation != "NS1":
         raise ValueError("NS1 after-splash gameplay probe cannot alter NS2")
     if input_probe == "gameplay-late" and expected_generation != "NS2":
         raise ValueError("Late NS2 gameplay probe requires an NS2 guest")
@@ -1862,6 +1864,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
         raise ValueError("NXLink stderr diagnostic requires an NS1 NRO")
     if input_probe:
         case["host_pad_stimulus"] = (
+            "Five separated A confirmations through the original host PadRead"
+            if input_probe == "menu-five" else
             "Four separated A confirmations through the original host PadRead"
             if input_probe == "menu-four" else
             "Three separated A confirmations followed by held Up through host PadRead"
@@ -1948,7 +1952,9 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         # a late title-transition witness changes only timing.
                         mode = "confirm-late" if input_probe in ("late", "gameplay-late") else "confirm"
                         command = f'export EDEN_HOST_PAD_STIMULUS={mode}; ' + command
-                        if input_probe == "menu-four":
+                        if input_probe == "menu-five":
+                            command = 'export EDEN_HOST_PAD_GAMEPLAY=menu-five; ' + command
+                        elif input_probe == "menu-four":
                             command = 'export EDEN_HOST_PAD_GAMEPLAY=menu-four; ' + command
                         elif input_probe == "menu-gameplay":
                             command = 'export EDEN_HOST_PAD_GAMEPLAY=menu; ' + command
@@ -1983,7 +1989,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                     # One bounded original-process stack for either authentic
                     # menu-to-gameplay witness if shutdown stalls after capture.
                     # Never attach to a generic or unrelated process.
-                    shutdown_debug = input_probe in ("menu-gameplay", "menu-four") and sustained
+                    shutdown_debug = input_probe in (
+                        "menu-gameplay", "menu-four", "menu-five") and sustained
                     if shutdown_debug:
                         helper = work / "shutdown-debug.so"
                         build = subprocess.run(
@@ -2127,7 +2134,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 guest_log, b"EDEN_HOST_GUEST_HID_EDGE buttons=")
                             case["host_pad_input_path"] = ns2_host_pad_stimulus_receipt(
                                 mock_receipts, guest_receipts,
-                                profile="menu-four" if input_probe == "menu-four" else
+                                profile="menu-five" if input_probe == "menu-five" else
+                                "menu-four" if input_probe == "menu-four" else
                                 "menu-gameplay" if input_probe == "menu-gameplay" else
                                 "gameplay" if input_probe in ("gameplay", "gameplay-late") else "confirm")
                         except (OSError, ValueError) as error:
@@ -2211,12 +2219,21 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
             evidence = case.get("host_pad_input_path", {})
             menu_gameplay = input_probe == "menu-gameplay"
             menu_four = input_probe == "menu-four"
-            if evidence.get("mock_read_steps") != ([1, 2, 3, 4] if (menu_gameplay or menu_four) else [1, 2, 3]):
+            menu_five = input_probe == "menu-five"
+            expected_steps = ([1, 2, 3, 4, 5] if menu_five else
+                              [1, 2, 3, 4] if (menu_gameplay or menu_four) else
+                              [1, 2, 3])
+            if evidence.get("mock_read_steps") != expected_steps:
                 raise ValueError("Paired post-input capture lacks complete native PadRead sequence")
             published_edges = [int(edge["rising"], 16) for edge in evidence.get("guest_hid_edges", [])
                                if edge["first_applet_written"]]
             published = set(published_edges)
-            if menu_four:
+            if menu_five:
+                if published_edges != [0x1] * 5:
+                    raise ValueError("Five-confirmation capture lacks five distinct guest A edges")
+                required = {0x1}
+                description = "Host PadRead A/A/A/A/A and five guest NPad edges"
+            elif menu_four:
                 # Four separate guest-confirmed presses, not four callbacks
                 # observing the same held A or just one successful key.
                 if published_edges != [0x1, 0x1, 0x1, 0x1]:

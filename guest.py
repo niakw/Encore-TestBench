@@ -627,7 +627,7 @@ def main():
                                          host_players=game.get("host_players", 1),
                                          # Quake's original Solo -> New Game path needs
                                          # a second confirmation, and a third for a live game.
-                                         input_probe=("menu-four" if args.scope == "ns1-pixelwheels" else
+                                         input_probe=("menu-five" if args.scope == "ns1-pixelwheels" else
                                                       "menu-gameplay" if launch_args and game["id"] == "ns1-quakespasmnx" else
                                                       "gameplay" if args.scope in ("ns1-after-splash", "p0-regression") else
                                                       "late" if args.scope == "ns1-late-title" else

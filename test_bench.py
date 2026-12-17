@@ -182,6 +182,27 @@ class Gate(unittest.TestCase):
         with self.assertRaises(ValueError):
             ns2_host_pad_stimulus_receipt(mock, guest, profile="menu-gameplay")
 
+    def test_five_confirmation_original_vehicle_menu_receipt(self):
+        mock = "".join(
+            f"EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button=a\n"
+            for i in range(1, 6))
+        guest = "".join(
+            f"EDEN_HOST_GUEST_HID_EDGE buttons={1:016X} rising={1:016X} sample={i} wrote=true\n"
+            for i in range(1, 6))
+        result = ns2_host_pad_stimulus_receipt(mock, guest, profile="menu-five")
+        self.assertEqual(result["mock_read_steps"], [1, 2, 3, 4, 5])
+        self.assertEqual([int(edge["rising"], 16) for edge in result["guest_hid_edges"]],
+                         [1, 1, 1, 1, 1])
+        with self.assertRaisesRegex(ValueError, "Duplicated"):
+            ns2_host_pad_stimulus_receipt(mock + mock.splitlines(True)[0],
+                                         guest, profile="menu-five")
+        with self.assertRaises(ValueError):
+            ns2_host_pad_stimulus_receipt(mock, guest, profile="menu-four")
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            ns2_host_pad_stimulus_receipt(
+                mock.replace("step=5 button=a", "step=5 button=up"),
+                guest, profile="menu-five")
+
     def test_pixelwheels_scoped_post_input_witness_only(self):
         manifest = json.loads((ROOT / "games.json").read_text())
         selected = select_scope_games(ROOT, manifest, scope="ns1-pixelwheels")
