@@ -330,6 +330,18 @@ int main() {
     Send(repeated_pointers,dma,0x47,{0x80,5});
     Send(repeated_pointers,dma,0x48,{0x1010});
     Send(repeated_pointers,dma,0xe0a,{1});
+    // One bounded discriminator at the first pre-existing MME frontier:
+    // determine whether the failure is upload cursor/readback or actual
+    // emitted output before changing any runtime contract or assertion.
+    if (repeated_pointers.native_3d_failed ||
+        engine.regs.reg_array[0x45]!=0x1010 ||
+        engine.regs.reg_array[0x47]!=6 ||
+        engine.regs.reg_array[0x272]!=0xfacecafe)
+        std::fprintf(stderr,
+            "P0_NATIVE_MME_REPEATED_POINTER fired=%u ptr=%08x bind=%08x output=%08x expected=%08x\\n",
+            unsigned(repeated_pointers.native_3d_failed),
+            engine.regs.reg_array[0x45], engine.regs.reg_array[0x47],
+            engine.regs.reg_array[0x272], 0xfacecafeU);
     assert(!repeated_pointers.native_3d_failed &&
            engine.regs.reg_array[0x45]==0x1010 &&
            engine.regs.reg_array[0x47]==6 &&
