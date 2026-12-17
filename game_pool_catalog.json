@@ -1349,6 +1349,35 @@
         "scope": "Linux Vulkan screenshot and clean lifecycle; raw PPM and NRO SHA-256 verified; not guest gameplay or PS5 proof.",
         "full_gameplay": false,
         "ps5_validated": false
+      },
+      "note": "Original public release: five real A inputs reached a race; 545 host Vulkan compositions in 10.084s with distinct images and clean core destroy in run #50140695708. Retired from repeated Linux post-input regression; PS5 and longer gameplay unverified.",
+      "post_input_pending": false,
+      "post_input_observation": {
+        "run_id": 50140695708,
+        "run_attempt": 1,
+        "artifact_id": 17157680540,
+        "status": "PASS",
+        "classification": "SUSTAINED_HOST_SCENE_AFTER_REAL_INPUT_AND_CLEAN_EXIT",
+        "source_pair": {
+          "engine": "1a8a26a52ecd94dbf44cea06c83f399933121b54",
+          "vendor": "825fb9bc2dd079828256efae3d792b84f2f9ed68",
+          "testbench": "977be543998d556bef78bfdcff70dd5b4b52d648"
+        },
+        "guest_sha256": "e9d4d2579d62a50e5a563368ffab4306b0a3f717eb87c553762ca0fc9d5c3421",
+        "frame_sha256": "d5861f55896d517fbf91fa41ebf2774f229c7a99ce29125981dd9cd3000202b8",
+        "progress_frames": [
+          "3c6c54c5dcb78248dcff9464e75d1c06b2a2f4618fd8a536c82a50ba3b9d2f3d",
+          "cb2c8fedc0cc3d1dfb33575b70f35eb889ac6b96b0bb760ee1009d8085409417",
+          "d5861f55896d517fbf91fa41ebf2774f229c7a99ce29125981dd9cd3000202b8"
+        ],
+        "post_input_duration_ms": 10084,
+        "post_input_compositor_callbacks": 545,
+        "result_tsv_sha256": "c9e81f0d5be63599aa89dcdeddc81ff0726d6ef6b65af49497c97e9f154ca229",
+        "clean_lifecycle": true,
+        "first_image_remains_valid": true,
+        "full_gameplay": false,
+        "ps5_validated": false,
+        "limitations": "Visually reviewed native Pixel Wheels race on Linux: 6th place / lap 1 of 3, different circuit/vehicle positions after five authenticated HID A presses, continuous 10.084s compositor and clean shutdown. No user steering/braking, long-duration gameplay or PS5/RADV proof."
       }
     },
     {

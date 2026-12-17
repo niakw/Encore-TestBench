@@ -15,7 +15,7 @@ from radv import CHECKS
 from unified_report import complete_inventory,suite_status,jit_witness_status,exact_diagnostics,diagnostic_cases,syncpoint_evidence,focused_guest_ids
 from report_markdown import findings, location, runtime_frontier, scan_runtime_streams, bounded_capture, archive_runtime_streams
 from host_runtime import services_exefs, validate_exefs_receipt, classify_game_observation, GAME_PREFIX, lifecycle_receipt, validate_vulkan_frame, require_ns2_graph, NS2_GRAPH_OWNERS, NS2_GRAPH_REQUIRED_DEFINITIONS, ns2_gpu_image_boundary, ns2_gpu_draw_coverage, ns2_gpu_tic_resolution, ns2_unverified_capture_history, ns2_first_low_guest_read, ns2_host_pad_stimulus_receipt, read_host_input_receipts
-from game_pool import load_catalog, select_games, select_scope_games, is_ns1_post_input_recovery, require_proof, require_validation, RECEIPTS, GATES
+from game_pool import load_catalog, select_games, select_scope_games, is_ns1_post_input_recovery, has_reviewed_sustained_host_pass, require_proof, require_validation, RECEIPTS, GATES
 from retire_passed import retire_verified
 from frame_evidence import qualifies_frame
 from guest import guest_suite_status, prepare_external_game_asset, stage_verified_external_sd_nro, ns2_host_input_plan, map_guest_games, run_gpu_bounded
@@ -204,11 +204,15 @@ class Gate(unittest.TestCase):
                 guest, profile="menu-five")
 
     def test_pixelwheels_scoped_post_input_witness_only(self):
+        # The original five-confirmation run now has its independent visual
+        # review and clean core exit. It leaves P0 rotation without being
+        # misclassified as a PS5 or full-duration gameplay graduation.
         manifest = json.loads((ROOT / "games.json").read_text())
-        selected = select_scope_games(ROOT, manifest, scope="ns1-pixelwheels")
-        self.assertEqual([g["id"] for g in selected], ["ns1-pixelwheels"])
-        self.assertEqual(selected[0]["generation"], "NS1")
-        self.assertFalse(selected[0].get("diagnostic_hold", False))
+        entry = next(e for e in load_catalog(ROOT)
+                     if e.get("witness_id") == "ns1-pixelwheels")
+        self.assertTrue(has_reviewed_sustained_host_pass(entry))
+        with self.assertRaisesRegex(ValueError, "No unfinished Pixel Wheels post-input witness"):
+            select_scope_games(ROOT, manifest, scope="ns1-pixelwheels")
 
     def test_native_pad_guest_memory_proof_is_distinct_from_mock_read(self):
         mock = ("EDEN_HOST_PAD_STIMULUS stage=mock_read step=1 button=plus\n"
