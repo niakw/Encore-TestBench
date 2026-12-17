@@ -82,7 +82,52 @@ def snapshot_original_timeout(pgid, work):
         return
 
 
-def run_logged(args, cwd, out, err, timeout):
+def snapshot_shutdown_backtrace(pgid, work, binary):
+    """One bounded stack sample of our own still-live, exact executable."""
+    output = Path(work) / "original-timeout-backtrace.txt"
+    try:
+        # Only investigate the exit boundary that two runs have reproduced.
+        if "game_capture_shutdown\tPASS" not in (Path(work) / "result.tsv").read_text():
+            return
+        candidates = []
+        expected = Path(binary).resolve(strict=True)
+        for proc in Path("/proc").iterdir():
+            if not proc.name.isdecimal():
+                continue
+            try:
+                pid = int(proc.name)
+                if (os.getpgid(pid) == pgid and proc.stat().st_uid == os.getuid()
+                        and (proc / "exe").resolve(strict=True) == expected):
+                    candidates.append(pid)
+            except (OSError, ValueError):
+                continue
+        if len(candidates) != 1:
+            raise ValueError("No unique original runtime in the owned process group")
+        pid = candidates[0]
+        fd = os.pidfd_open(pid)
+        try:
+            signal.pidfd_send_signal(fd, 0)
+            if (os.getpgid(pid) != pgid or
+                    (Path("/proc") / str(pid) / "exe").resolve(strict=True) != expected):
+                raise ValueError("Original runtime identity changed")
+            with output.open("wb") as stream:
+                stream.write(b"scope=original-execution-only evidence=bounded-gdb-shutdown-stack\n")
+                stream.flush()
+                result = subprocess.run(
+                    ["gdb", "-nx", "-nh", "-batch", "-iex", "set auto-load off",
+                     "-iex", "set debuginfod enabled off", "-ex", "set pagination off",
+                     "-ex", f"attach {pid}", "-ex", "thread apply all bt 24",
+                     "-ex", "detach"],
+                    stdout=stream, stderr=subprocess.STDOUT, timeout=15, check=False)
+                stream.write(f"\nGDB_SHUTDOWN_STACK_EXIT {result.returncode}\n".encode())
+        finally:
+            os.close(fd)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        with output.open("ab") as stream:
+            stream.write(("Original shutdown stack unavailable: " + str(error)[:500] + "\n").encode())
+
+
+def run_logged(args, cwd, out, err, timeout, *, shutdown_debug_binary=None):
     with out.open("ab") as stdout, err.open("ab") as stderr:
         proc = subprocess.Popen(args, cwd=cwd, stdout=stdout, stderr=stderr,
                                 start_new_session=True,
@@ -95,6 +140,8 @@ def run_logged(args, cwd, out, err, timeout):
             # group's REAL guest threads. No ptrace and no replayed executable.
             if args and args[0] == "xvfb-run" and "encore-frame" in args:
                 snapshot_original_timeout(proc.pid, cwd)
+                if shutdown_debug_binary is not None:
+                    snapshot_shutdown_backtrace(proc.pid, cwd, shutdown_debug_binary)
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
             except ProcessLookupError:
@@ -1925,12 +1972,30 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         # Replacing the complete shell command here silently
                         # dropped EDEN_HOST_PAD_STIMULUS in all NS2 guests.
                         command = 'export LD_PRELOAD="$PWD/no-core.so"; ' + command
+                    # Two real Quake exits left only the VI/kernel owners.
+                    # Sample the original process exactly once, at timeout;
+                    # do not change game input, GPU flags, or the PASS oracle.
+                    shutdown_debug = input_probe == "menu-gameplay" and sustained
+                    if shutdown_debug:
+                        helper = work / "shutdown-debug.so"
+                        build = subprocess.run(
+                            ["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                             "-shared", "-fPIC", "-DENCORE_SHUTDOWN_DEBUG=1",
+                             str(Path(__file__).with_name("host_no_core.c")),
+                             "-o", str(helper)],
+                            capture_output=True, timeout=20)
+                        if build.returncode == 0 and helper.is_file():
+                            command = (f'export ENCORE_SHUTDOWN_DEBUG_PARENT={os.getpid()}; '
+                                       'export LD_PRELOAD="$PWD/shutdown-debug.so"; ' + command)
+                        # If the helper is unavailable the original run still
+                        # has its normal result; GDB may be permitted directly.
                     # The Xvfb wrapper can combine child streams. Redirect
                     # inside that wrapper to preserve strict lifecycle receipts.
                     with (_capture_nxlink_stdio(work) if nxlink_capture else nullcontext()):
                         run_logged(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24",
                                     "sh", "-c", command, "encore-frame", *args],
-                                   work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout)
+                                   work, work/"xvfb-stdout.log", work/"xvfb-stderr.log", timeout,
+                                   shutdown_debug_binary=binary if shutdown_debug else None)
                     image = work/"host-frame.ppm"
                     if not image.is_file() or image.is_symlink() or image.stat().st_size > 3_000_000:
                         raise ValueError("No bounded completed Vulkan screenshot")
@@ -2111,6 +2176,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                             "nxengine-debug.log": cave_debug,
                             "nxlink-stdio.log": work/"nxlink-stdio.log",
                             "original-timeout-threads.txt": work/"original-timeout-threads.txt",
+                            "original-timeout-backtrace.txt": work/"original-timeout-backtrace.txt",
                             "eden_log.txt": guest_log,
                             "eden_log.txt.old": guest_log.with_name("eden_log.txt.old"),
                             "xvfb-stdout.log": work/"xvfb-stdout.log",
