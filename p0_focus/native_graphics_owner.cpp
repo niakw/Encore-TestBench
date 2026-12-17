@@ -99,6 +99,9 @@ struct Maxwell3D {
 }
 #define MAXWELL3D_REG_INDEX(field) Tegra::Engines::Maxwell3D::Regs::RegisterOf(#field)
 
+namespace VideoCommon {
+enum class CacheType { QueryCache };
+}
 namespace Tegra {
 struct Payload { Engines::Maxwell3D maxwell_3d{}; };
 struct ChannelState { Payload* payload{}; bool native=true; };
@@ -118,10 +121,37 @@ struct FakeGpuMemory {
         const auto* src=reinterpret_cast<const unsigned char*>(words.data());
         std::memcpy(output,src+(address-0x1000),bytes);
     }
+    bool IsMemoryDirty(GPUVAddr,std::size_t,VideoCommon::CacheType) const {
+        // This fixture's CBUF span contains no pending query report;
+        // the production Puller still executes its query-dirty predicate.
+        return false;
+    }
+    void FlushRegion(GPUVAddr,std::size_t,VideoCommon::CacheType) {
+        throw std::runtime_error("unexpected query cache flush in CBUF fixture");
+    }
+};
+struct FakeRasterizer {
+    void ReleaseFences(bool) {
+        throw std::runtime_error("unexpected dirty query fence in CBUF fixture");
+    }
+};
+struct FakeRenderer {
+    FakeRasterizer rasterizer;
+    FakeRasterizer* ReadRasterizer(){return &rasterizer;}
+};
+struct FakeGpu {
+    FakeRenderer renderer;
+    FakeRenderer& Renderer(){return renderer;}
+};
+struct FakeSystem {
+    int legacy{};
+    FakeGpu gpu;
+    operator int&(){return legacy;}
+    FakeGpu& GPU(){return gpu;}
 };
 struct DmaPusher {
     ChannelState channel_state{};
-    int system{};
+    FakeSystem system{};
     FakeGpuMemory memory_manager{};
     [[noreturn]] void FailNativeSubmission(const char* reason) {
         throw std::runtime_error(reason);
