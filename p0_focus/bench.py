@@ -339,7 +339,11 @@ def main():
         # vendor embedded in the last PS5 build; no visual success is claimed.
         texture_path=active/"shader_recompiler/ir_opt/texture_pass.cpp"
         texture=texture_path.read_text()
-        phi_start="bool IsUnchangedPhiBackedge(IR::Value incoming, const IR::Inst* phi) {"
+        # The selected owner calls SkipMaskedPhiIdentityAlias before its
+        # definition. Extract its actual forward declaration too, exactly
+        # as vendor/tests/fc27_phi_select_identity_host.py does.
+        phi_start=("const IR::Inst* SkipMaskedPhiIdentityAlias(IR::Value value);\n"
+                   "bool IsUnchangedPhiBackedge(IR::Value incoming, const IR::Inst* phi) {")
         phi_end="\nstd::optional<ConstBufferAddr> TryGetConstBuffer("
         if texture.count(phi_start)!=1 or texture[texture.index(phi_start):].count(phi_end)!=1:
             report["checks"].append(dict(name="fc27-native-phi-owner-drift",
