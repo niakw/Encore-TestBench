@@ -148,6 +148,23 @@ class Gate(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected"):
             ns2_host_pad_stimulus_receipt(mock, guest, profile="confirm")
 
+    def test_menu_gameplay_receipt_requires_reviewed_four_step_profile(self):
+        mock = "".join(
+            f"EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button={button}\n"
+            for i, button in enumerate(("a", "a", "a", "up"), 1))
+        guest = "".join(
+            f"EDEN_HOST_GUEST_HID_EDGE buttons={mask:016X} rising={mask:016X} sample={i} wrote=true\n"
+            for i, mask in enumerate((1, 1, 1, 0x2000), 1))
+        proof = ns2_host_pad_stimulus_receipt(mock, guest, profile="menu-gameplay")
+        self.assertEqual(proof["mock_read_steps"], [1, 2, 3, 4])
+        self.assertEqual([int(edge["rising"], 16) for edge in proof["guest_hid_edges"]],
+                         [1, 1, 1, 0x2000])
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            ns2_host_pad_stimulus_receipt(mock.replace("step=2 button=a", "step=2 button=up"),
+                                         guest, profile="menu-gameplay")
+        with self.assertRaises(ValueError):
+            ns2_host_pad_stimulus_receipt(mock, guest, profile="gameplay")
+
     def test_native_pad_guest_memory_proof_is_distinct_from_mock_read(self):
         mock = ("EDEN_HOST_PAD_STIMULUS stage=mock_read step=1 button=plus\n"
                 "EDEN_HOST_PAD_STIMULUS stage=mock_read step=2 button=a\n"

@@ -1334,6 +1334,7 @@ def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text, *, profile="confi
     expected = {
         "confirm": {1: "plus", 2: "a", 3: "a"},
         "gameplay": {1: "a", 2: "up", 3: "right"},
+        "menu-gameplay": {1: "a", 2: "a", 3: "a", 4: "up"},
     }
     if profile not in expected:
         raise ValueError("Unreviewed host pad input profile")
@@ -1346,7 +1347,7 @@ def ns2_host_pad_stimulus_receipt(stderr_text, guest_log_text, *, profile="confi
         guest_log_text)
     if len({step for step, _ in mock}) != len(mock):
         raise ValueError("Duplicated mock pad stimulus step")
-    if len(mock) > 3 or len(published) > 4:
+    if len(mock) > len(expected[profile]) or len(published) > 4:
         raise ValueError("Unbounded native pad input receipts")
     if any(int(step) not in expected[profile] or
            expected[profile][int(step)] != button
@@ -1801,7 +1802,7 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
     if host_players == 2 and expected_generation != "NS1":
         raise ValueError("Two-player fixture is not qualified for NS2")
     case["host_players"] = host_players
-    if input_probe == "gameplay" and expected_generation != "NS1":
+    if input_probe in ("gameplay", "menu-gameplay") and expected_generation != "NS1":
         raise ValueError("NS1 after-splash gameplay probe cannot alter NS2")
     if input_probe == "gameplay-late" and expected_generation != "NS2":
         raise ValueError("Late NS2 gameplay probe requires an NS2 guest")
@@ -1813,6 +1814,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
         raise ValueError("NXLink stderr diagnostic requires an NS1 NRO")
     if input_probe:
         case["host_pad_stimulus"] = (
+            "Three separated A confirmations followed by held Up through host PadRead"
+            if input_probe == "menu-gameplay" else
             "One bounded A/Up/Right host PadRead sequence, avoiding Plus-to-exit"
             if input_probe in ("gameplay", "gameplay-late") else
             "One bounded Plus/A/A mock PadRead sequence; guest reception unverified")
@@ -1895,12 +1898,14 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                         # a late title-transition witness changes only timing.
                         mode = "confirm-late" if input_probe in ("late", "gameplay-late") else "confirm"
                         command = f'export EDEN_HOST_PAD_STIMULUS={mode}; ' + command
-                        if input_probe in ("gameplay", "gameplay-late"):
+                        if input_probe == "menu-gameplay":
+                            command = 'export EDEN_HOST_PAD_GAMEPLAY=menu; ' + command
+                        elif input_probe in ("gameplay", "gameplay-late"):
                             # Keep the existing guest NPad proof enabled in
                             # vendor; change only the host's test button schedule.
                             command = 'export EDEN_HOST_PAD_GAMEPLAY=1; ' + command
                     if capture_after_pad:
-                        # Native host waits for three actual PadRead emissions
+                        # Native host waits for the full selected PadRead sequence
                         # before even requesting the first qualified screenshot.
                         policy = "sustained" if sustained else "confirm"
                         command = f'export EDEN_HOST_CAPTURE_AFTER_PAD_STIMULUS={policy}; ' + command
@@ -2049,7 +2054,8 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
                                 guest_log, b"EDEN_HOST_GUEST_HID_EDGE buttons=")
                             case["host_pad_input_path"] = ns2_host_pad_stimulus_receipt(
                                 mock_receipts, guest_receipts,
-                                profile="gameplay" if input_probe in ("gameplay", "gameplay-late") else "confirm")
+                                profile="menu-gameplay" if input_probe == "menu-gameplay" else
+                                "gameplay" if input_probe in ("gameplay", "gameplay-late") else "confirm")
                         except (OSError, ValueError) as error:
                             case.setdefault("diagnostic_capture_errors", []).append(
                                 "Host NPad input path: " + str(error)[:250])
@@ -2128,11 +2134,20 @@ def observe_vulkan_frame(engine, out, data, path, case, *, samples=3, title="204
             (out/name).write_bytes(pixels)
         if capture_after_pad:
             evidence = case.get("host_pad_input_path", {})
-            if evidence.get("mock_read_steps") != [1, 2, 3]:
+            menu_gameplay = input_probe == "menu-gameplay"
+            if evidence.get("mock_read_steps") != ([1, 2, 3, 4] if menu_gameplay else [1, 2, 3]):
                 raise ValueError("Paired post-input capture lacks complete native PadRead sequence")
-            published = {int(edge["rising"], 16) for edge in evidence.get("guest_hid_edges", [])
-                         if edge["first_applet_written"]}
-            if input_probe in ("gameplay", "gameplay-late"):
+            published_edges = [int(edge["rising"], 16) for edge in evidence.get("guest_hid_edges", [])
+                               if edge["first_applet_written"]]
+            published = set(published_edges)
+            if menu_gameplay:
+                # A set alone cannot distinguish one A from three separate
+                # confirmations. Require all four original rising edges.
+                if published_edges != [0x1, 0x1, 0x1, 0x2000]:
+                    raise ValueError("Menu gameplay capture lacks three distinct guest A edges followed by Up")
+                required = {0x1, 0x2000}
+                description = "Host PadRead A/A/A/Up and all four guest NPad edges"
+            elif input_probe in ("gameplay", "gameplay-late"):
                 required = {0x1, 0x2000, 0x4000}
                 description = "Host PadRead A/Up/Right and guest NPad A/Up/Right"
             else:

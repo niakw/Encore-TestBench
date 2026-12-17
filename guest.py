@@ -624,7 +624,10 @@ def main():
                                          setup=stage_external or stage_archive or stage_sidecar,
                                          expected_generation="NS1",
                                          host_players=game.get("host_players", 1),
-                                         input_probe=("gameplay" if args.scope in ("ns1-after-splash", "p0-regression") else
+                                         # Quake's original Solo -> New Game path needs
+                                         # a second confirmation, and a third for a live game.
+                                         input_probe=("menu-gameplay" if launch_args and game["id"] == "ns1-quakespasmnx" else
+                                                      "gameplay" if args.scope in ("ns1-after-splash", "p0-regression") else
                                                       "late" if args.scope == "ns1-late-title" else
                                                       (game["id"] == "ns1-buttonbreak" or post_input_probe)),
                                          capture_after_pad=(game["id"] == "ns1-buttonbreak" or post_input_probe),
