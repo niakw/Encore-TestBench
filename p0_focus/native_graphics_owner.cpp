@@ -330,20 +330,22 @@ int main() {
     Send(repeated_pointers,dma,0x47,{0x80,5});
     Send(repeated_pointers,dma,0x48,{0x1010});
     Send(repeated_pointers,dma,0xe0a,{1});
-    // One bounded discriminator at the first pre-existing MME frontier:
-    // determine whether the failure is upload cursor/readback or actual
-    // emitted output before changing any runtime contract or assertion.
+    // Maxwell3D::ProcessMacroUpload increments the visible instruction_ptr
+    // once per uploaded 32-bit word (Lichii), independently of the TU104
+    // process-shared code-bank cursor. Repeated SET_POINTER packets select
+    // the final base, then six code words advance the guest register.
+    const W repeated_code_words=static_cast<W>(Program(0x200,0x272).size());
     if (repeated_pointers.native_3d_failed ||
-        engine.regs.reg_array[0x45]!=0x1010 ||
+        engine.regs.reg_array[0x45]!=0x1010+repeated_code_words ||
         engine.regs.reg_array[0x47]!=6 ||
         engine.regs.reg_array[0x272]!=0xfacecafe)
         std::fprintf(stderr,
-            "P0_NATIVE_MME_REPEATED_POINTER fired=%u ptr=%08x bind=%08x output=%08x expected=%08x\\n",
+            "P0_NATIVE_MME_REPEATED_POINTER fired=%u ptr=%08x bind=%08x output=%08x expected_ptr=%08x\\n",
             unsigned(repeated_pointers.native_3d_failed),
             engine.regs.reg_array[0x45], engine.regs.reg_array[0x47],
-            engine.regs.reg_array[0x272], 0xfacecafeU);
+            engine.regs.reg_array[0x272], 0x1010+repeated_code_words);
     assert(!repeated_pointers.native_3d_failed &&
-           engine.regs.reg_array[0x45]==0x1010 &&
+           engine.regs.reg_array[0x45]==0x1010+repeated_code_words &&
            engine.regs.reg_array[0x47]==6 &&
            engine.regs.reg_array[0x272]==0xfacecafe);
     const auto Count=Tegra::NativeCombinedDraw::VertexCount;
@@ -353,10 +355,11 @@ int main() {
     Send(p,dma,Tegra::NativeCombinedDraw::VertexFirst,{5});
     Send(p,dma,0x200,{7});
     Bind(p,dma,0,0x1010,0x200,Count);
-    // Lichii and Eglantine publish the guest-selected instruction index;
-    // only TU104's private upload cursor advances across uploaded words.
-    // The position-binding pointer DOES advance for each binding.
-    assert(engine.regs.reg_array[0x45]==0x1010);
+    // The guest pointer is first set to 0x1010, then advances once per
+    // 32-bit LOAD_MME_INSTRUCTION write, just like upstream Maxwell3D.
+    // The shared TU104 code bank separately addresses 96-bit instructions.
+    // The position-binding pointer also advances for each binding.
+    assert(engine.regs.reg_array[0x45]==0x1010+Program(0x200,Count).size());
     assert(p.native_3d->UploadedWords()==0x1010u*3+Program(0x200,Count).size());
     assert(engine.regs.reg_array[0x47]==1);
     assert(engine.regs.reg_array[0x48]==0x1010);
@@ -368,15 +371,15 @@ int main() {
     assert(engine.draw_manager.draws==1);
     assert(engine.draw_manager.indexed_draws==0);
     assert(engine.draw_manager.last_first==5 && engine.draw_manager.last_count==7);
-    // MME_READ observes the guest-selected LOAD_MME instruction index, NOT
-    // the private word cursor advanced by the preceding upload.
+    // MME_READ observes the visible post-upload word cursor (0x1056),
+    // not the initial SET_POINTER value (0x1050) or private RAM offset.
     Bind(p,dma,5,0x1050,0x45,0x270);
     // Upstream Maxwell3D::ProcessMacro keeps the first 0xe0a trigger active.
     // A later odd 0xe7f method is still a FIFO continuation, NOT a new call.
     // The historical native Puller rejected this legal packet sequence.
     Send(p,dma,0xe0a,{1},false);
     Send(p,dma,0xe7f,{2},true);
-    assert(engine.regs.reg_array[0x270]==0x1050);
+    assert(engine.regs.reg_array[0x270]==0x1050+Program(0x45,0x270).size());
     Bind(p,dma,6,0x1058,0x47,0x271);
     Send(p,dma,0xe0c,{1});
     assert(engine.regs.reg_array[0x271]==7);
