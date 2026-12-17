@@ -165,6 +165,30 @@ class Gate(unittest.TestCase):
         with self.assertRaises(ValueError):
             ns2_host_pad_stimulus_receipt(mock, guest, profile="gameplay")
 
+    def test_four_confirmation_race_menu_receipt(self):
+        mock = "".join(
+            f"EDEN_HOST_PAD_STIMULUS stage=mock_read step={i} button=a\\n"
+            for i in range(1, 5))
+        guest = "".join(
+            f"EDEN_HOST_GUEST_HID_EDGE buttons={1:016X} rising={1:016X} sample={i} wrote=true\\n"
+            for i in range(1, 5))
+        proof = ns2_host_pad_stimulus_receipt(mock, guest, profile="menu-four")
+        self.assertEqual(proof["mock_read_steps"], [1, 2, 3, 4])
+        self.assertEqual([int(edge["rising"], 16) for edge in proof["guest_hid_edges"]],
+                         [1, 1, 1, 1])
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            ns2_host_pad_stimulus_receipt(mock.replace("step=4 button=a",
+                "step=4 button=up"), guest, profile="menu-four")
+        with self.assertRaises(ValueError):
+            ns2_host_pad_stimulus_receipt(mock, guest, profile="menu-gameplay")
+
+    def test_pixelwheels_scoped_post_input_witness_only(self):
+        manifest = json.loads((ROOT / "games.json").read_text())
+        selected = select_scope_games(ROOT, manifest, scope="ns1-pixelwheels")
+        self.assertEqual([g["id"] for g in selected], ["ns1-pixelwheels"])
+        self.assertEqual(selected[0]["generation"], "NS1")
+        self.assertFalse(selected[0].get("diagnostic_hold", False))
+
     def test_native_pad_guest_memory_proof_is_distinct_from_mock_read(self):
         mock = ("EDEN_HOST_PAD_STIMULUS stage=mock_read step=1 button=plus\n"
                 "EDEN_HOST_PAD_STIMULUS stage=mock_read step=2 button=a\n"

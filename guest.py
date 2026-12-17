@@ -323,13 +323,14 @@ def main():
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--host-report", type=Path)
     p.add_argument("--scope", choices=("full", "ns2-graphics", "ns2-vi2", "ns1-gdx", "ns1-graphics",
-                                     "ns1-after-splash", "ns2-after-splash", "ns1-late-title", "p0-regression"), default="full")
+                                     "ns1-after-splash", "ns2-after-splash", "ns1-late-title",
+                                     "ns1-pixelwheels", "p0-regression"), default="full")
     args = p.parse_args()
     focused = args.scope != "full"
     # The prior 30-second NS2 witness reached QueueBuffer only at its deadline.
     # Observe the first compositor transition within one bounded, uniform window.
     # Keep the independent NS1 control at 30 seconds; never relax the frame oracle.
-    ns2_capture_timeout = 105 if args.scope == "p0-regression" else 60 if focused else 90
+    ns2_capture_timeout = 105 if args.scope == "p0-regression" else 90 if args.scope == "ns1-pixelwheels" else 60 if focused else 90
     # A reviewed bounded targeted PASS exits routine rotation. Full gameplay
     # graduation remains an independent, stricter claim; no 2048 exception.
     games = select_scope_games(ROOT, json.loads((ROOT / "games.json").read_text()),
@@ -339,7 +340,7 @@ def main():
     if out.is_relative_to(engine):
         p.error("output must be outside engine")
     out.mkdir(parents=True, exist_ok=True)
-    data = {"schema": 1, "source_pair": None, "scope": args.scope, "profile": "post-input-progression" if args.scope == "p0-regression" else "existing-artifact-readiness",
+    data = {"schema": 1, "source_pair": None, "scope": args.scope, "profile": "post-input-progression" if args.scope in ("p0-regression", "ns1-pixelwheels") else "existing-artifact-readiness",
             "build": "NOT_TESTED", "cases": [], "status": "FAIL",
             "gpu_first_frame": "NOT_TESTED", "ns2_guest": "NOT_TESTED", "ps5_hardware": "NOT_TESTED"}
     try:
@@ -607,7 +608,7 @@ def main():
                     # callback AFTER the last stimulus. A changed screenshot is
                     # evidence of progression, not by itself gameplay completion.
                     post_input_probe = args.scope in ("ns1-gdx", "ns1-after-splash",
-                                                      "ns1-late-title", "p0-regression")
+                                                      "ns1-late-title", "ns1-pixelwheels", "p0-regression")
                     if post_input_probe:
                         item["capture_stage"] = ("late-post-title-pad-stimulus"
                                                  if args.scope == "ns1-late-title"
@@ -620,13 +621,14 @@ def main():
                                          Path(retained.name)/(game["id"]+".nro"), item,
                                          samples=1, title=game["name"],
                                          guest_args=launch_args,
-                                         sustained=bool(launch_args),
+                                         sustained=bool(launch_args) or args.scope == "ns1-pixelwheels",
                                          setup=stage_external or stage_archive or stage_sidecar,
                                          expected_generation="NS1",
                                          host_players=game.get("host_players", 1),
                                          # Quake's original Solo -> New Game path needs
                                          # a second confirmation, and a third for a live game.
-                                         input_probe=("menu-gameplay" if launch_args and game["id"] == "ns1-quakespasmnx" else
+                                         input_probe=("menu-four" if args.scope == "ns1-pixelwheels" else
+                                                      "menu-gameplay" if launch_args and game["id"] == "ns1-quakespasmnx" else
                                                       "gameplay" if args.scope in ("ns1-after-splash", "p0-regression") else
                                                       "late" if args.scope == "ns1-late-title" else
                                                       (game["id"] == "ns1-buttonbreak" or post_input_probe)),

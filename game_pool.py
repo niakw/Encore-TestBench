@@ -239,8 +239,22 @@ def has_reviewed_sustained_host_pass(entry):
 def select_scope_games(root, runnable, *, scope="full", rotation=0):
     """Reuse the active catalogue; a VI2 diagnostic never replays unrelated NS1 crashes."""
     if scope not in ("full", "ns2-graphics", "ns2-vi2", "ns2-after-splash",
-                      "ns1-gdx", "ns1-graphics", "ns1-after-splash", "ns1-late-title", "p0-regression"):
+                      "ns1-gdx", "ns1-graphics", "ns1-after-splash", "ns1-late-title",
+                      "ns1-pixelwheels", "p0-regression"):
         raise ValueError("Invalid TestBench scope")
+    if scope == "ns1-pixelwheels":
+        # One original SwitchGDX release, not a rescan of held NS2 titles.
+        known = {e["witness_id"]: e for e in load_catalog(root) if e.get("witness_id")}
+        entry = known.get("ns1-pixelwheels")
+        targets = [g for g in runnable if g.get("id") == "ns1-pixelwheels"]
+        if (not entry or entry["generation"] != "NS1" or
+                len(targets) != 1 or targets[0].get("generation") != "NS1" or
+                entry.get("state") != "validated"):
+            raise ValueError("Missing authenticated Pixel Wheels guest")
+        require_validation(entry)
+        if entry.get("post_input_observation") is not None:
+            raise ValueError("No unfinished Pixel Wheels post-input witness")
+        return targets
     if scope == "p0-regression":
         # Explicit causal replay, independent of routine first-image retirement.
         cohort = ("ns1-quakespasmnx", "ns1-pixelwheels", "ns2-nces",
