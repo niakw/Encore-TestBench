@@ -2143,6 +2143,18 @@ class Gate(unittest.TestCase):
             if game["generation"] == "NS2":
                 self.assertEqual(ns2_host_input_plan(game, "p0-regression"), ("gameplay-late", True))
 
+    def test_direct_quake_map_uses_original_guest_cli_only(self):
+        from guest import ns1_direct_gameplay_args
+        quake = {"id": "ns1-quakespasmnx", "generation": "NS1"}
+        self.assertEqual(ns1_direct_gameplay_args(quake, "ns1-after-splash"), "+map e1m1")
+        self.assertEqual(ns1_direct_gameplay_args(quake, "p0-regression"), "+map e1m1")
+        self.assertIsNone(ns1_direct_gameplay_args(quake, "full"))
+        self.assertIsNone(ns1_direct_gameplay_args(quake, "ns1-graphics"))
+        self.assertIsNone(ns1_direct_gameplay_args(
+            {"id": "ns1-pixelwheels", "generation": "NS1"}, "ns1-after-splash"))
+        self.assertIsNone(ns1_direct_gameplay_args(
+            {"id": "ns1-quakespasmnx", "generation": "NS2"}, "p0-regression"))
+
     def test_sustained_progression_rejects_bad_evidence(self):
         from host_runtime import validate_progression
         stderr = ("EDEN_HOST_FRAME stage=progress_sample index=1 frames=0 age_ms=0\n"

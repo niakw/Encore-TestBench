@@ -4523,6 +4523,7 @@
       "state": "validated",
       "note": "Public author/distributor original asset SHA256 and (when applicable) published MD5 pinned in one-shot corpus verification #48420852841 artifact #16343495847. Original lawful PAK or Freedoom data independent #48421369164 artifact #16343645254; real guest frame not yet tested.",
       "witness_id": "ns1-quakespasmnx",
+      "post_input_pending": true,
       "validation": {
         "tier": "vulkan_frame",
         "case_id": "ns1-quakespasmnx",

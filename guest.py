@@ -256,6 +256,14 @@ def stage_verified_external_sd_nro(game, item, retained_root):
     return stage
 
 
+def ns1_direct_gameplay_args(game: dict, scope: str):
+    """Use the original game's CLI to reach a real map, not a modified ROM."""
+    if (game.get("generation") == "NS1" and game.get("id") == "ns1-quakespasmnx"
+            and scope in ("ns1-after-splash", "p0-regression")):
+        return "+map e1m1"
+    return None
+
+
 def ns2_host_input_plan(game: dict, scope: str):
     """Use one real host-input contract for both legacy and generic NS2 owners.
 
@@ -604,9 +612,15 @@ def main():
                         item["capture_stage"] = ("late-post-title-pad-stimulus"
                                                  if args.scope == "ns1-late-title"
                                                  else "post-pad-stimulus")
+                    launch_args = ns1_direct_gameplay_args(game, args.scope)
+                    if launch_args:
+                        item["guest_launch_args"] = launch_args
+                        item["capture_stage"] = "direct-map-post-input-progression"
                     observe_vulkan_capped(engine, out, data,
                                          Path(retained.name)/(game["id"]+".nro"), item,
                                          samples=1, title=game["name"],
+                                         guest_args=launch_args,
+                                         sustained=bool(launch_args),
                                          setup=stage_external or stage_archive or stage_sidecar,
                                          expected_generation="NS1",
                                          host_players=game.get("host_players", 1),
