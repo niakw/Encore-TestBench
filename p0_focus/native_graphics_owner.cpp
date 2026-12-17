@@ -35,7 +35,12 @@ struct Maxwell3D {
                    name=="load_mme.instruction" ? 0x46 :
                    name=="load_mme.start_address_ptr" ? 0x47 :
                    name=="load_mme.start_address" ? 0x48 :
-                   name=="shadow_ram_control" ? 0x49 : 0xffffffffu;
+                   name=="shadow_ram_control" ? 0x49 :
+                   name=="const_buffer.size" ? 0x170 :
+                   name=="const_buffer.address_high" ? 0x171 :
+                   name=="const_buffer.address_low" ? 0x172 :
+                   name=="const_buffer.offset" ? 0x173 :
+                   name=="const_buffer.buffer" ? 0x180 : 0xffffffffu;
         }
     } regs{}, shadow_state{};
     struct DrawManager {
@@ -57,6 +62,9 @@ struct Maxwell3D {
             ++draws;last_first=first;last_count=count;
         }
     } draw_manager{};
+    // Only the fixture's guest-memory shell is fake. Puller::CallNative3D,
+    // the TU104 executor, staging and CBUF read overlay are production C++.
+    std::array<u32,4096>* cbuf_words{};
     void CallMethod(int&, u32 address, u32 value, bool) {
         if (address>=Regs::NUM_REGS) throw std::runtime_error("register overflow");
         const auto mode=shadow_state.shadow_ram_control;
@@ -67,6 +75,21 @@ struct Maxwell3D {
         else if (mode==Regs::ShadowRamControl::Replay)
             applied=shadow_state.reg_array[address];
         regs.reg_array[address]=applied;
+        if (address>=0x180 && address<0x190) {
+            // Mirror Maxwell3D::ProcessCBData's memory write and cursor
+            // side effects in the fixture; real CallNative3D delays this
+            // method until the whole guest macro has validated.
+            const u32 offset=regs.reg_array[0x173];
+            const u32 size=regs.reg_array[0x170];
+            const GPUVAddr base=(GPUVAddr{regs.reg_array[0x171]}<<32) |
+                                regs.reg_array[0x172];
+            if (cbuf_words && base==0x1000 && offset<=size &&
+                size-offset>=4 && offset<=cbuf_words->size()*sizeof(u32)-4) {
+                std::memcpy(reinterpret_cast<unsigned char*>(cbuf_words->data())+offset,
+                            &applied,sizeof(applied));
+            }
+            regs.reg_array[0x173]=offset+4;
+        }
         if (address==0x49)
             shadow_state.shadow_ram_control=
                 static_cast<Regs::ShadowRamControl>(value);
@@ -720,6 +743,63 @@ int main() {
     assert(replay.native_mme_dram[0]==101 && replay.native_mme_dram[1]==202);
     Send(replay,dma,0x49,{0});
 
+    // Real C797 entry point, not just the standalone overlay helper:
+    // first a macro emits a CBUF write, then DMA_READ consumes its bytes.
+    // On the unmodified old Puller the DMA sees 101; with the current
+    // staging owner it sees 0x4455 before the actual CBUF commit.
+    const auto cbuf_dma_owner=[&](bool reject_late) {
+        Tegra::Payload cb_payload;
+        Tegra::DmaPusher cb_dma;
+        cb_dma.channel_state.payload=&cb_payload;
+        auto& cb_engine=cb_payload.maxwell_3d;
+        cb_engine.cbuf_words=&cb_dma.memory_manager.words;
+        Puller cb;
+        cb.native_3d=std::make_unique<Tegra::NativeAmpereMacroState>(
+            &cb.native_mme_dram);
+        cb.native_mme_dram[0]=0xcafefeedU;
+        Send(cb,cb_dma,0x170,{16});       // CBUF size
+        Send(cb,cb_dma,0x171,{0});        // CBUF high
+        Send(cb,cb_dma,0x172,{0x1000});   // CBUF low
+        Send(cb,cb_dma,0x173,{0});        // CBUF byte cursor
+        Send(cb,cb_dma,0x154,{0});        // MME_MEM_ADDRESS_A
+        Send(cb,cb_dma,0x155,{0x1000});   // MME_MEM_ADDRESS_B
+        Send(cb,cb_dma,0x156,{0});        // MME_DREAD DRAM word
+        Send(cb,cb_dma,0x201,{0x4455});   // prospective CBUF word
+        Send(cb,cb_dma,0x202,{1});        // DMA_READ count
+        Send(cb,cb_dma,0x203,{7});        // last register write
+        std::vector<W> code;
+        const auto append=[&](const std::array<W,3>& instruction) {
+            code.insert(code.end(),instruction.begin(),instruction.end());
+        };
+        append(ReadAndEmit(0x201,0x180,false));
+        append(ReadAndEmit(0x202,0x157,!reject_late));
+        if (reject_late)
+            append(ReadAndEmit(0x203,0xe20,true));
+        append(Noop());
+        Send(cb,cb_dma,0x45,{0x1400});
+        Send(cb,cb_dma,0x46,code);
+        Send(cb,cb_dma,0x47,{12});
+        Send(cb,cb_dma,0x48,{0x1400});
+        assert(cb_dma.memory_manager.words[0]==101);
+        assert(cb_engine.regs.reg_array[0x173]==0);
+        if (reject_late) {
+            bool refused=false;
+            try { Send(cb,cb_dma,0xe18,{11,22,33}); }
+            catch(const std::runtime_error&) { refused=true; }
+            assert(refused && cb.native_3d_failed);
+            assert(cb_dma.memory_manager.words[0]==101);
+            assert(cb.native_mme_dram[0]==0xcafefeedU);
+            assert(cb_engine.regs.reg_array[0x173]==0);
+        } else {
+            Send(cb,cb_dma,0xe18,{11,22,33});
+            assert(!cb.native_3d_failed);
+            assert(cb.native_mme_dram[0]==0x4455);
+            assert(cb_dma.memory_manager.words[0]==0x4455);
+            assert(cb_engine.regs.reg_array[0x173]==4);
+        }
+    };
+    cbuf_dma_owner(false);
+    cbuf_dma_owner(true);
     // Native C797's macro invocation window 0xe00..0xfff is readable
     // as zero, matching Lichii and Eglantine (not a rejected MME_READ).
     // Only the ordinary 0x000..0xdff registers are backed by Maxwell3D.
@@ -752,7 +832,7 @@ int main() {
               "combined_draw=1 dma_read=1 dma_dram_clip=1 dma_dram_count_cap=1 dma_fifoed_4k_cap=1 dma_fifoed_aggregate_budget=1 dma_fifoed_consume=1 hole_reject=1 rollback=1 "
               "noncanonical_va_reject=1 dma_vs_method_causes=1 low_engine_method=1 no_recursive_mme=1 "
               "process_code_share=1 process_isolation=1 implicit_pc0=1 high_hole_reject=1 channel_upload_cursors=1 "
-              "shadow_replay_dma=1 shadow_replay_transition=1 "
+              "shadow_replay_dma=1 shadow_replay_transition=1 staged_cbuf_dma=1 staged_cbuf_rollback=1 "
               "upload_register_readback=1 private_word_cursor=1 upload_cursor_shadow_replay=1 cross_register_fifo_3d=1 "
               "mme_read_macro_zero_window=1 bad_read=1 ns1_preserved=1 mme_emitted_native_upload=1 position_upload_overflow_3d=1 repeated_pointer_packet_3d=1");
 }
