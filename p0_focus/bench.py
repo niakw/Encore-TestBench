@@ -45,15 +45,30 @@ def extract_graphics(engine, template, target):
     target.write_text(template.read_text().replace("__PRODUCTION_3D_METHOD__",method))
 
 def extract_index_estimate(engine, template, target):
-    # Compile the exact production index estimator; only the host memory
-    # layout and classic vertex-count inputs are controlled test doubles.
+    # Compile BOTH shipping owners. NS2 supplies a class-specific 40-bit
+    # byte count, whereas NS1 still uses its legacy end address. Testing only
+    # EstimateIndexBufferSize previously failed at setup after the owner
+    # moved the guest-extent calculation into GetIndexBufferByteSize.
     src=(engine/"vendor/encore-active/eden/src/video_core/engines/maxwell_3d.cpp").read_text()
-    a=src.index("size_t Maxwell3D::EstimateIndexBufferSize()")
+    header=(engine/"vendor/encore-active/eden/src/video_core/engines/maxwell_3d.h").read_text()
+    a=src.index("u64 Maxwell3D::GetIndexBufferByteSize(")
     b=src.index("\nu32 Maxwell3D::ProcessShadowRam(",a)
-    method=src[a:b]
-    assert "const u64 index_range = (end_address - start_address) / byte_size;" in method
-    assert "const u64 vertex_cap = max_vertices ? u64{max_vertices} * 4ULL : index_range;" in method
-    target.write_text(template.read_text().replace("__PRODUCTION_MAXWELL_INDEX_ESTIMATE_METHOD__",method))
+    methods=src[a:b]
+    decoder_start=header.index("    static constexpr u64 DecodeNativeVertexSize(")
+    decoder_end=header.index("\n    u64 GetVertexStreamByteSize(",decoder_start)
+    decoder=header[decoder_start:decoder_end]
+    native_index_base="    static constexpr u32 NativeIndexSizeMethodBase = 0x0238 / sizeof(u32);"
+    assert header.count(native_index_base)==1
+    assert "const u64 address_size = GetIndexBufferByteSize(regs.index_buffer);" in methods
+    assert "const u64 index_range = address_size / byte_size;" in methods
+    assert "DecodeNativeVertexSize(regs.reg_array[NativeIndexSizeMethodBase]" in methods
+    assert "const u64 vertex_cap = max_vertices ? u64{max_vertices} * 4ULL : index_range;" in methods
+    template_source=template.read_text()
+    assert template_source.count("__PRODUCTION_NATIVE_INDEX_SIZE_ABI__")==1
+    assert template_source.count("__PRODUCTION_MAXWELL_INDEX_BYTE_SIZE_AND_ESTIMATE_METHODS__")==1
+    target.write_text(template_source
+        .replace("__PRODUCTION_NATIVE_INDEX_SIZE_ABI__",decoder+"\n"+native_index_base)
+        .replace("__PRODUCTION_MAXWELL_INDEX_BYTE_SIZE_AND_ESTIMATE_METHODS__",methods))
 
 def extract_cbuf(engine, template, target):
     # Compile the exact production Maxwell3D CBUF owner, not a copied
@@ -757,8 +772,8 @@ def main():
                 "const u64 vertex_cap = max_vertices ? u64{max_vertices} * 4ULL : index_range;",
                 "const u64 vertex_cap = u64{max_vertices} * 4ULL;"),
             "byte-unit-index-cap":(
-                "const u64 index_range = (end_address - start_address) / byte_size;",
-                "const u64 index_range = (end_address - start_address);"),
+                "const u64 index_range = address_size / byte_size;",
+                "const u64 index_range = address_size;"),
         }
         for name,(before,after) in index_mutations.items():
             label="negative-"+name+"-detected"
