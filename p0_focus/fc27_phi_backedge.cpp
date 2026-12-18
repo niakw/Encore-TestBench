@@ -93,6 +93,24 @@ int main() {
     valid &= witness(Opcode::UMax32, self, Value::From(unrelated), false);
     valid &= witness(Opcode::SMin32, self, Value::From(unrelated), false);
     valid &= witness(Opcode::SMax32, self, Value::From(unrelated), false);
+    // Exact neutral min/max bounds preserve the loop-carried word on either
+    // side. The opposite extreme and any other immediate are NOT neutral.
+    const Value smin_bound = Value::Constant(0x7FFFFFFFU);
+    const Value smax_bound = Value::Constant(0x80000000U);
+    valid &= witness(Opcode::UMin32, self, all, true);
+    valid &= witness(Opcode::UMin32, all, self, true);
+    valid &= witness(Opcode::UMax32, self, zero, true);
+    valid &= witness(Opcode::UMax32, zero, self, true);
+    valid &= witness(Opcode::SMin32, self, smin_bound, true);
+    valid &= witness(Opcode::SMin32, smin_bound, self, true);
+    valid &= witness(Opcode::SMax32, self, smax_bound, true);
+    valid &= witness(Opcode::SMax32, smax_bound, self, true);
+    valid &= witness(Opcode::UMin32, self, zero, false);
+    valid &= witness(Opcode::UMax32, self, all, false);
+    valid &= witness(Opcode::SMin32, self, smax_bound, false);
+    valid &= witness(Opcode::SMax32, self, smin_bound, false);
+    valid &= witness(Opcode::UMin32, Value::From(unrelated), all, false);
+    valid &= witness(Opcode::SMax32, Value::From(unrelated), smax_bound, false);
     // Bitfield identities in the active shader owner: no insertion or a
     // full-width extraction must preserve the loop-carried CBUF word.
     // These are NOT permission to choose a different source or a partial
@@ -112,6 +130,11 @@ int main() {
     valid &= insert_field(Value::From(unrelated), self, byte, zero, false);
     valid &= insert_field(self, Value::From(unrelated), byte,
                           Value::From(variable_count), false);
+    // Writing the whole 32-bit word at offset zero yields the inserted
+    // operand; a 31-bit field or any non-zero offset is not an identity.
+    valid &= insert_field(Value::From(unrelated), self, zero, word, true);
+    valid &= insert_field(self, Value::From(unrelated), zero, word, false);
+    valid &= insert_field(self, self, zero, Value::Constant(31), false);
     const auto extract_field = [&](Opcode op, Value base, Value offset,
                                    Value count, bool expected) {
         Inst expression{op, {base, offset, count}};
