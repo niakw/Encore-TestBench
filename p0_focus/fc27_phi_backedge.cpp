@@ -16,7 +16,8 @@ enum class Opcode {
     Phi, UndefU32, Identity, ConditionRef, BitwiseOr32, BitwiseXor32, IAdd32,
     BitwiseAnd32, IMul32, ISub32, ShiftLeftLogical32,
     ShiftRightLogical32, ShiftRightArithmetic32, SelectU32,
-    UMin32, UMax32, SMin32, SMax32
+    UMin32, UMax32, SMin32, SMax32,
+    BitFieldInsert, BitFieldUExtract, BitFieldSExtract
 };
 struct Inst;
 struct Value {
@@ -92,6 +93,44 @@ int main() {
     valid &= witness(Opcode::UMax32, self, Value::From(unrelated), false);
     valid &= witness(Opcode::SMin32, self, Value::From(unrelated), false);
     valid &= witness(Opcode::SMax32, self, Value::From(unrelated), false);
+    // Bitfield identities in the active shader owner: no insertion or a
+    // full-width extraction must preserve the loop-carried CBUF word.
+    // These are NOT permission to choose a different source or a partial
+    // field. The inserted data may be an unrelated Phi without affecting
+    // an empty bitfield.
+    const auto insert_field = [&](Value base, Value inserted, Value offset,
+                                  Value count, bool expected) {
+        Inst expression{Opcode::BitFieldInsert, {base, inserted, offset, count}};
+        return IsUnchangedPhiBackedge(Value::From(expression), &phi) == expected;
+    };
+    const Value byte = Value::Constant(8);
+    const Value word = Value::Constant(32);
+    Inst variable_count{Opcode::Identity, {one}};
+    valid &= insert_field(self, Value::From(unrelated), byte, zero, true);
+    valid &= insert_field(self, Value::From(unrelated), word, one, true);
+    valid &= insert_field(self, Value::From(unrelated), byte, one, false);
+    valid &= insert_field(Value::From(unrelated), self, byte, zero, false);
+    valid &= insert_field(self, Value::From(unrelated), byte,
+                          Value::From(variable_count), false);
+    const auto extract_field = [&](Opcode op, Value base, Value offset,
+                                   Value count, bool expected) {
+        Inst expression{op, {base, offset, count}};
+        return IsUnchangedPhiBackedge(Value::From(expression), &phi) == expected;
+    };
+    valid &= extract_field(Opcode::BitFieldUExtract, self, zero, word, true);
+    valid &= extract_field(Opcode::BitFieldSExtract, self, zero, word, true);
+    valid &= extract_field(Opcode::BitFieldUExtract, self, one, word, false);
+    valid &= extract_field(Opcode::BitFieldSExtract, self, zero,
+                           Value::Constant(31), false);
+    valid &= extract_field(Opcode::BitFieldUExtract, Value::From(unrelated),
+                           zero, word, false);
+    valid &= extract_field(Opcode::BitFieldUExtract, self, zero,
+                           Value::From(variable_count), false);
+    Inst identity_insert{Opcode::BitFieldInsert,
+                          {self, Value::From(unrelated), byte, zero}};
+    Inst identity_extract{Opcode::BitFieldUExtract,
+                           {Value::From(identity_insert), zero, word}};
+    valid &= IsUnchangedPhiBackedge(Value::From(identity_extract), &phi);
     // Regression: a branch-identical select is mathematically the same
     // loop value; a changing arm or a common non-Phi arm is NOT.
     Inst condition{Opcode::ConditionRef,{zero}};
